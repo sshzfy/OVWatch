@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------------------
+# Keil MDK / ARM build artifacts
+# ---------------------------------------------------------------------------
+
+# Keil build output directory (contains .o, .d, .crf, .axf, .hex, .map, etc.)
+/MDK-ARM/Project3_OVWatch/
+
+# Keil per-user / IDE state
+/MDK-ARM/*.uvguix.*
+/MDK-ARM/*.uvoptx
+/MDK-ARM/*.bak
+
+# Generated at the MDK-ARM project root
+/MDK-ARM/*.lst
+/MDK-ARM/*.dep
+/MDK-ARM/*.lnp
+/MDK-ARM/*.htm
+
+# Keil Run-Time Environment files regenerated from the project settings
+/MDK-ARM/RTE/
+
+# Common compiler and debugger outputs (including nested build folders)
+*.o
+*.d
+*.crf
+*.dep
+*.lnp
+*.axf
+*.hex
+*.bin
+*.elf
+*.map
+*.lst
+*.su
+
+# ---------------------------------------------------------------------------
+# Temporary files
+# ---------------------------------------------------------------------------
+/tmp/
+*.tmp
+*.temp
+*.log
+*~
+
+# ---------------------------------------------------------------------------
+# Editors and operating systems
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
