@@ -57,6 +57,32 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define PWR_EN_Pin GPIO_PIN_3
+#define PWR_EN_GPIO_Port GPIOA
+#define WAKE_Pin GPIO_PIN_4
+#define WAKE_GPIO_Port GPIOA
+#define KEY1_Pin GPIO_PIN_5
+#define KEY1_GPIO_Port GPIOA
+#define LEN_EN_Pin GPIO_PIN_15
+#define LEN_EN_GPIO_Port GPIOB
+#define BLE_EN_Pin GPIO_PIN_8
+#define BLE_EN_GPIO_Port GPIOA
+#define DBG_TX_Pin GPIO_PIN_9
+#define DBG_TX_GPIO_Port GPIOA
+#define DBG_RX_Pin GPIO_PIN_10
+#define DBG_RX_GPIO_Port GPIOA
+#define TOUCH_RST_Pin GPIO_PIN_15
+#define TOUCH_RST_GPIO_Port GPIOA
+#define TOUCH_SDA_Pin GPIO_PIN_4
+#define TOUCH_SDA_GPIO_Port GPIOB
+#define TOUCH_SCL_Pin GPIO_PIN_6
+#define TOUCH_SCL_GPIO_Port GPIOB
+#define LCD_RST_Pin GPIO_PIN_7
+#define LCD_RST_GPIO_Port GPIOB
+#define LCD_CS_Pin GPIO_PIN_8
+#define LCD_CS_GPIO_Port GPIOB
+#define LCD_DC_Pin GPIO_PIN_9
+#define LCD_DC_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
