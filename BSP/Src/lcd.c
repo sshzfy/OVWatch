@@ -360,7 +360,7 @@ Lcd_Status_t Lcd_DrawPixelsAsync(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t
     }
 
     byte_count = ((uint32_t)(x2 - x1 + 1U) *
-                  (uint32_t)(y2 - y1 + 1U) * 2U);
+                  (uint32_t)(y2 - y1 + 1U) * 2U); // 总像素数 * 2 字节
     if (byte_count > LCD_DMA_MAX_BYTES)
     {
         return LCD_ERR_PARAM;
@@ -371,7 +371,7 @@ Lcd_Status_t Lcd_DrawPixelsAsync(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t
         return LCD_ERR_PARAM;
     }
 
-    s_dma_busy = true;
+    s_dma_busy = true; // DMA 正在传输
     if (HAL_SPI_Transmit_DMA(&hspi1, (uint8_t *)pixels,
                              (uint16_t)byte_count) != HAL_OK)
     {
@@ -493,7 +493,7 @@ void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi)
     LCD_CS_HIGH();
     s_dma_busy = false;
 
-    if (s_flush_complete_cb != 0)
+    if (s_flush_complete_cb != NULL)
     {
         s_flush_complete_cb();
     }
@@ -510,7 +510,7 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi)
     LCD_CS_HIGH();
     s_dma_busy = false;
 
-    if (s_flush_complete_cb != 0)
+    if (s_flush_complete_cb != NULL)
     {
         s_flush_complete_cb();
     }
