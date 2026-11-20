@@ -85,7 +85,7 @@ extern "C"
 #define COLOR_WARMSKIN            COLOR(255, 225, 200) // 暖肤色
 #define COLOR_BEIGE               COLOR(245, 245, 220) // 米色/沙色
 
-    /* LCD 窗口结构体 */
+    /*  ================ LCD 窗口结构体 ================ */
     typedef struct
     {
         uint16_t x1;
@@ -94,51 +94,15 @@ extern "C"
         uint16_t y2;
     } LcdWindow_t;
 
-    /* LCD 状态枚举 */
+    /*  ================ LCD 状态枚举 ================ */
     typedef enum
     {
-        LCD_OK = 0,
-        LCD_ERR_PARAM,
-        LCD_ERR_BUSY,
-        LCD_ERR_TIMEOUT,
-        LCD_ERR_DMA
+        LCD_OK = 0,      // 成功
+        LCD_ERR_PARAM,   // 参数错误
+        LCD_ERR_BUSY,    // 繁忙错误
+        LCD_ERR_TIMEOUT, // 超时错误
+        LCD_ERR_DMA      // DMA错误
     } Lcd_Status_t;
-
-    /* 范围验证 */
-    static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
-    {
-        return (x1 <= x2) && (y1 <= y2) &&
-               (x2 < LCD_PANEL_WIDTH) &&
-               (y2 < LCD_PANEL_HEIGHT);
-    }
-
-    /* 设置绘制窗口 */
-    static inline bool Lcd_SetWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, LcdWindow_t *window)
-    {
-        if ((window == 0) || !Lcd_RangeIsValid(x1, y1, x2, y2))
-        {
-            return false;
-        }
-
-        window->x1 = x1;
-        window->y1 = (uint16_t)(y1 + LCD_PANEL_OFFSET_Y);
-        window->x2 = x2;
-        window->y2 = (uint16_t)(y2 + LCD_PANEL_OFFSET_Y);
-        return true;
-    }
-
-    /* 颜色转换为 RGB565 格式 */
-    static inline uint16_t Lcd_Color2RGB565(uint8_t r, uint8_t g, uint8_t b)
-    {
-        return COLOR(r, g, b);
-    }
-
-    /* 颜色数据打包为 MSB 格式 */
-    static inline void Lcd_ColorPackSpi(uint16_t color, uint8_t bytes[2])
-    {
-        bytes[0] = (uint8_t)(color >> 8);    // 高字节
-        bytes[1] = (uint8_t)(color & 0xFFU); // 低字节
-    }
 
     Lcd_Status_t Lcd_Init(void);
     void Lcd_DisplayPower(bool on);

@@ -1,0 +1,15 @@
+#ifndef TASK_CONFIG_H
+#define TASK_CONFIG_H
+
+
+/* Display task */
+#define TASK_DISPLAY_STACK_WORDS       512U
+#define TASK_DISPLAY_PRIORITY          1U
+#define TASK_DISPLAY_NAME              "display"
+#define TASK_DISPLAY_PERIOD_MS         100U
+#define TASK_DISPLAY_ERROR_PERIOD_MS   120U
+#define TASK_DISPLAY_ERROR_BRIGHTNESS  20U
+#define TASK_DISPLAY_TOUCH_PERIOD_MS   30U
+#define TASK_DISPLAY_TOUCH_MARKER_SIZE 9U
+
+#endif /* TASK_CONFIG_H */

@@ -1,18 +1,11 @@
-/**
-  ******************************************************************************
-  * @file    freertos.c
-  * @brief   FreeRTOS application hooks and memory definitions.
-  ******************************************************************************
-  */
-
 #include "FreeRTOS.h"
 #include "task.h"
 #include "timers.h"
 
-/* heap_4.c is configured to use an application-provided heap. */
+/* heap_4.c 配置为使用应用提供的堆。 */
 uint8_t ucHeap[configTOTAL_HEAP_SIZE];
 
-/* FreeRTOS creates the idle task with static allocation. */
+/* FreeRTOS 创建静态分配的空闲任务。 */
 static StaticTask_t xIdleTaskTCB;
 static StackType_t xIdleTaskStack[configMINIMAL_STACK_SIZE];
 

@@ -27,7 +27,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "lcd.h"
+#include "task_display.h"
 #include "FreeRTOS.h"
 #include "task.h"
 /* USER CODE END Includes */
@@ -39,7 +39,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define LCD_TASK_STACK_WORDS 512U
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -56,7 +56,7 @@
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-static void StartDefaultTask(void *argument);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -99,8 +99,7 @@ int main(void)
   MX_TIM3_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  if (xTaskCreate(StartDefaultTask, "default", LCD_TASK_STACK_WORDS, NULL,
-                  tskIDLE_PRIORITY + 1, NULL) != pdPASS)
+  if (!TaskDisplay_Create())
   {
     Error_Handler();
   }
@@ -170,47 +169,6 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
-static void StartDefaultTask(void *argument)
-{
-  uint16_t marker_x = 0U;
-  uint16_t marker_color = COLOR_CYAN;
-
-  (void)argument;
-
-  if (Lcd_Init() != LCD_OK)
-  {
-    for (;;)
-    {
-      Lcd_SetBacklightPercent(20U);
-
-      HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
-      vTaskDelay(pdMS_TO_TICKS(120));
-
-      Lcd_SetBacklightPercent(0U);
-      vTaskDelay(pdMS_TO_TICKS(120));
-    }
-  }
-
-  Lcd_DrawTestPattern();
-
-  for (;;)
-  {
-    (void)Lcd_FillColor(0U, 240U, LCD_WIDTH - 1U, 259U, COLOR_BLACK);
-    (void)Lcd_FillColor(marker_x, 242U, (uint16_t)(marker_x + 15U), 257U,
-                         marker_color);
-
-    marker_x = (uint16_t)(marker_x + 8U);
-    if (marker_x > (LCD_WIDTH - 16U))
-    {
-      marker_x = 0U;
-      marker_color = (marker_color == COLOR_CYAN) ?
-                     COLOR_RED : COLOR_CYAN;
-    }
-
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
-    vTaskDelay(pdMS_TO_TICKS(100));
-  }
-}
 /* USER CODE END 4 */
 
 /**

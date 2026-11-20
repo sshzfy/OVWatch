@@ -7,6 +7,36 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+/* 范围验证 */
+static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
+{
+    return (x1 <= x2) && (y1 <= y2) &&
+           (x2 < LCD_PANEL_WIDTH) &&
+           (y2 < LCD_PANEL_HEIGHT);
+}
+
+/* 设置绘制窗口 */
+static inline bool Lcd_SetWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, LcdWindow_t *window)
+{
+    if ((window == 0) || !Lcd_RangeIsValid(x1, y1, x2, y2))
+    {
+        return false;
+    }
+
+    window->x1 = x1;
+    window->y1 = (uint16_t)(y1 + LCD_PANEL_OFFSET_Y);
+    window->x2 = x2;
+    window->y2 = (uint16_t)(y2 + LCD_PANEL_OFFSET_Y);
+    return true;
+}
+
+/* 颜色数据打包为 MSB 格式 */
+static inline void Lcd_ColorPackSpi(uint16_t color, uint8_t bytes[2])
+{
+    bytes[0] = (uint8_t)(color >> 8);    // 高字节
+    bytes[1] = (uint8_t)(color & 0xFFU); // 低字节
+}
+
 #define LCD_CS_LOW() \
     HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_RESET) // 选中 LCD
 #define LCD_CS_HIGH() \
@@ -420,27 +450,19 @@ void Lcd_DrawTestPattern(void)
 {
     uint16_t x;
     uint16_t y;
-    uint16_t colors[5] = {
-        COLOR_RED, COLOR_GREEN, COLOR_BLUE,
-        COLOR_WHITE, COLOR_YELLOW};
+    uint16_t colors[5] = {COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_WHITE, COLOR_YELLOW};
 
-    /* Full-screen colour flashes make the first hardware bring-up
-       unambiguous, before the more complex geometry test is drawn. */
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U,
-                        COLOR_RED);
+    /* 闪烁测试 */
+    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_RED);
     Lcd_DelayMs(250U);
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U,
-                        COLOR_GREEN);
+    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_GREEN);
     Lcd_DelayMs(250U);
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U,
-                        COLOR_BLUE);
+    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_BLUE);
     Lcd_DelayMs(250U);
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U,
-                        COLOR_WHITE);
+    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_WHITE);
     Lcd_DelayMs(250U);
 
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U,
-                        COLOR_BLACK);
+    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_BLACK);
 
     for (uint8_t i = 0U; i < 5U; i++)
     {
@@ -450,11 +472,9 @@ void Lcd_DrawTestPattern(void)
     }
 
     (void)Lcd_FillColor(0U, 60U, LCD_WIDTH - 1U, 62U, COLOR_WHITE);
-    (void)Lcd_FillColor(0U, LCD_HEIGHT - 3U,
-                        LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_WHITE);
+    (void)Lcd_FillColor(0U, LCD_HEIGHT - 3U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_WHITE);
     (void)Lcd_FillColor(0U, 60U, 2U, LCD_HEIGHT - 1U, COLOR_WHITE);
-    (void)Lcd_FillColor(LCD_WIDTH - 3U, 60U,
-                        LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_WHITE);
+    (void)Lcd_FillColor(LCD_WIDTH - 3U, 60U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_WHITE);
 
     for (y = 72U; y < 204U; y = (uint16_t)(y + 24U))
     {
@@ -467,12 +487,9 @@ void Lcd_DrawTestPattern(void)
     }
 
     (void)Lcd_FillColor(4U, 4U, 13U, 13U, COLOR_BLACK);
-    (void)Lcd_FillColor(LCD_WIDTH - 14U, 4U,
-                        LCD_WIDTH - 5U, 13U, COLOR_BLACK);
-    (void)Lcd_FillColor(4U, LCD_HEIGHT - 14U, 13U,
-                        LCD_HEIGHT - 5U, COLOR_BLACK);
-    (void)Lcd_FillColor(LCD_WIDTH - 14U, LCD_HEIGHT - 14U,
-                        LCD_WIDTH - 5U, LCD_HEIGHT - 5U, COLOR_BLACK);
+    (void)Lcd_FillColor(LCD_WIDTH - 14U, 4U, LCD_WIDTH - 5U, 13U, COLOR_BLACK);
+    (void)Lcd_FillColor(4U, LCD_HEIGHT - 14U, 13U, LCD_HEIGHT - 5U, COLOR_BLACK);
+    (void)Lcd_FillColor(LCD_WIDTH - 14U, LCD_HEIGHT - 14U, LCD_WIDTH - 5U, LCD_HEIGHT - 5U, COLOR_BLACK);
 
     (void)Lcd_FillColor(0U, 205U, LCD_WIDTH - 1U, 218U, COLOR_BLACK);
     (void)Lcd_FillColor(0U, 222U, 59U, 235U, COLOR_RED);

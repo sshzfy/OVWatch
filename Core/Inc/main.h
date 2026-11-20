@@ -63,8 +63,8 @@ void Error_Handler(void);
 #define WAKE_GPIO_Port GPIOA
 #define KEY1_Pin GPIO_PIN_5
 #define KEY1_GPIO_Port GPIOA
-#define LEN_EN_Pin GPIO_PIN_15
-#define LEN_EN_GPIO_Port GPIOB
+#define LED_EN_Pin GPIO_PIN_15
+#define LED_EN_GPIO_Port GPIOB
 #define BLE_EN_Pin GPIO_PIN_8
 #define BLE_EN_GPIO_Port GPIOA
 #define DBG_TX_Pin GPIO_PIN_9

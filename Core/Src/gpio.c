@@ -53,7 +53,7 @@ void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOA, PWR_EN_Pin|TOUCH_RST_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(LEN_EN_GPIO_Port, LEN_EN_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(LED_EN_GPIO_Port, LED_EN_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(BLE_EN_GPIO_Port, BLE_EN_Pin, GPIO_PIN_RESET);
@@ -62,11 +62,11 @@ void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOB, TOUCH_SDA_Pin|TOUCH_SCL_Pin|LCD_RST_Pin|LCD_CS_Pin
                           |LCD_DC_Pin, GPIO_PIN_SET);
 
-  /*Configure GPIO pins : PWR_EN_Pin BLE_EN_Pin TOUCH_RST_Pin */
-  GPIO_InitStruct.Pin = PWR_EN_Pin|BLE_EN_Pin|TOUCH_RST_Pin;
+  /*Configure GPIO pins : PWR_EN_Pin BLE_EN_Pin */
+  GPIO_InitStruct.Pin = PWR_EN_Pin|BLE_EN_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /*Configure GPIO pin : WAKE_Pin */
@@ -81,18 +81,25 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(KEY1_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : LEN_EN_Pin */
-  GPIO_InitStruct.Pin = LEN_EN_Pin;
+  /*Configure GPIO pin : LED_EN_Pin */
+  GPIO_InitStruct.Pin = LED_EN_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(LEN_EN_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(LED_EN_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : TOUCH_RST_Pin */
+  GPIO_InitStruct.Pin = TOUCH_RST_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_MEDIUM;
+  HAL_GPIO_Init(TOUCH_RST_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : TOUCH_SDA_Pin TOUCH_SCL_Pin */
   GPIO_InitStruct.Pin = TOUCH_SDA_Pin|TOUCH_SCL_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_MEDIUM;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pins : LCD_RST_Pin LCD_CS_Pin LCD_DC_Pin */
