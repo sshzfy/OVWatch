@@ -12,10 +12,9 @@ SET(SOURCES screens/ui_Home.c
     components/ui_comp_hook.c
     ui_helpers.c
     ui_events.c
-    images/ui_img_temperature_main_png.c
-    images/ui_img_humidity_main_png.c
-    images/ui_img_heartrate_png.c
     images/ui_img_temperature_png.c
+    images/ui_img_humidity_png.c
+    images/ui_img_heartrate_png.c
     images/ui_img_heartbeat_png.c
     images/ui_img_bluetooth_png.c
     images/ui_img_stopwatch_png.c
@@ -33,7 +32,6 @@ SET(SOURCES screens/ui_Home.c
     images/ui_img_pointer_png.c
     fonts/ui_font_Cn12.c
     fonts/ui_font_Cn16.c
-    fonts/ui_font_Cn24.c
     fonts/ui_font_Cn32.c
     fonts/ui_font_Cn48.c)
 

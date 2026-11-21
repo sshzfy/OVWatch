@@ -168,8 +168,8 @@ uint8_t Touch_Read(CST816_Info_t *info)
     s_finger_num = buffer[1]; // 手指数量
 
     /* 点击位置 */
-    info->X_Pos = (unsigned int)(((uint16_t)(buffer[2] & 0x0FU) << 8) | buffer[3] - 10U);
-    info->Y_Pos = (unsigned int)(((uint16_t)(buffer[4] & 0x0FU) << 8) | buffer[5] - 20U);
+    info->X_Pos = (unsigned int)(((uint16_t)(buffer[2] & 0x0FU) << 8) | buffer[3]);
+    info->Y_Pos = (unsigned int)(((uint16_t)(buffer[4] & 0x0FU) << 8) | buffer[5]);
 
     return 0U;
 }

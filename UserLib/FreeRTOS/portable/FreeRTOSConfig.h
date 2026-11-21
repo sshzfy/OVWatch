@@ -37,7 +37,7 @@
 /* Memory allocation related definitions. */
 #define configSUPPORT_STATIC_ALLOCATION                             1
 #define configSUPPORT_DYNAMIC_ALLOCATION                            1
-#define configTOTAL_HEAP_SIZE                                       10240
+#define configTOTAL_HEAP_SIZE                                       1024 * 10
 #define configAPPLICATION_ALLOCATED_HEAP                            1
 #define configSTACK_ALLOCATION_FROM_SEPARATE_HEAP                   0
 

@@ -1,73 +1,52 @@
-/**
- * @file lv_port_indev.c
- *
- * LVGL 输入端口: 把触摸屏驱动的坐标喂给 LVGL 的指针设备。
- *
- *   - 触摸读取由本回调在 lv_timer_handler() 内按 LV_INDEV_DEF_READ_PERIOD(15ms) 触发,
- *     也就是跑在 uiTask 里; 触摸驱动内部自己会抢/放 SPI3 总线锁, 与刷屏不会互相打断。
- *   - Touch_GetPoint() 一帧的滤波采样约 0.8ms, 松开或采样不可信时返回 false,
- *     LVGL 会把这一帧当作"抬起"(和真实手指抬起走同一条路径)。
- *   - 没校准过时 Touch_GetPoint() 给的是 0~4095 的原始坐标, 这里统一钳到屏幕范围内,
- *     避免 LVGL 收到超范围坐标。
- */
 #include "lv_port_indev.h"
-#include "Touch.h"
 
-/**********************
- *  STATIC VARIABLES
- **********************/
-static lv_indev_t *s_indev_touchpad = NULL; // 触摸屏输入设备句柄
+#include "lcd.h"
+#include "touch.h"
 
-/**********************
- *   STATIC FUNCTIONS
- **********************/
+#include "lvgl/lvgl.h"
 
-static void touchpad_read(lv_indev_drv_t *indev_drv, lv_indev_data_t *data)
+static lv_coord_t s_last_x = 0;
+static lv_coord_t s_last_y = 0;
+
+static lv_coord_t LvPortIndev_ClampX(uint32_t x)
 {
-    TouchState_t ts;
-    lv_coord_t x;
-    lv_coord_t y;
+    return (lv_coord_t)((x < LCD_WIDTH) ? x : (LCD_WIDTH - 1U));
+}
 
-    LV_UNUSED(indev_drv);
+static lv_coord_t LvPortIndev_ClampY(uint32_t y)
+{
+    return (lv_coord_t)((y < LCD_HEIGHT) ? y : (LCD_HEIGHT - 1U));
+}
 
-    if (!Touch_GetPoint(&ts))
+static void LvPortIndev_Read(lv_indev_drv_t *indev_drv, lv_indev_data_t *data)
+{
+    CST816_Info_t info;
+    uint8_t finger_num;
+
+    (void)indev_drv;
+
+    if (Touch_Read(&info) == 0U)
     {
-        data->state = LV_INDEV_STATE_RELEASED;
-        return;
-    }
-
-    if (calibration_params.calibrated)
-    {
-        x = (lv_coord_t)ts.x_display;
-        y = (lv_coord_t)ts.y_display;
+        finger_num = Touch_GetFingerNum();
+        if ((finger_num != 0U) && (finger_num != 0xFFU))
+        {
+            s_last_x = LvPortIndev_ClampX(info.X_Pos);
+            s_last_y = LvPortIndev_ClampY(info.Y_Pos);
+            data->state = LV_INDEV_STATE_PRESSED;
+        }
+        else
+        {
+            data->state = LV_INDEV_STATE_RELEASED;
+        }
     }
     else
     {
-        /* 还没校准: Touch_GetPoint() 给的是 0~4095 的原始坐标。
-         * 这里按比例折算到屏幕上: 位置不准，触摸仍有反馈, 
-         * 主线流程不会因为一次校准没做完就整个废掉。 */
-        x = (lv_coord_t)(((uint32_t)ts.x * (uint32_t)TOUCH_WIDTH) / 4096U);
-        y = (lv_coord_t)(((uint32_t)ts.y * (uint32_t)TOUCH_HEIGHT) / 4096U);
+        data->state = LV_INDEV_STATE_RELEASED;
     }
 
-    if (x < 0)
-        x = 0;
-    else if (x >= (lv_coord_t)TOUCH_WIDTH)
-        x = (lv_coord_t)TOUCH_WIDTH - 1;
-
-    if (y < 0)
-        y = 0;
-    else if (y >= (lv_coord_t)TOUCH_HEIGHT)
-        y = (lv_coord_t)TOUCH_HEIGHT - 1;
-
-    data->point.x = x;
-    data->point.y = y;
-    data->state = LV_INDEV_STATE_PRESSED;
+    data->point.x = s_last_x;
+    data->point.y = s_last_y;
 }
-
-/**********************
- *   GLOBAL FUNCTIONS
- **********************/
 
 void lv_port_indev_init(void)
 {
@@ -75,16 +54,6 @@ void lv_port_indev_init(void)
 
     lv_indev_drv_init(&indev_drv);
     indev_drv.type = LV_INDEV_TYPE_POINTER;
-    indev_drv.read_cb = touchpad_read;
-    s_indev_touchpad = lv_indev_drv_register(&indev_drv);
-}
-
-/**
- * @brief 取触摸输入设备句柄
- * @return 输入设备指针(未初始化时为 NULL)
- * @note  需要给输入设备挂 group 或临时停用触摸时用
- */
-lv_indev_t *lv_port_indev_get(void)
-{
-    return s_indev_touchpad;
+    indev_drv.read_cb = LvPortIndev_Read;
+    (void)lv_indev_drv_register(&indev_drv);
 }

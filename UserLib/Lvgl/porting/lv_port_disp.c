@@ -1,84 +1,76 @@
-/**
- * @file lv_port_disp.c
- *
- * LVGL 显示端口: 把 LVGL 画好的 RGB565 区域直接写进 ST7789V 的 GRAM。
- *
- *   1. 绘制缓冲不另外开数组, 而是借用 LCD 模块的整行渲染缓冲(240 x 48 像素)。
- *      那块缓冲平时只被 LCD_Write_String() 独占使用, 而刷屏与字符串渲染
- *      都由 uiTask 串行发起, 不会互相踩。
- *   2. 字节序交给 LCD_Write_Gram(): SPI 按半字、高字节先发, 与屏幕上的裸绘内容一致,
- *      所以 lv_conf.h 里 LV_COLOR_16_SWAP 保持 0, 这里不需要做交换。
- */
 #include "lv_port_disp.h"
-#include "BuildConfig.h"
-#include "LCD.h"
 
-/*********************
- *      DEFINES
- *********************/
-#define DISP_HOR_RES WIDTH
-#define DISP_VER_RES HEIGHT
+#include "lcd.h"
 
-/**********************
- *  STATIC VARIABLES
- **********************/
-static lv_disp_draw_buf_t s_draw_buf;        // LVGL 绘制缓冲区
-static lv_disp_drv_t s_disp_drv;             // LVGL 显示驱动
-static volatile bool s_flush_enabled = true; // 是否启用刷新回调
+#include "lvgl/lvgl.h"
 
-/**********************
- *   STATIC FUNCTIONS
- **********************/
+#if (LV_COLOR_DEPTH != 16) && (LV_COLOR_DEPTH != 32)
+#error "lv_port_disp.c supports LV_COLOR_DEPTH 16 or 32"
+#endif
 
-/** @brief LVGL 渲染完成回调: 把一个矩形区域搬进 LCD */
-static void disp_flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *color_p)
+/* A partial buffer keeps RAM usage bounded while avoiding one-row redraws. */
+#define LV_PORT_DISP_DRAW_ROWS 10U
+
+static lv_disp_draw_buf_t s_draw_buf;
+static lv_color_t s_draw_pixels[LCD_WIDTH * LV_PORT_DISP_DRAW_ROWS];
+static __align(4) uint8_t s_lcd_line[LCD_WIDTH * 2U];
+
+static void LvPortDisp_Flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *color_p)
 {
-    if (s_flush_enabled)
+    int32_t y;
+    int32_t x;
+    uint32_t width;
+
+    if ((area->x2 < area->x1) || (area->y2 < area->y1) ||
+        (area->x1 < 0) || (area->y1 < 0) ||
+        (area->x2 >= (int32_t)LCD_WIDTH) || (area->y2 >= (int32_t)LCD_HEIGHT))
     {
-        LCD_Draw_Pixels((uint16_t)area->x1, (uint16_t)area->y1,
-                        (uint16_t)area->x2, (uint16_t)area->y2,
-                        (const uint16_t *)color_p);
-    }
-
-    /* 必须告知 LVGL 本次搬运结束, 否则它不会再发起下一帧 */
-    lv_disp_flush_ready(disp_drv);
-}
-
-/**********************
- *   GLOBAL FUNCTIONS
- **********************/
-
-void lv_port_disp_init(void)
-{
-    uint32_t capacity_px = 0U;
-    uint16_t *buf = LCD_RenderBuffer(&capacity_px);
-
-    /* 单缓冲: 屏幕没有独立的显存, DMA 发送期间也没法并行渲染,
-     * 加第二块缓冲只是白占内存, 没有收益。 */
-    lv_disp_draw_buf_init(&s_draw_buf, buf, NULL, capacity_px);
-
-    lv_disp_drv_init(&s_disp_drv);
-    s_disp_drv.hor_res = DISP_HOR_RES;
-    s_disp_drv.ver_res = DISP_VER_RES;
-    s_disp_drv.flush_cb = disp_flush;
-    s_disp_drv.draw_buf = &s_draw_buf;
-
-    if (lv_disp_drv_register(&s_disp_drv) == NULL)
-    {
-        DBG_PRINTF("[UI] ERROR: lv_disp_drv_register FAILED, LVGL mem pool too small?\r\n");
+        lv_disp_flush_ready(disp_drv);
         return;
     }
 
-    DBG_PRINTF("[UI] LVGL disp ready: %dx%d, draw buf %lu px\r\n",
-               (int)DISP_HOR_RES, (int)DISP_VER_RES, (unsigned long)capacity_px);
+    width = (uint32_t)(area->x2 - area->x1 + 1);
+
+    for (y = area->y1; y <= area->y2; y++)
+    {
+        const lv_color_t *src = color_p + (uint32_t)(y - area->y1) * width;
+
+        for (x = 0; x < (int32_t)width; x++)
+        {
+#if (LV_COLOR_DEPTH == 16)
+            uint16_t color = src[x].full;
+#else
+            uint16_t color = (uint16_t)(((uint16_t)(src[x].ch.red & 0xF8U) << 8) |
+                                        ((uint16_t)(src[x].ch.green & 0xFCU) << 3) |
+                                        ((uint16_t)(src[x].ch.blue & 0xF8U) >> 3));
+#endif
+
+            s_lcd_line[(uint32_t)x * 2U] = (uint8_t)(color >> 8);
+            s_lcd_line[(uint32_t)x * 2U + 1U] = (uint8_t)(color & 0xFFU);
+        }
+
+        if (Lcd_DrawPixels((uint16_t)area->x1, (uint16_t)y,
+                           (uint16_t)area->x2, (uint16_t)y,
+                           s_lcd_line) != LCD_OK)
+        {
+            break;
+        }
+    }
+
+    lv_disp_flush_ready(disp_drv);
 }
 
-void disp_enable_update(void)
+void lv_port_disp_init(void)
 {
-    s_flush_enabled = true;
-}
+    static lv_disp_drv_t disp_drv;
 
-void disp_disable_update(void)
-{
-    s_flush_enabled = false;
+    lv_disp_draw_buf_init(&s_draw_buf, s_draw_pixels, NULL,
+                          LCD_WIDTH * LV_PORT_DISP_DRAW_ROWS);
+
+    lv_disp_drv_init(&disp_drv);
+    disp_drv.hor_res = LCD_WIDTH;
+    disp_drv.ver_res = LCD_HEIGHT;
+    disp_drv.flush_cb = LvPortDisp_Flush;
+    disp_drv.draw_buf = &s_draw_buf;
+    (void)lv_disp_drv_register(&disp_drv);
 }
