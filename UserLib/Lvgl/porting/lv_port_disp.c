@@ -4,11 +4,6 @@
 
 #include "lvgl/lvgl.h"
 
-#if (LV_COLOR_DEPTH != 16) && (LV_COLOR_DEPTH != 32)
-#error "lv_port_disp.c supports LV_COLOR_DEPTH 16 or 32"
-#endif
-
-/* A partial buffer keeps RAM usage bounded while avoiding one-row redraws. */
 #define LV_PORT_DISP_DRAW_ROWS 10U
 
 static lv_disp_draw_buf_t s_draw_buf;
@@ -37,13 +32,7 @@ static void LvPortDisp_Flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_
 
         for (x = 0; x < (int32_t)width; x++)
         {
-#if (LV_COLOR_DEPTH == 16)
             uint16_t color = src[x].full;
-#else
-            uint16_t color = (uint16_t)(((uint16_t)(src[x].ch.red & 0xF8U) << 8) |
-                                        ((uint16_t)(src[x].ch.green & 0xFCU) << 3) |
-                                        ((uint16_t)(src[x].ch.blue & 0xF8U) >> 3));
-#endif
 
             s_lcd_line[(uint32_t)x * 2U] = (uint8_t)(color >> 8);
             s_lcd_line[(uint32_t)x * 2U + 1U] = (uint8_t)(color & 0xFFU);
@@ -64,8 +53,7 @@ void lv_port_disp_init(void)
 {
     static lv_disp_drv_t disp_drv;
 
-    lv_disp_draw_buf_init(&s_draw_buf, s_draw_pixels, NULL,
-                          LCD_WIDTH * LV_PORT_DISP_DRAW_ROWS);
+    lv_disp_draw_buf_init(&s_draw_buf, s_draw_pixels, NULL, LCD_WIDTH * LV_PORT_DISP_DRAW_ROWS);
 
     lv_disp_drv_init(&disp_drv);
     disp_drv.hor_res = LCD_WIDTH;

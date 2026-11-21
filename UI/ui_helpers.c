@@ -20,10 +20,13 @@ void _ui_basic_set_property(lv_obj_t * target, int id, int val)
 }
 
 
+#if LV_USE_DROPDOWN
 void _ui_dropdown_set_property(lv_obj_t * target, int id, int val)
 {
     if(id == _UI_DROPDOWN_PROPERTY_SELECTED) lv_dropdown_set_selected(target, val);
 }
+#endif
+
 
 void _ui_image_set_property(lv_obj_t * target, int id, const void * val)
 {
@@ -36,17 +39,23 @@ void _ui_label_set_property(lv_obj_t * target, int id, const char * val)
 }
 
 
+#if LV_USE_ROLLER
 void _ui_roller_set_property(lv_obj_t * target, int id, int val)
 {
     if(id == _UI_ROLLER_PROPERTY_SELECTED_WITH_ANIM) lv_roller_set_selected(target, val, LV_ANIM_ON);
     if(id == _UI_ROLLER_PROPERTY_SELECTED) lv_roller_set_selected(target, val, LV_ANIM_OFF);
 }
+#endif
 
+
+#if LV_USE_SLIDER
 void _ui_slider_set_property(lv_obj_t * target, int id, int val)
 {
     if(id == _UI_SLIDER_PROPERTY_VALUE_WITH_ANIM) lv_slider_set_value(target, val, LV_ANIM_ON);
     if(id == _UI_SLIDER_PROPERTY_VALUE) lv_slider_set_value(target, val, LV_ANIM_OFF);
 }
+#endif
+
 
 
 void _ui_screen_change(lv_obj_t ** target, lv_scr_load_anim_t fademode, int spd, int delay, void (*target_init)(void))
@@ -76,17 +85,23 @@ void _ui_bar_increment(lv_obj_t * target, int val, int anm)
     lv_bar_set_value(target, old + val, anm);
 }
 
+#if LV_USE_SLIDER
 void _ui_slider_increment(lv_obj_t * target, int val, int anm)
 {
     int old = lv_slider_get_value(target);
     lv_slider_set_value(target, old + val, anm);
     lv_event_send(target, LV_EVENT_VALUE_CHANGED, 0);
 }
+#endif
 
+
+#if LV_USE_KEYBOARD
 void _ui_keyboard_set_target(lv_obj_t * keyboard, lv_obj_t * textarea)
 {
     lv_keyboard_set_textarea(keyboard, textarea);
 }
+#endif
+
 
 void _ui_flag_modify(lv_obj_t * target, int32_t flag, int value)
 {
@@ -108,6 +123,7 @@ void _ui_state_modify(lv_obj_t * target, int32_t state, int value)
 }
 
 
+#if LV_USE_TEXTAREA
 void _ui_textarea_move_cursor(lv_obj_t * target, int val)
 
 {
@@ -118,6 +134,8 @@ void _ui_textarea_move_cursor(lv_obj_t * target, int val)
     if(val == UI_MOVE_CURSOR_LEFT) lv_textarea_cursor_left(target);
     lv_obj_add_state(target, LV_STATE_FOCUSED);
 }
+#endif
+
 
 typedef void (*screen_destroy_cb_t)(void);
 
@@ -314,6 +332,7 @@ void _ui_arc_set_text_value(lv_obj_t * trg, lv_obj_t * src, const char * prefix,
     lv_label_set_text(trg, buf);
 }
 
+#if LV_USE_SLIDER
 void _ui_slider_set_text_value(lv_obj_t * trg, lv_obj_t * src, const char * prefix, const char * postfix)
 {
     char buf[_UI_TEMPORARY_STRING_BUFFER_SIZE];
@@ -322,6 +341,8 @@ void _ui_slider_set_text_value(lv_obj_t * trg, lv_obj_t * src, const char * pref
 
     lv_label_set_text(trg, buf);
 }
+#endif
+
 void _ui_checked_set_text_value(lv_obj_t * trg, lv_obj_t * src, const char * txt_on, const char * txt_off)
 {
     if(lv_obj_has_state(src, LV_STATE_CHECKED)) lv_label_set_text(trg, txt_on);
@@ -329,6 +350,7 @@ void _ui_checked_set_text_value(lv_obj_t * trg, lv_obj_t * src, const char * txt
 }
 
 
+#if LV_USE_SPINBOX
 void _ui_spinbox_step(lv_obj_t * target, int val)
 
 {
@@ -340,6 +362,8 @@ void _ui_spinbox_step(lv_obj_t * target, int val)
 
     lv_event_send(target, LV_EVENT_VALUE_CHANGED, 0);
 }
+#endif
+
 
 void _ui_switch_theme(int val)
 
