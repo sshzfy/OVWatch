@@ -15,12 +15,8 @@ lv_obj_t * ui_HumidityLabel = NULL;
 // event funtions
 void ui_event_Environment(lv_event_t * e)
 {
-    lv_event_code_t event_code = lv_event_get_code(e);
-
-    if(event_code == LV_EVENT_GESTURE &&  lv_indev_get_gesture_dir(lv_indev_get_act()) == LV_DIR_RIGHT) {
-        lv_indev_wait_release(lv_indev_get_act());
-        GotoSettingScreen(e);
-    }
+    /* 滑动导航由 UiNavigation 统一处理。 */
+    (void)e;
 }
 
 // build funtions

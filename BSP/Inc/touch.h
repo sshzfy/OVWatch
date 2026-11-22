@@ -52,8 +52,8 @@ extern "C"
     typedef enum
     {
 	    NOGESTURE = 0x00,   // 无手势
-	    UPGLIDE = 0x01,     // 上滑
-	    DOWNGLIDE = 0x02,   // 下滑
+	    DOWNGLIDE = 0x01,   // 下滑
+	    UPGLIDE = 0x02,     // 上滑
 	    LEFTGLIDE = 0x03,   // 左滑
 	    RIGHTGLIDE = 0x04,  // 右滑
 	    CLICK = 0x05,       // 点击

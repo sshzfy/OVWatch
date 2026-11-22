@@ -12,7 +12,7 @@
  * 主机接受最后一个字节后发送 nack，通知从机数据接收完成
  * ================================ */
 
-#define SOFT_I2C_DELAY_US 5U // 延时时间
+#define SOFT_I2C_DELAY_US 5U // 半周期延时
 
 static void Soft_I2C_Start(Soft_I2C_t *Soft_I2C);
 static void Soft_I2C_Stop(Soft_I2C_t *Soft_I2C);
@@ -78,6 +78,7 @@ static void Soft_I2C_Send_NACK(Soft_I2C_t *Soft_I2C)
     delay_us(SOFT_I2C_DELAY_US);
 }
 
+/** @brief 将 SCL/SDA 配置为开漏输出，并释放总线为空闲高电平。 */
 void Soft_I2C_Init(Soft_I2C_t *Soft_I2C)
 {
     GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -127,7 +128,7 @@ void Soft_I2C_Send_Byte(Soft_I2C_t *Soft_I2C, uint8_t data)
 }
 
 /**
- * @brief 接收一个字节
+ * @brief 接收一个字节，并在第 9 个时钟周期发送 ACK 或 NACK。
  * @param Soft_I2C I2C结构体指针
  * @param ack_flag 是否发送 ack 确认,0 表示发送 ack,1 表示发送 nack
  * @return uint8_t 接收的字节

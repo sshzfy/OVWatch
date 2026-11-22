@@ -4,6 +4,7 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
+#include "../ui_navigation.h"
 
 lv_obj_t * ui_Home = NULL;
 lv_obj_t * ui_TemperatureArc = NULL;
@@ -19,38 +20,37 @@ lv_obj_t * ui_ElapsedtimeLabel = NULL;
 // event funtions
 void ui_event_Home(lv_event_t * e)
 {
-    lv_event_code_t event_code = lv_event_get_code(e);
-
-    if(event_code == LV_EVENT_GESTURE &&  lv_indev_get_gesture_dir(lv_indev_get_act()) == LV_DIR_RIGHT) {
-        lv_indev_wait_release(lv_indev_get_act());
-        GotoSettingScreen(e);
-    }
+    /* 滑动导航由 UiNavigation 统一处理。 */
+    (void)e;
 }
 
+/** @brief 点击温度图标进入温湿度页面。 */
 void ui_event_TemperatureImgButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Environment, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Environment_screen_init);
+        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
+/** @brief 点击湿度图标进入温湿度页面。 */
 void ui_event_HumidityImgButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Environment, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Environment_screen_init);
+        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
+/** @brief 点击心率图标进入心率页面。 */
 void ui_event_HeartrateImgButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Heartrate, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Heartrate_screen_init);
+        UiNavigation_GoTo(UI_PAGE_HEARTRATE);
     }
 }
 

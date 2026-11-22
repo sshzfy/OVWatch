@@ -112,7 +112,6 @@ int main(void)
 
   vTaskStartScheduler();
 
-  /* The scheduler only returns if the idle task could not be created. */
   Error_Handler();
   /* USER CODE END 2 */
 

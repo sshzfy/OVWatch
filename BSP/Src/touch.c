@@ -39,6 +39,7 @@ static uint8_t Touch_WriteBytes(uint8_t reg, uint8_t *data, uint8_t length)
     return Soft_I2C_Send_Bytes(&s_touch_i2c, Device_Addr, reg, data, length);
 }
 
+/** @brief 通过 RST 引脚执行一次硬复位，等待控制器内部启动。 */
 void Touch_Reset(void)
 {
     HAL_GPIO_WritePin(TOUCH_RST_GPIO_Port, TOUCH_RST_Pin, GPIO_PIN_RESET);
@@ -47,6 +48,7 @@ void Touch_Reset(void)
     vTaskDelay(pdMS_TO_TICKS(100U));
 }
 
+/** @brief 读取触摸寄存器；总线失败时返回 0。 */
 uint8_t Touch_ReadRegister(uint8_t reg)
 {
     uint8_t value = 0U;
@@ -79,6 +81,7 @@ uint8_t Touch_GetChipID(void)
     return Touch_ReadRegister(ChipID);
 }
 
+/** @brief 初始化触摸控制器：配置 GPIO/软件 I2C、复位、校验芯片 ID */
 uint8_t Touch_Init(void)
 {
     uint8_t chip_id = 0U;
@@ -92,6 +95,7 @@ uint8_t Touch_Init(void)
     Soft_I2C_Init(&s_touch_i2c);
     Touch_Reset();
 
+    /* 允许 CST816S/T/D 三种兼容芯片。 */
     chip_id = Touch_GetChipID();
     if ((chip_id != CST816S) &&
         (chip_id != CST816T) &&
@@ -116,6 +120,10 @@ uint8_t Touch_Init(void)
     return 0U;
 }
 
+/** @brief 连续读取 6 个寄存器：手势、手指数、X/Y 坐标。
+ *  @param info 存储读取到的触摸屏信息的结构体指针。
+ *  @return uint8_t 0:成功 1:失败
+ */
 uint8_t Touch_Read(CST816_Info_t *info)
 {
     uint8_t buffer[6] = {0};
@@ -143,23 +151,18 @@ uint8_t Touch_Read(CST816_Info_t *info)
     case 0x01U:
         s_last_gesture = DOWNGLIDE;
         break;
-
     case 0x02U:
         s_last_gesture = UPGLIDE;
         break;
-
     case 0x03U:
         s_last_gesture = LEFTGLIDE;
         break;
-
     case 0x04U:
         s_last_gesture = RIGHTGLIDE;
         break;
-
     case 0x05U:
         s_last_gesture = CLICK;
         break;
-
     default:
         s_last_gesture = NOGESTURE;
         break;
@@ -174,11 +177,13 @@ uint8_t Touch_Read(CST816_Info_t *info)
     return 0U;
 }
 
+/** @brief 返回最近一次解析出的手势。 */
 GestureID_t Touch_GetGesture(void)
 {
     return s_last_gesture;
 }
 
+/** @brief 返回最近一次采样得到的手指数量。 */
 uint8_t Touch_GetFingerNum(void)
 {
     return s_finger_num;

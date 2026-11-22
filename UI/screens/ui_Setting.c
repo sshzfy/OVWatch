@@ -4,6 +4,7 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
+#include "../ui_navigation.h"
 
 lv_obj_t * ui_Setting = NULL;
 lv_obj_t * ui_SlidingPanel = NULL;
@@ -34,20 +35,17 @@ lv_obj_t * ui_InfoLabel = NULL;
 // event funtions
 void ui_event_Setting(lv_event_t * e)
 {
-    lv_event_code_t event_code = lv_event_get_code(e);
-
-    if(event_code == LV_EVENT_GESTURE &&  lv_indev_get_gesture_dir(lv_indev_get_act()) == LV_DIR_RIGHT) {
-        lv_indev_wait_release(lv_indev_get_act());
-        GotoHomeScreen(e);
-    }
+    /* 滑动导航由 UiNavigation 统一处理。 */
+    (void)e;
 }
 
+/** @brief 功能菜单点击事件：进入对应页面。 */
 void ui_event_BluetoothButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Bluetooth, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Bluetooth_screen_init);
+        UiNavigation_GoTo(UI_PAGE_BLUETOOTH);
     }
 }
 
@@ -56,7 +54,7 @@ void ui_event_StopwatchButton(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Timer, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Timer_screen_init);
+        UiNavigation_GoTo(UI_PAGE_TIMER);
     }
 }
 
@@ -65,7 +63,7 @@ void ui_event_CalendarButton(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Calendar, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Calendar_screen_init);
+        UiNavigation_GoTo(UI_PAGE_CALENDAR);
     }
 }
 
@@ -74,7 +72,7 @@ void ui_event_EnvirButton(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Environment, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Environment_screen_init);
+        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
@@ -83,10 +81,33 @@ void ui_event_HealthButton(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Heartrate, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Heartrate_screen_init);
+        UiNavigation_GoTo(UI_PAGE_HEARTRATE);
     }
 }
 
+/** @brief 指南针菜单入口。 */
+void ui_event_CompassButton(lv_event_t * e)
+{
+    if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
+        UiNavigation_GoTo(UI_PAGE_COMPASS);
+    }
+}
+
+/** @brief 设置菜单入口。 */
+void ui_event_SettingButton(lv_event_t * e)
+{
+    if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
+        UiNavigation_GoTo(UI_PAGE_CONFIG);
+    }
+}
+
+/** @brief 详细信息菜单入口。 */
+void ui_event_InfoButton(lv_event_t * e)
+{
+    if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
+        UiNavigation_GoTo(UI_PAGE_INFO);
+    }
+}
 // build funtions
 
 void ui_Setting_screen_init(void)
@@ -334,6 +355,9 @@ void ui_Setting_screen_init(void)
     lv_obj_add_event_cb(ui_CalendarButton, ui_event_CalendarButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_EnvirButton, ui_event_EnvirButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_HealthButton, ui_event_HealthButton, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_CompassButton, ui_event_CompassButton, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_SettingButton, ui_event_SettingButton, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_InfoButton, ui_event_InfoButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_Setting, ui_event_Setting, LV_EVENT_ALL, NULL);
 
 }

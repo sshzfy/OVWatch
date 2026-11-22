@@ -1,0 +1,188 @@
+#include "ui_navigation.h"
+
+#include "ui.h"
+
+#include "lvgl/lvgl.h"
+
+#include <string.h>
+
+#define UI_NAVIGATION_HISTORY_DEPTH 4U // 最多保存 4 层返回路径
+#define UI_NAVIGATION_ANIM_MS 250U     // 页面切换动画时间，单位毫秒
+
+/* ================ 每个页面需要保存屏幕对象、创建/销毁函数和调试名称 ================ */
+typedef struct
+{
+    lv_obj_t **screen;     // 页面屏幕对象指针,使用二级指针存储屏幕对象,避免编译期取到的 NULL（ui_Home_screen_init 未运行时）无法修改
+    void (*init)(void);    // 页面初始化函数指针
+    void (*destroy)(void); // 页面销毁函数指针
+    const char *name;      // 页面名称
+} UiNavigation_PageDef_t;
+
+// 页面表
+static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
+    {
+        {&ui_Home, ui_Home_screen_init, ui_Home_screen_destroy, "Home"},
+        {&ui_Setting, ui_Setting_screen_init, ui_Setting_screen_destroy, "Setting"},
+        {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, "Environment"},
+        {&ui_Heartrate, ui_Heartrate_screen_init, ui_Heartrate_screen_destroy, "Heartrate"},
+        {&ui_Timer, ui_Timer_screen_init, ui_Timer_screen_destroy, "Timer"},
+        {&ui_Calendar, ui_Calendar_screen_init, ui_Calendar_screen_destroy, "Calendar"},
+        {&ui_Bluetooth, ui_Bluetooth_screen_init, ui_Bluetooth_screen_destroy, "Bluetooth"},
+        {&ui_Compass, ui_Compass_screen_init, ui_Compass_screen_destroy, "Compass"},
+        {&ui_Config, ui_Config_screen_init, ui_Config_screen_destroy, "Config"},
+        {&ui_Info, ui_Info_screen_init, ui_Info_screen_destroy, "Info"}};
+
+static UiPage_t s_current_page = UI_PAGE_HOME;          // 当前显示的页面
+static UiPage_t s_history[UI_NAVIGATION_HISTORY_DEPTH]; // 返回路径栈
+static uint8_t s_history_depth = 0U;                    // 当前栈深度
+static bool s_initialized = false;                      // 导航层是否已经初始化
+
+/** @brief LVGL 当前显示。
+ *  @param page 要显示的页面索引
+ */
+static void UiNavigation_LoadPage(UiPage_t page)
+{
+    const UiNavigation_PageDef_t *page_def;
+
+    if (page >= UI_PAGE_COUNT)
+    {
+        return;
+    }
+
+    page_def = &s_pages[page];
+
+    /* SquareLine 页面采用懒加载，避免启动时一次性占用大量 LVGL 内存。 */
+    if (*page_def->screen == NULL)
+    {
+        page_def->init();
+    }
+
+    if (*page_def->screen == NULL)
+    {
+        return;
+    }
+
+    if (lv_scr_act() != *page_def->screen)
+    {
+        lv_scr_load_anim(*page_def->screen, LV_SCR_LOAD_ANIM_FADE_ON, UI_NAVIGATION_ANIM_MS, 0U, false);
+    }
+
+    s_current_page = page;
+}
+
+/** @brief 将当前页面压入返回栈；栈满时丢弃最旧记录。
+ *  @param page 要压入栈的页面索引
+ */
+static void UiNavigation_PushHistory(UiPage_t page)
+{
+    if (s_history_depth < UI_NAVIGATION_HISTORY_DEPTH)
+    {
+        s_history[s_history_depth] = page;
+        s_history_depth++;
+        return;
+    }
+
+    (void)memmove(&s_history[0], &s_history[1], sizeof(s_history[0]) * (UI_NAVIGATION_HISTORY_DEPTH - 1U)); /* 移动栈中所有元素，覆盖最旧记录 */
+    s_history[UI_NAVIGATION_HISTORY_DEPTH - 1U] = page;                                                     // 最新页面压入栈顶
+}
+
+/** @brief 初始化导航状态；首页由 ui_init() 负责创建和显示。 */
+void UiNavigation_Init(void)
+{
+    s_current_page = UI_PAGE_HOME;
+    s_history_depth = 0U;
+    s_initialized = true;
+}
+
+/** @brief 页面跳转：忽略非法页面和重复页面，并记录返回路径。 */
+void UiNavigation_GoTo(UiPage_t page)
+{
+    if ((s_initialized == false) || (page >= UI_PAGE_COUNT) || (page == s_current_page))
+    {
+        return;
+    }
+
+    UiNavigation_PushHistory(s_current_page);
+    UiNavigation_LoadPage(page);
+}
+
+/** @brief 返回上一页；没有历史记录时回到首页。 */
+void UiNavigation_Back(void)
+{
+    UiPage_t previous_page;
+
+    if (s_initialized == false)
+    {
+        return;
+    }
+
+    if (s_history_depth == 0U)
+    {
+        UiNavigation_GoToHome();
+        return;
+    }
+
+    s_history_depth--;
+    previous_page = s_history[s_history_depth];
+    UiNavigation_LoadPage(previous_page);
+}
+
+/** @brief 回到首页，同时清空返回栈。 */
+void UiNavigation_GoToHome(void)
+{
+    if (s_initialized == false)
+    {
+        return;
+    }
+
+    s_history_depth = 0U;
+
+    if (s_current_page != UI_PAGE_HOME)
+    {
+        UiNavigation_LoadPage(UI_PAGE_HOME);
+    }
+}
+
+/** @brief 手势导航规则：
+ *         - 首页上滑进入setting页面
+ *         - 其他页面右滑返回上一页
+ *         - 上下滑保留给页面内部滚动，左滑暂不使用
+ */
+void UiNavigation_HandleGesture(GestureID_t gesture)
+{
+    switch (gesture)
+    {
+    case RIGHTGLIDE:
+        if (s_current_page == UI_PAGE_HOME)
+        {
+            /* home 页右滑为空操作 */
+        }
+        else
+        {
+            UiNavigation_Back();
+        }
+        break;
+
+    case UPGLIDE:
+        if (s_current_page == UI_PAGE_HOME)
+        {
+            UiNavigation_GoTo(UI_PAGE_SETTING);
+        }
+        break;
+
+    case DOWNGLIDE:
+    case LEFTGLIDE:
+    case CLICK:
+    case DOUBLECLICK:
+    case LONGPRESS:
+    case NOGESTURE:
+    default:
+        break;
+    }
+}
+
+/** @brief 获取当前显示的页面。 */
+UiPage_t UiNavigation_GetCurrentPage(void)
+{
+    return s_current_page;
+}
