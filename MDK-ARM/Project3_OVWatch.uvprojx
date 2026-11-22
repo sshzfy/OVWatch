@@ -745,6 +745,11 @@
               <FileType>1</FileType>
               <FilePath>..\Task\Src\task_display.c</FilePath>
             </File>
+            <File>
+              <FileName>task_touch.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Task\Src\task_touch.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -759,6 +764,11 @@
               <FileName>ui_events.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\ui_events.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_navigation.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\ui_navigation.c</FilePath>
             </File>
             <File>
               <FileName>ui_helpers.c</FileName>

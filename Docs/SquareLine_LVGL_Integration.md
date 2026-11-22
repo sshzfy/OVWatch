@@ -60,13 +60,15 @@ UI/images/ui_img_temperature_main_png.c
 
 ## 最近构建结果
 
+当前已恢复多页面导航：`ui_init()` 只创建并加载 `ui_Home`，其他页面由 `UI/ui_navigation.c` 在首次进入时按需创建。CST816 由 `TaskTouch` 独立采样，显示任务消费触摸坐标快照和滑动手势，所有 LVGL 操作仍只在 `TaskDisplay` 中执行。
+
 ```text
-0 Error(s)
-Code=127908 RO-data=216168 RW-data=844 ZI-data=69012
-Total ROM Size=344228 (336.16 KiB)
+0 Error(s), 22 Warning(s)
+Code=131132 RO-data=216424 RW-data=868 ZI-data=83428
+Total ROM Size=348432 bytes (340.27 KiB)
 ```
 
-资源优化前 ROM 为 454288 字节（443.64 KiB），优化后减少 110060 字节（约 107.5 KiB）。图片索引化节省约 49 KiB，关闭未使用 LVGL 控件节省约 43 KiB 代码，移除内置默认字体节省约 13 KiB。
+FreeRTOS 堆当前为 24 KB，触摸任务栈为 512 words，显示任务栈为 2048 words。上板仍需验证页面切换、手势方向和连续切换后的稳定性。
 
 ## SquareLine 后续重新导出
 

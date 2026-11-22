@@ -41,6 +41,7 @@ static void TaskDisplay(void *argument)
 
     (void)argument;
 
+    /* 初始化LCD显示，失败则闪烁屏幕 */
     if (Lcd_Init() != LCD_OK)
     {
         for (;;)
@@ -55,11 +56,15 @@ static void TaskDisplay(void *argument)
 
     Lcd_SetBacklightPercent(TASK_DISPLAY_BACKLIGHT_PERCENT);
 
+    /* 初始化主屏幕 */
     lv_init();
     lv_port_disp_init();
+    ui_init();
+
+    lv_refr_now(NULL);
+
     (void)Touch_Init();
     lv_port_indev_init();
-    ui_init();
 
     last_tick = xTaskGetTickCount();
     for (;;)

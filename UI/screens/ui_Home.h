@@ -16,7 +16,8 @@ extern void ui_Home_screen_destroy(void);
 extern void ui_event_Home(lv_event_t * e);
 extern lv_obj_t * ui_Home;
 extern lv_obj_t * ui_TemperatureArc;
-extern lv_obj_t * ui_ImgButton1;
+extern void ui_event_TemperatureImgButton(lv_event_t * e);
+extern lv_obj_t * ui_TemperatureImgButton;
 extern lv_obj_t * ui_HumidityArc;
 extern void ui_event_HumidityImgButton(lv_event_t * e);
 extern lv_obj_t * ui_HumidityImgButton;
@@ -24,8 +25,8 @@ extern lv_obj_t * ui_BatteryBar;
 extern lv_obj_t * ui_TimeLabel;
 extern lv_obj_t * ui_DateLabel;
 extern lv_obj_t * ui_ElapsedtimeBar;
-extern void ui_event_ImgButton4(lv_event_t * e);
-extern lv_obj_t * ui_ImgButton4;
+extern void ui_event_HeartrateImgButton(lv_event_t * e);
+extern lv_obj_t * ui_HeartrateImgButton;
 extern lv_obj_t * ui_ElapsedtimeLabel;
 // CUSTOM VARIABLES
 
