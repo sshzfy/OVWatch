@@ -750,11 +750,7 @@
               <FileType>1</FileType>
               <FilePath>..\Task\Src\task_touch.c</FilePath>
             </File>
-            <File>
-              <FileName>touch_gesture_gate.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Task\Src\touch_gesture_gate.c</FilePath>
-            </File>
+
           </Files>
         </Group>
         <Group>

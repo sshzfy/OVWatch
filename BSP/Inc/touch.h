@@ -88,11 +88,11 @@ extern "C"
 	uint8_t Touch_Init(void);
 	uint8_t Touch_GetChipID(void);
 	void Touch_Reset(void);
-	uint8_t Touch_Read(CST816_Info_t *info);
+	uint8_t Touch_Read(CST816_Info_t *touch_info);
 	GestureID_t Touch_GetGesture(void);
 	uint8_t Touch_GetFingerNum(void);
-	uint8_t Touch_ReadRegister(uint8_t reg);
-	uint8_t Touch_WriteRegister(uint8_t reg, uint8_t data);
+	uint8_t Touch_ReadRegister(uint8_t register_address);
+	uint8_t Touch_WriteRegister(uint8_t register_address, uint8_t register_value);
 	uint8_t Touch_Sleep(void);
 	uint8_t Touch_Wakeup(void);
 

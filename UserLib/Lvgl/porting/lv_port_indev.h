@@ -6,8 +6,8 @@ extern "C"
 {
 #endif
 
-/* Register the CST816 touch controller with LVGL. Touch_Init() must run first. */
-void lv_port_indev_init(void);
+    void lv_port_indev_init(void);
+    void lv_port_indev_cancel_press(void);
 
 #ifdef __cplusplus
 }

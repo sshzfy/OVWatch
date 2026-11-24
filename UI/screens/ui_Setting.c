@@ -120,7 +120,7 @@ void ui_Setting_screen_init(void)
 
     ui_BluetoothButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_BluetoothButton, 200);
-    lv_obj_set_height(ui_BluetoothButton, 30);
+    lv_obj_set_height(ui_BluetoothButton, 50);
     lv_obj_add_flag(ui_BluetoothButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_BluetoothButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_BluetoothButton, lv_color_hex(0x464444),
@@ -132,7 +132,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_BluetoothImage, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_BluetoothImage, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_BluetoothImage, 0);
-    lv_obj_set_y(ui_BluetoothImage, -7);
+    lv_obj_set_y(ui_BluetoothImage, 3);
     lv_obj_add_flag(ui_BluetoothImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_BluetoothImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
@@ -140,7 +140,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_BluetoothLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_BluetoothLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_BluetoothLabel, 40);
-    lv_obj_set_y(ui_BluetoothLabel, 0);
+    lv_obj_set_y(ui_BluetoothLabel, 10);
     lv_label_set_text(ui_BluetoothLabel, "蓝牙");
     lv_obj_set_style_text_align(ui_BluetoothLabel, LV_TEXT_ALIGN_LEFT,
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -148,9 +148,9 @@ void ui_Setting_screen_init(void)
 
     ui_StopwatchButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_StopwatchButton, 200);
-    lv_obj_set_height(ui_StopwatchButton, 30);
+    lv_obj_set_height(ui_StopwatchButton, 50);
     lv_obj_set_x(ui_StopwatchButton, 0);
-    lv_obj_set_y(ui_StopwatchButton, 40);
+    lv_obj_set_y(ui_StopwatchButton, 60);
     lv_obj_add_flag(ui_StopwatchButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_StopwatchButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_StopwatchButton, lv_color_hex(0x464444),
@@ -162,7 +162,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_StopwatchImage, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_StopwatchImage, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_StopwatchImage, 0);
-    lv_obj_set_y(ui_StopwatchImage, -7);
+    lv_obj_set_y(ui_StopwatchImage, 3);
     lv_obj_add_flag(ui_StopwatchImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_StopwatchImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
@@ -170,7 +170,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_StopwatchLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_StopwatchLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_StopwatchLabel, 40);
-    lv_obj_set_y(ui_StopwatchLabel, 0);
+    lv_obj_set_y(ui_StopwatchLabel, 10);
     lv_label_set_text(ui_StopwatchLabel, "秒表");
     lv_obj_set_style_text_align(ui_StopwatchLabel, LV_TEXT_ALIGN_LEFT,
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -178,9 +178,9 @@ void ui_Setting_screen_init(void)
 
     ui_CalendarButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_CalendarButton, 200);
-    lv_obj_set_height(ui_CalendarButton, 30);
+    lv_obj_set_height(ui_CalendarButton, 50);
     lv_obj_set_x(ui_CalendarButton, 0);
-    lv_obj_set_y(ui_CalendarButton, 80);
+    lv_obj_set_y(ui_CalendarButton, 120);
     lv_obj_add_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_CalendarButton, lv_color_hex(0x464444),
@@ -192,7 +192,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_CalendarImage, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_CalendarImage, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_CalendarImage, 0);
-    lv_obj_set_y(ui_CalendarImage, -7);
+    lv_obj_set_y(ui_CalendarImage, 3);
     lv_obj_add_flag(ui_CalendarImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_CalendarImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
@@ -200,15 +200,15 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_CalendarLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_CalendarLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_CalendarLabel, 40);
-    lv_obj_set_y(ui_CalendarLabel, 0);
+    lv_obj_set_y(ui_CalendarLabel, 10);
     lv_label_set_text(ui_CalendarLabel, "日历");
     lv_obj_set_style_text_font(ui_CalendarLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_EnvirButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_EnvirButton, 200);
-    lv_obj_set_height(ui_EnvirButton, 30);
+    lv_obj_set_height(ui_EnvirButton, 50);
     lv_obj_set_x(ui_EnvirButton, 0);
-    lv_obj_set_y(ui_EnvirButton, 120);
+    lv_obj_set_y(ui_EnvirButton, 180);
     lv_obj_add_flag(ui_EnvirButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_EnvirButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_EnvirButton, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -219,7 +219,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_EnvirImage, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_EnvirImage, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_EnvirImage, 0);
-    lv_obj_set_y(ui_EnvirImage, -7);
+    lv_obj_set_y(ui_EnvirImage, 3);
     lv_obj_add_flag(ui_EnvirImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_EnvirImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
@@ -227,15 +227,15 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_EnvirLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_EnvirLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_EnvirLabel, 40);
-    lv_obj_set_y(ui_EnvirLabel, 0);
+    lv_obj_set_y(ui_EnvirLabel, 10);
     lv_label_set_text(ui_EnvirLabel, "环境");
     lv_obj_set_style_text_font(ui_EnvirLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_HealthButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_HealthButton, 200);
-    lv_obj_set_height(ui_HealthButton, 30);
+    lv_obj_set_height(ui_HealthButton, 50);
     lv_obj_set_x(ui_HealthButton, 0);
-    lv_obj_set_y(ui_HealthButton, 160);
+    lv_obj_set_y(ui_HealthButton, 240);
     lv_obj_add_flag(ui_HealthButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_HealthButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_HealthButton, lv_color_hex(0x464444),
@@ -247,7 +247,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_HealthImage, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_HealthImage, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_HealthImage, 0);
-    lv_obj_set_y(ui_HealthImage, -7);
+    lv_obj_set_y(ui_HealthImage, 3);
     lv_obj_add_flag(ui_HealthImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_HealthImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
@@ -255,15 +255,15 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_HealthLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_HealthLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_HealthLabel, 40);
-    lv_obj_set_y(ui_HealthLabel, 0);
+    lv_obj_set_y(ui_HealthLabel, 10);
     lv_label_set_text(ui_HealthLabel, "健康");
     lv_obj_set_style_text_font(ui_HealthLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_CompassButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_CompassButton, 200);
-    lv_obj_set_height(ui_CompassButton, 30);
+    lv_obj_set_height(ui_CompassButton, 50);
     lv_obj_set_x(ui_CompassButton, 0);
-    lv_obj_set_y(ui_CompassButton, 200);
+    lv_obj_set_y(ui_CompassButton, 300);
     lv_obj_add_flag(ui_CompassButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_CompassButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_CompassButton, lv_color_hex(0x464444),
@@ -275,7 +275,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_CompassImage, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_CompassImage, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_CompassImage, 0);
-    lv_obj_set_y(ui_CompassImage, -7);
+    lv_obj_set_y(ui_CompassImage, 3);
     lv_obj_add_flag(ui_CompassImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_CompassImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
@@ -283,15 +283,15 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_CompassLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_CompassLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_CompassLabel, 40);
-    lv_obj_set_y(ui_CompassLabel, 0);
+    lv_obj_set_y(ui_CompassLabel, 10);
     lv_label_set_text(ui_CompassLabel, "指南针");
     lv_obj_set_style_text_font(ui_CompassLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_SettingButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_SettingButton, 200);
-    lv_obj_set_height(ui_SettingButton, 30);
+    lv_obj_set_height(ui_SettingButton, 50);
     lv_obj_set_x(ui_SettingButton, 0);
-    lv_obj_set_y(ui_SettingButton, 240);
+    lv_obj_set_y(ui_SettingButton, 360);
     lv_obj_add_flag(ui_SettingButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_SettingButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_SettingButton, lv_color_hex(0x464444),
@@ -303,7 +303,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_SettingImage, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_SettingImage, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_SettingImage, 0);
-    lv_obj_set_y(ui_SettingImage, -7);
+    lv_obj_set_y(ui_SettingImage, 3);
     lv_obj_add_flag(ui_SettingImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_SettingImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
@@ -311,15 +311,15 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_SettingLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_SettingLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_SettingLabel, 40);
-    lv_obj_set_y(ui_SettingLabel, 0);
+    lv_obj_set_y(ui_SettingLabel, 10);
     lv_label_set_text(ui_SettingLabel, "设置");
     lv_obj_set_style_text_font(ui_SettingLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_InfoButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_InfoButton, 200);
-    lv_obj_set_height(ui_InfoButton, 30);
+    lv_obj_set_height(ui_InfoButton, 50);
     lv_obj_set_x(ui_InfoButton, 0);
-    lv_obj_set_y(ui_InfoButton, 280);
+    lv_obj_set_y(ui_InfoButton, 420);
     lv_obj_add_flag(ui_InfoButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_InfoButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_InfoButton, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -330,7 +330,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_InfoImage, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_InfoImage, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_InfoImage, 0);
-    lv_obj_set_y(ui_InfoImage, -7);
+    lv_obj_set_y(ui_InfoImage, 3);
     lv_obj_add_flag(ui_InfoImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_InfoImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
@@ -338,7 +338,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_width(ui_InfoLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_InfoLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_InfoLabel, 40);
-    lv_obj_set_y(ui_InfoLabel, 0);
+    lv_obj_set_y(ui_InfoLabel, 10);
     lv_label_set_text(ui_InfoLabel, "详细信息");
     lv_obj_set_style_text_font(ui_InfoLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 

@@ -17,6 +17,5 @@
 #define TASK_TOUCH_NAME                   "touch"
 #define TASK_TOUCH_PERIOD_MS              10U   // 触摸轮询配置周期，实际受系统节拍影响
 #define TASK_TOUCH_RETRY_PERIOD_MS        1000U // 触摸初始化失败后的重试间隔
-#define TASK_TOUCH_SWIPE_DEBOUNCE_MS      300U  // 相同滑动手势的去抖时间
 
 #endif /* __TASK_CONFIG_H__ */

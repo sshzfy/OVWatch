@@ -34,10 +34,10 @@ static uint32_t TaskDisplay_GetLvglDelay(void)
 /** @brief 显示任务，负责初始化显示、处理 LVGL 定时器和滑动手势。 */
 static void TaskDisplay(void *argument)
 {
-    TickType_t last_tick; // 上次更新时间戳
-    TickType_t now_tick;  // 当前时间戳
-    uint32_t lv_delay_ms; // LVGL 延迟时间
-    GestureID_t gesture;  // 手势ID
+    TickType_t last_tick_count;    // 上次更新时间戳
+    TickType_t current_tick_count; // 当前时间戳
+    uint32_t lvgl_delay_ms;        // LVGL 延迟时间
+    GestureID_t gesture_id;        // 手势ID
 
     (void)argument;
 
@@ -68,26 +68,30 @@ static void TaskDisplay(void *argument)
     /* 触摸任务已经独立采样，这里只注册 LVGL 输入设备。 */
     lv_port_indev_init();
 
-    last_tick = xTaskGetTickCount();
+    last_tick_count = xTaskGetTickCount();
     for (;;)
     {
-        now_tick = xTaskGetTickCount();
-        if (now_tick != last_tick)
+        current_tick_count = xTaskGetTickCount();
+        if (current_tick_count != last_tick_count)
         {
-            lv_tick_inc((uint32_t)(now_tick - last_tick) * (uint32_t)portTICK_PERIOD_MS); /* 更新 LVGL 时间戳增量 */
-            last_tick = now_tick;
+            lv_tick_inc((uint32_t)(current_tick_count - last_tick_count) * (uint32_t)portTICK_PERIOD_MS); /* 更新 LVGL 时间戳增量 */
+            last_tick_count = current_tick_count;
         }
 
-        lv_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间
-
-        /* 滑动手势由触摸任务产生，统一交给页面路由器处理。 */
-        gesture = TaskTouch_ConsumeGesture();
-        if (gesture != NOGESTURE)
+        /*
+         * 必须先处理滑动，再运行 lv_timer_handler()：
+         * 这样可以先取消当前按压，防止松手被 LVGL 解释成点击。
+         */
+        gesture_id = TaskTouch_ConsumeGesture();
+        if (gesture_id != NOGESTURE)
         {
-            UiNavigation_HandleGesture(gesture);
+            lv_port_indev_cancel_press();
+            UiNavigation_HandleGesture(gesture_id);
         }
 
-        vTaskDelay(pdMS_TO_TICKS(lv_delay_ms));
+        lvgl_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间
+
+        vTaskDelay(pdMS_TO_TICKS(lvgl_delay_ms));
     }
 }
 

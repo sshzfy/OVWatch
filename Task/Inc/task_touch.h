@@ -14,13 +14,13 @@ extern "C"
     /* ================ 触摸任务发布给显示任务的最新状态快照 ================ */
     typedef struct
     {
-        uint16_t X_Pos;      // CST816 原始 X 坐标
-        uint16_t Y_Pos;      // CST816 原始 Y 坐标
-        uint8_t FingerCount; // 手指数量，0/0xFF 通常表示无触摸
+        uint16_t x_position;  // CST816 原始 X 坐标
+        uint16_t y_position;  // CST816 原始 Y 坐标
+        uint8_t finger_count; // 手指数量，0/0xFF 通常表示无触摸
     } TaskTouch_State_t;
 
     bool TaskTouch_Create(void);
-    bool TaskTouch_GetState(TaskTouch_State_t *state);
+    bool TaskTouch_GetState(TaskTouch_State_t *touch_state);
     GestureID_t TaskTouch_ConsumeGesture(void);
 
 #ifdef __cplusplus
