@@ -4,7 +4,6 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
-#include "../ui_navigation.h"
 
 lv_obj_t * ui_Home = NULL;
 lv_obj_t * ui_TemperatureArc = NULL;
@@ -18,39 +17,30 @@ lv_obj_t * ui_ElapsedtimeBar = NULL;
 lv_obj_t * ui_HeartrateImgButton = NULL;
 lv_obj_t * ui_ElapsedtimeLabel = NULL;
 // event funtions
-void ui_event_Home(lv_event_t * e)
-{
-    /* 滑动导航由 UiNavigation 统一处理。 */
-    (void)e;
-}
-
-/** @brief 点击温度图标进入温湿度页面。 */
 void ui_event_TemperatureImgButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
+        _ui_screen_change(&ui_Environment, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Environment_screen_init);
     }
 }
 
-/** @brief 点击湿度图标进入温湿度页面。 */
 void ui_event_HumidityImgButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
+        _ui_screen_change(&ui_Environment, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Environment_screen_init);
     }
 }
 
-/** @brief 点击心率图标进入心率页面。 */
 void ui_event_HeartrateImgButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        UiNavigation_GoTo(UI_PAGE_HEARTRATE);
+        _ui_screen_change(&ui_Heartrate, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Heartrate_screen_init);
     }
 }
 
@@ -68,6 +58,7 @@ void ui_Home_screen_init(void)
     lv_obj_set_height(ui_TemperatureArc, 50);
     lv_obj_set_x(ui_TemperatureArc, 5);
     lv_obj_set_y(ui_TemperatureArc, 225);
+    lv_obj_clear_flag(ui_TemperatureArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
     lv_arc_set_value(ui_TemperatureArc, 50);
     lv_obj_set_style_arc_color(ui_TemperatureArc, lv_color_hex(0x464444),
                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -94,6 +85,7 @@ void ui_Home_screen_init(void)
     lv_obj_set_height(ui_HumidityArc, 50);
     lv_obj_set_x(ui_HumidityArc, 95);
     lv_obj_set_y(ui_HumidityArc, 225);
+    lv_obj_clear_flag(ui_HumidityArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
     lv_arc_set_value(ui_HumidityArc, 50);
     lv_obj_set_style_arc_color(ui_HumidityArc, lv_color_hex(0x464444),
                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -186,7 +178,6 @@ void ui_Home_screen_init(void)
     lv_obj_add_event_cb(ui_TemperatureImgButton, ui_event_TemperatureImgButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_HumidityImgButton, ui_event_HumidityImgButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_HeartrateImgButton, ui_event_HeartrateImgButton, LV_EVENT_ALL, NULL);
-    lv_obj_add_event_cb(ui_Home, ui_event_Home, LV_EVENT_ALL, NULL);
 
 }
 

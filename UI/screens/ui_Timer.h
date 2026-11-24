@@ -13,7 +13,6 @@ extern "C" {
 // SCREEN: ui_Timer
 extern void ui_Timer_screen_init(void);
 extern void ui_Timer_screen_destroy(void);
-extern void ui_event_Timer(lv_event_t * e);
 extern lv_obj_t * ui_Timer;
 extern void ui_event_FlagImgButton(lv_event_t * e);
 extern lv_obj_t * ui_FlagImgButton;

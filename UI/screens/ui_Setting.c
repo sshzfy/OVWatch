@@ -33,13 +33,6 @@ lv_obj_t * ui_InfoButton = NULL;
 lv_obj_t * ui_InfoImage = NULL;
 lv_obj_t * ui_InfoLabel = NULL;
 // event funtions
-void ui_event_Setting(lv_event_t * e)
-{
-    /* 滑动导航由 UiNavigation 统一处理。 */
-    (void)e;
-}
-
-/** @brief 功能菜单点击事件：进入对应页面。 */
 void ui_event_BluetoothButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
@@ -85,7 +78,6 @@ void ui_event_HealthButton(lv_event_t * e)
     }
 }
 
-/** @brief 指南针菜单入口。 */
 void ui_event_CompassButton(lv_event_t * e)
 {
     if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
@@ -93,7 +85,6 @@ void ui_event_CompassButton(lv_event_t * e)
     }
 }
 
-/** @brief 设置菜单入口。 */
 void ui_event_SettingButton(lv_event_t * e)
 {
     if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
@@ -101,13 +92,13 @@ void ui_event_SettingButton(lv_event_t * e)
     }
 }
 
-/** @brief 详细信息菜单入口。 */
 void ui_event_InfoButton(lv_event_t * e)
 {
     if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
         UiNavigation_GoTo(UI_PAGE_INFO);
     }
 }
+
 // build funtions
 
 void ui_Setting_screen_init(void)
@@ -120,6 +111,7 @@ void ui_Setting_screen_init(void)
     ui_SlidingPanel = lv_obj_create(ui_Setting);
     lv_obj_set_width(ui_SlidingPanel, 240);
     lv_obj_set_height(ui_SlidingPanel, 280);
+    lv_obj_clear_flag(ui_SlidingPanel, LV_OBJ_FLAG_SCROLL_ELASTIC | LV_OBJ_FLAG_SCROLL_MOMENTUM);      /// Flags
     lv_obj_set_scroll_dir(ui_SlidingPanel, LV_DIR_VER);
     lv_obj_set_style_bg_color(ui_SlidingPanel, lv_color_hex(0x000000),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -358,7 +350,6 @@ void ui_Setting_screen_init(void)
     lv_obj_add_event_cb(ui_CompassButton, ui_event_CompassButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_SettingButton, ui_event_SettingButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_InfoButton, ui_event_InfoButton, LV_EVENT_ALL, NULL);
-    lv_obj_add_event_cb(ui_Setting, ui_event_Setting, LV_EVENT_ALL, NULL);
 
 }
 

@@ -7,6 +7,7 @@ extern "C"
 #endif
 
 #include "main.h"
+#include <stdbool.h>
 
 /* 设备地址 */
 #define Device_Addr        0x15
@@ -81,7 +82,9 @@ extern "C"
     	EnTest = 0x80,   // 中断引脚测试，使能后自动周期性发出低脉冲。
     } IrqCtl_t;
 
-	/* 触摸屏操作接口：0 表示成功，非 0 表示失败 */
+	extern volatile bool g_touch_ready;
+	extern volatile GestureID_t g_gesture;
+
 	uint8_t Touch_Init(void);
 	uint8_t Touch_GetChipID(void);
 	void Touch_Reset(void);

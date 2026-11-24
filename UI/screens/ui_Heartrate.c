@@ -11,11 +11,6 @@ lv_obj_t * ui_Label0 = NULL;
 lv_obj_t * ui_Label1 = NULL;
 lv_obj_t * ui_Heartratelabel = NULL;
 // event funtions
-void ui_event_Heartrate(lv_event_t * e)
-{
-    /* 滑动导航由 UiNavigation 统一处理。 */
-    (void)e;
-}
 
 // build funtions
 
@@ -69,8 +64,6 @@ void ui_Heartrate_screen_init(void)
     lv_obj_set_style_text_align(ui_Heartratelabel, LV_TEXT_ALIGN_CENTER,
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_Heartratelabel, &ui_font_Cn48, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_add_event_cb(ui_Heartrate, ui_event_Heartrate, LV_EVENT_ALL, NULL);
 
 }
 

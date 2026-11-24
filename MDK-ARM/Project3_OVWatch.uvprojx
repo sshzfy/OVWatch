@@ -81,7 +81,7 @@
           </BeforeMake>
           <AfterMake>
             <RunUserProg1>0</RunUserProg1>
-            <RunUserProg2>0</RunUserProg2>
+            <RunUserProg2>1</RunUserProg2>
             <UserProg1Name></UserProg1Name>
             <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
@@ -336,7 +336,7 @@
               <MiscControls>--locale=english</MiscControls>
               <Define>USE_HAL_DRIVER,STM32F411xE</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../BSP/Inc;../Task/Inc;..\UserLib\FreeRTOS\include;..\UserLib\FreeRTOS\portable;..\UserLib\Lvgl;..\UserLib\Lvgl\lvgl;..\UserLib\Lvgl\lvgl\src\core;..\UserLib\Lvgl\porting;..\UI;..\UI\screens</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../BSP/Inc;../Task/Inc;../UserLib/FreeRTOS/include;../UserLib/FreeRTOS/portable;../UserLib/Lvgl;../UserLib/Lvgl/lvgl;../UserLib/Lvgl/lvgl/src/core;../UserLib/Lvgl/porting;../UI;../UI/screens</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -394,6 +394,16 @@
               <FileName>freertos.c</FileName>
               <FileType>1</FileType>
               <FilePath>../Core/Src/freertos.c</FilePath>
+            </File>
+            <File>
+              <FileName>FreeRTOSConfig.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\UserLib\FreeRTOS\portable\FreeRTOSConfig.h</FilePath>
+            </File>
+            <File>
+              <FileName>lv_conf.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\UserLib\Lvgl\lv_conf.h</FilePath>
             </File>
             <File>
               <FileName>main.c</FileName>
@@ -695,16 +705,6 @@
                 </FileArmAds>
               </FileOption>
             </File>
-            <File>
-              <FileName>FreeRTOSConfig.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\UserLib\FreeRTOS\portable\FreeRTOSConfig.h</FilePath>
-            </File>
-            <File>
-              <FileName>lv_conf.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\UserLib\Lvgl\lv_conf.h</FilePath>
-            </File>
           </Files>
         </Group>
         <Group>
@@ -749,6 +749,11 @@
               <FileName>task_touch.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Task\Src\task_touch.c</FilePath>
+            </File>
+            <File>
+              <FileName>touch_gesture_gate.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Task\Src\touch_gesture_gate.c</FilePath>
             </File>
           </Files>
         </Group>

@@ -13,11 +13,6 @@ lv_obj_t * ui_HumidityImage = NULL;
 lv_obj_t * ui_TemperatureLabel = NULL;
 lv_obj_t * ui_HumidityLabel = NULL;
 // event funtions
-void ui_event_Environment(lv_event_t * e)
-{
-    /* 滑动导航由 UiNavigation 统一处理。 */
-    (void)e;
-}
 
 // build funtions
 
@@ -87,8 +82,6 @@ void ui_Environment_screen_init(void)
     lv_obj_set_style_text_align(ui_HumidityLabel, LV_TEXT_ALIGN_CENTER,
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_HumidityLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_add_event_cb(ui_Environment, ui_event_Environment, LV_EVENT_ALL, NULL);
 
 }
 

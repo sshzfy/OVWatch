@@ -13,7 +13,6 @@ extern "C" {
 // SCREEN: ui_Setting
 extern void ui_Setting_screen_init(void);
 extern void ui_Setting_screen_destroy(void);
-extern void ui_event_Setting(lv_event_t * e);
 extern lv_obj_t * ui_Setting;
 extern lv_obj_t * ui_SlidingPanel;
 extern void ui_event_BluetoothButton(lv_event_t * e);
@@ -36,12 +35,15 @@ extern void ui_event_HealthButton(lv_event_t * e);
 extern lv_obj_t * ui_HealthButton;
 extern lv_obj_t * ui_HealthImage;
 extern lv_obj_t * ui_HealthLabel;
+extern void ui_event_CompassButton(lv_event_t * e);
 extern lv_obj_t * ui_CompassButton;
 extern lv_obj_t * ui_CompassImage;
 extern lv_obj_t * ui_CompassLabel;
+extern void ui_event_SettingButton(lv_event_t * e);
 extern lv_obj_t * ui_SettingButton;
 extern lv_obj_t * ui_SettingImage;
 extern lv_obj_t * ui_SettingLabel;
+extern void ui_event_InfoButton(lv_event_t * e);
 extern lv_obj_t * ui_InfoButton;
 extern lv_obj_t * ui_InfoImage;
 extern lv_obj_t * ui_InfoLabel;

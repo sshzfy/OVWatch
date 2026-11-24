@@ -8,11 +8,6 @@
 lv_obj_t * ui_Calendar = NULL;
 lv_obj_t * ui_Calendar1 = NULL;
 // event funtions
-void ui_event_Calendar(lv_event_t * e)
-{
-    /* 滑动导航由 UiNavigation 统一处理。 */
-    (void)e;
-}
 
 // build funtions
 
@@ -31,8 +26,6 @@ void ui_Calendar_screen_init(void)
     lv_obj_set_style_bg_color(ui_Calendar1, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Calendar1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_border_width(ui_Calendar1, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_add_event_cb(ui_Calendar, ui_event_Calendar, LV_EVENT_ALL, NULL);
 
 }
 

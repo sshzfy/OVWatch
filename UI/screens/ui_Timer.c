@@ -17,12 +17,6 @@ lv_obj_t * ui_FlagPanel = NULL;
 lv_obj_t * ui_FlagLabel = NULL;
 lv_obj_t * ui_PauseImgButton = NULL;
 // event funtions
-void ui_event_Timer(lv_event_t * e)
-{
-    /* 滑动导航由 UiNavigation 统一处理。 */
-    (void)e;
-}
-
 void ui_event_FlagImgButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
@@ -174,7 +168,6 @@ void ui_Timer_screen_init(void)
     lv_obj_add_event_cb(ui_StartImgButton, ui_event_StartImgButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_ResetImgButton, ui_event_ResetImgButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_PauseImgButton, ui_event_PauseImgButton, LV_EVENT_ALL, NULL);
-    lv_obj_add_event_cb(ui_Timer, ui_event_Timer, LV_EVENT_ALL, NULL);
 
 }
 

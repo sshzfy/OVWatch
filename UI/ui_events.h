@@ -10,8 +10,6 @@
 extern "C" {
 #endif
 
-void GotoSettingScreen(lv_event_t * e);
-void GotoHomeScreen(lv_event_t * e);
 void MarkOnce(lv_event_t * e);
 void StartCounting(lv_event_t * e);
 void RestCount(lv_event_t * e);

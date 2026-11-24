@@ -13,7 +13,6 @@ extern "C" {
 // SCREEN: ui_Calendar
 extern void ui_Calendar_screen_init(void);
 extern void ui_Calendar_screen_destroy(void);
-extern void ui_event_Calendar(lv_event_t * e);
 extern lv_obj_t * ui_Calendar;
 extern lv_obj_t * ui_Calendar1;
 // CUSTOM VARIABLES

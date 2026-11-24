@@ -11,11 +11,6 @@ lv_obj_t * ui_ConnectedLabel = NULL;
 lv_obj_t * ui_BluetoothSwitch = NULL;
 lv_obj_t * ui_BluetoothImage0 = NULL;
 // event funtions
-void ui_event_Bluetooth(lv_event_t * e)
-{
-    /* 滑动导航由 UiNavigation 统一处理。 */
-    (void)e;
-}
 
 // build funtions
 
@@ -61,8 +56,6 @@ void ui_Bluetooth_screen_init(void)
     lv_obj_set_height(ui_BluetoothImage0, LV_SIZE_CONTENT);    /// 1
     lv_obj_add_flag(ui_BluetoothImage0, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_BluetoothImage0, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
-
-    lv_obj_add_event_cb(ui_Bluetooth, ui_event_Bluetooth, LV_EVENT_ALL, NULL);
 
 }
 

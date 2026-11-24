@@ -6,8 +6,8 @@
 
 #include <string.h>
 
-#define UI_NAVIGATION_HISTORY_DEPTH 4U // 最多保存 4 层返回路径
-#define UI_NAVIGATION_ANIM_MS 250U     // 页面切换动画时间，单位毫秒
+#define UI_NAVIGATION_HISTORY_DEPTH 6U // 最多保存 6 层返回路径
+#define UI_NAVIGATION_ANIM_MS 200U     // 页面切换动画时间，单位毫秒
 
 /* ================ 每个页面需要保存屏幕对象、创建/销毁函数和调试名称 ================ */
 typedef struct
@@ -18,7 +18,6 @@ typedef struct
     const char *name;      // 页面名称
 } UiNavigation_PageDef_t;
 
-// 页面表
 static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
     {
         {&ui_Home, ui_Home_screen_init, ui_Home_screen_destroy, "Home"},
@@ -167,6 +166,10 @@ void UiNavigation_HandleGesture(GestureID_t gesture)
         if (s_current_page == UI_PAGE_HOME)
         {
             UiNavigation_GoTo(UI_PAGE_SETTING);
+        }
+        else
+        {
+            /* 其他页面上滑为空操作 */
         }
         break;
 

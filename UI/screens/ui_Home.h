@@ -13,7 +13,6 @@ extern "C" {
 // SCREEN: ui_Home
 extern void ui_Home_screen_init(void);
 extern void ui_Home_screen_destroy(void);
-extern void ui_event_Home(lv_event_t * e);
 extern lv_obj_t * ui_Home;
 extern lv_obj_t * ui_TemperatureArc;
 extern void ui_event_TemperatureImgButton(lv_event_t * e);

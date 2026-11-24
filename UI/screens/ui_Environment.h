@@ -13,7 +13,6 @@ extern "C" {
 // SCREEN: ui_Environment
 extern void ui_Environment_screen_init(void);
 extern void ui_Environment_screen_destroy(void);
-extern void ui_event_Environment(lv_event_t * e);
 extern lv_obj_t * ui_Environment;
 extern lv_obj_t * ui_TemperatureBar;
 extern lv_obj_t * ui_HumidityBar;

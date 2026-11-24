@@ -6,8 +6,7 @@ extern "C"
 {
 #endif
 
-/* Register the ST7789 display with LVGL. Lcd_Init() must run first. */
-void lv_port_disp_init(void);
+    void lv_port_disp_init(void);
 
 #ifdef __cplusplus
 }

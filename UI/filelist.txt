@@ -12,7 +12,6 @@ ui.c
 components/ui_comp_hook.c
 ui_helpers.c
 ui_events.c
-ui_navigation.c
 images/ui_img_temperature_png.c
 images/ui_img_humidity_png.c
 images/ui_img_heartrate_png.c

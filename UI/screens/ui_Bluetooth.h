@@ -13,7 +13,6 @@ extern "C" {
 // SCREEN: ui_Bluetooth
 extern void ui_Bluetooth_screen_init(void);
 extern void ui_Bluetooth_screen_destroy(void);
-extern void ui_event_Bluetooth(lv_event_t * e);
 extern lv_obj_t * ui_Bluetooth;
 extern lv_obj_t * ui_BluetoothPanel;
 extern lv_obj_t * ui_ConnectedLabel;

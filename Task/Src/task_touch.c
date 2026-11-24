@@ -9,9 +9,7 @@
 /* 状态队列只保留最新值，避免显示任务处理过期的触摸坐标。 */
 static QueueHandle_t s_state_queue = NULL;   // 触摸状态队列
 static QueueHandle_t s_gesture_queue = NULL; // 手势队列
-static volatile bool s_touch_ready = false;  // 触摸任务是否初始化完成
-static GestureID_t s_last_swipe = NOGESTURE; // 上次滑动手势
-static TickType_t s_last_swipe_tick = 0U;    // 上次滑动手势时间戳
+static TickType_t g_gesture_tick = 0U;       // 上次滑动手势时间戳
 
 /** @brief 判断手势是否属于本阶段支持的四个滑动方向。 */
 static bool TaskTouch_IsSwipe(GestureID_t gesture)
@@ -56,17 +54,17 @@ static void TaskTouch_PublishGesture(GestureID_t gesture)
     }
 
     now_tick = xTaskGetTickCount();
-    elapsed_tick = now_tick - s_last_swipe_tick;
+    elapsed_tick = now_tick - g_gesture_tick;
 
     /* 对短时间内的同一手势做去抖处理 */
-    if ((gesture == s_last_swipe) &&
+    if ((gesture == g_gesture) &&
         (elapsed_tick < pdMS_TO_TICKS(TASK_TOUCH_SWIPE_DEBOUNCE_MS)))
     {
         return;
     }
 
-    s_last_swipe = gesture;                           // 更新上次滑动手势
-    s_last_swipe_tick = now_tick;                     // 更新上次滑动手势时间戳
+    g_gesture = gesture;                              // 更新上次滑动手势
+    g_gesture_tick = now_tick;                        // 更新上次滑动手势时间戳
     (void)xQueueOverwrite(s_gesture_queue, &gesture); /* 覆盖写入最新滑动手势 */
 }
 
@@ -155,12 +153,6 @@ bool TaskTouch_Create(void)
     }
 
     return true;
-}
-
-/** @brief 检查触摸任务是否已初始化。 */
-bool TaskTouch_IsReady(void)
-{
-    return s_touch_ready;
 }
 
 /** @brief 非阻塞读取最新触摸快照，供 LVGL 的 read_cb 调用。

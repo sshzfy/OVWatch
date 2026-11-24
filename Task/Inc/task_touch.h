@@ -20,7 +20,6 @@ extern "C"
     } TaskTouch_State_t;
 
     bool TaskTouch_Create(void);
-    bool TaskTouch_IsReady(void);
     bool TaskTouch_GetState(TaskTouch_State_t *state);
     GestureID_t TaskTouch_ConsumeGesture(void);
 

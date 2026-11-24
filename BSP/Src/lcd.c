@@ -11,8 +11,7 @@
 static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
 {
     return (x1 <= x2) && (y1 <= y2) &&
-           (x2 < LCD_PANEL_WIDTH) &&
-           (y2 < LCD_PANEL_HEIGHT);
+           (x2 < LCD_PANEL_WIDTH) && (y2 < LCD_PANEL_HEIGHT);
 }
 
 /* 设置绘制窗口 */
