@@ -3,6 +3,8 @@
 
 #include "touch.h"
 
+#include <stdbool.h>
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -24,6 +26,7 @@ extern "C"
         UI_PAGE_COUNT        // 页面数量，不是有效页面
     } UiPage_t;
 
+    bool UiNavigation_GestureChangesPage(GestureID_t gesture);
     void UiNavigation_Init(void);
     void UiNavigation_GoTo(UiPage_t page);
     void UiNavigation_Back(void);

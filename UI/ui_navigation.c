@@ -142,6 +142,33 @@ void UiNavigation_GoToHome(void)
     }
 }
 
+/** @brief 判断手势是否会触发页面切换。
+ *  @param gesture 触摸手势
+ *  @return true 表示该手势会导致页面切换，显示任务需要取消当前按压
+ */
+bool UiNavigation_GestureChangesPage(GestureID_t gesture)
+{
+    if (s_initialized == false)
+    {
+        return false;
+    }
+
+    /* 右滑返回：首页没有上一页，不切换页面。 */
+    if (gesture == RIGHTGLIDE)
+    {
+        return s_current_page != UI_PAGE_HOME;
+    }
+
+    /* 上滑进入菜单：只在首页作为页面导航使用。 */
+    if (gesture == UPGLIDE)
+    {
+        return s_current_page == UI_PAGE_HOME;
+    }
+
+    /* 其余手势保留给页面内部滚动或点击，不取消 LVGL 按压。 */
+    return false;
+}
+
 /** @brief 手势导航规则：
  *         - 首页上滑进入setting页面
  *         - 其他页面右滑返回上一页

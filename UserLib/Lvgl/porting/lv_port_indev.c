@@ -7,7 +7,7 @@
 
 static lv_coord_t s_last_point_x = 0;
 static lv_coord_t s_last_point_y = 0;
-static lv_indev_t *s_touch_indev = NULL;
+static lv_indev_t *s_touch_indev = NULL; // LVGL 指针输入设备
 
 /** @brief 限制 X 坐标，防止触摸控制器返回越界值。 */
 static lv_coord_t LvPortIndev_ClampX(uint32_t x_coordinate)
@@ -62,6 +62,7 @@ void lv_port_indev_init(void)
     s_touch_indev = lv_indev_drv_register(&indev_driver);
 }
 
+/** @brief 取消当前指针输入设备的按下状态。用于处理触摸控制器的松手事件。 */
 void lv_port_indev_cancel_press(void)
 {
     if (s_touch_indev != NULL)

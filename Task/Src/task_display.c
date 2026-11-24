@@ -34,10 +34,10 @@ static uint32_t TaskDisplay_GetLvglDelay(void)
 /** @brief 显示任务，负责初始化显示、处理 LVGL 定时器和滑动手势。 */
 static void TaskDisplay(void *argument)
 {
-    TickType_t last_tick_count;    // 上次更新时间戳
-    TickType_t current_tick_count; // 当前时间戳
-    uint32_t lvgl_delay_ms;        // LVGL 延迟时间
-    GestureID_t gesture_id;        // 手势ID
+    TickType_t last_tick_count;
+    TickType_t current_tick_count;
+    uint32_t lvgl_delay_ms;
+    GestureID_t gesture_id;
 
     (void)argument;
 
@@ -56,19 +56,19 @@ static void TaskDisplay(void *argument)
 
     Lcd_SetBacklightPercent(TASK_DISPLAY_BACKLIGHT_PERCENT); /* 初始化背光亮度 100% */
 
-    /* 初始化 LVGL、显示移植层、首页和页面路由器。 */
+    /* 初始化 LVGL、显示移植层、首页和页面路由器 */
     lv_init();
     lv_port_disp_init();
     ui_init();
     UiNavigation_Init();
-
-    /* 首页初始化完成后立即刷新，减少上电黑屏时间。 */
+    /* 首页初始化完成后立即刷新，减少上电黑屏时间 */
     lv_refr_now(NULL);
-
-    /* 触摸任务已经独立采样，这里只注册 LVGL 输入设备。 */
+    /* 只注册 LVGL 输入设备 */
     lv_port_indev_init();
 
     last_tick_count = xTaskGetTickCount();
+
+    /* 主循环 */
     for (;;)
     {
         current_tick_count = xTaskGetTickCount();
@@ -79,14 +79,19 @@ static void TaskDisplay(void *argument)
         }
 
         /*
-         * 必须先处理滑动，再运行 lv_timer_handler()：
-         * 这样可以先取消当前按压，防止松手被 LVGL 解释成点击。
+         * 先消费硬件手势，再运行 lv_timer_handler()。
+         * 只有会触发页面切换的手势才取消当前按压；
+         * Setting 页的上下滑动交给 LVGL 原生滚动处理。
          */
         gesture_id = TaskTouch_ConsumeGesture();
         if (gesture_id != NOGESTURE)
         {
-            lv_port_indev_cancel_press();
-            UiNavigation_HandleGesture(gesture_id);
+            if (UiNavigation_GestureChangesPage(gesture_id) == true)
+            {
+                lv_port_indev_cancel_press();
+            }
+
+            UiNavigation_HandleGesture(gesture_id); /* 处理手势，更新导航状态 */
         }
 
         lvgl_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间

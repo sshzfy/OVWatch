@@ -4,6 +4,7 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
+#include "../ui_navigation.h"
 
 lv_obj_t * ui_Home = NULL;
 lv_obj_t * ui_TemperatureArc = NULL;
@@ -22,7 +23,7 @@ void ui_event_TemperatureImgButton(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Environment, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Environment_screen_init);
+        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
@@ -31,7 +32,7 @@ void ui_event_HumidityImgButton(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Environment, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Environment_screen_init);
+        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
@@ -40,7 +41,7 @@ void ui_event_HeartrateImgButton(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        _ui_screen_change(&ui_Heartrate, LV_SCR_LOAD_ANIM_FADE_ON, 500, 0, &ui_Heartrate_screen_init);
+        UiNavigation_GoTo(UI_PAGE_HEARTRATE);
     }
 }
 
