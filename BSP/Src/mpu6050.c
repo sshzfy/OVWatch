@@ -10,15 +10,7 @@
 #include <stdio.h>
 #include <math.h>
 
-Soft_I2C_t mpu_i2c =
-    {
-        .scl_gpio = SENSOR_SCL_GPIO_Port,
-        .sda_gpio = SENSOR_SDA_GPIO_Port,
-        .scl_pin = SENSOR_SCL_Pin,
-        .sda_pin = SENSOR_SDA_Pin,
-        .mutex = NULL,
-};
-SemaphoreHandle_t mpu_mutex = NULL;
+SemaphoreHandle_t mpu_mutex = NULL; // 事务锁，用于保护 MPU 操作
 
 #define MPU_LOCK()                                    \
     do                                                \
@@ -123,15 +115,23 @@ static int run_self_test(void)
     return 0;
 }
 
-/** @brief  创建 MPU 互斥锁 */
+/** @brief  创建 MPU 事务级互斥锁 */
 void MPU_MutexCreate(void)
 {
-    /* 必须在 vTaskStartScheduler() 之后调用 */
     if (mpu_mutex == NULL && xTaskGetSchedulerState() == taskSCHEDULER_RUNNING)
         mpu_mutex = xSemaphoreCreateMutex();
 
-    /* 顺便补建 soft_i2c 的锁(它在调度器启动前同样不会创建) */
-    Soft_I2C_MutexCreate(&mpu_i2c);
+    Soft_I2C_MutexCreate(&sensor_i2c);
+}
+
+/** @brief  删除 MPU 事务级互斥锁 */
+void MPU_MutexDelete(void)
+{
+    if (mpu_mutex != NULL)
+    {
+        vSemaphoreDelete(mpu_mutex);
+        mpu_mutex = NULL;
+    }
 }
 
 /**
@@ -140,32 +140,43 @@ void MPU_MutexCreate(void)
  */
 int MPU_DMP_Init(void)
 {
-    /* 底层 I2C 初始化 */
-    Soft_I2C_Init(&mpu_i2c);
+    int ret;
+    int result = 0;
+    struct int_param_s int_param = {0};
+    uint8_t id = 0;
+    uint8_t cfg = 0;
+
+    Soft_I2C_Init(&sensor_i2c);
 
     MPU_MutexCreate();
 
-    /* 检查 WHO_AM_I, 确认器件在位 */
+    /* mpu_mutex 创建失败时不能继续，否则后续 FIFO 读取将无事务级保护。 */
+    if (mpu_mutex == NULL)
     {
-        uint8_t id = 0;
-
-        if (Soft_I2C_Receive_Bytes(&mpu_i2c, MPU6050_ADDR, WHO_AM_I, &id, 1) != 0 || id != MPU6050_PRODUCT_ID)
-        {
-            DBG_PRINTF("[MPU] WHO_AM_I mismatch (got 0x%02X)\n", id);
-            return ERR_WHO_AM_I;
-        }
+        DBG_PRINTF("[MPU] Mutex create failed\n");
+        return ERR_MPU_MUTEX;
     }
 
-    /* MPU 驱动初始化 */
-    int ret;
-    struct int_param_s int_param = {0};
+    /* 初始化全程持有 mpu_mutex：
+     * 防止其他任务在“加载固件 / 配置 FIFO”过程中调用 MPU_DMP_GetData，
+     * 避免初始化配置与 FIFO 读取交错。锁顺序固定为 mpu_mutex -> sensor_i2c.mutex */
+    MPU_LOCK();
+
+    /* 检查 WHO_AM_I, 确认器件在位 */
+    if (Soft_I2C_ReceiveBytes(&sensor_i2c, MPU6050_ADDR, WHO_AM_I, &id, 1) != 0 || id != MPU6050_PRODUCT_ID)
+    {
+        DBG_PRINTF("[MPU] WHO_AM_I mismatch (got 0x%02X)\n", id);
+        result = ERR_WHO_AM_I;
+        goto exit;
+    }
 
     /* 初始化 MPU */
     ret = mpu_init(&int_param);
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Init failed\n");
-        return ERR_MPU_INIT;
+        result = ERR_MPU_INIT;
+        goto exit;
     }
 
     /* 设置传感器 */
@@ -173,7 +184,8 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Set Sensors failed\n");
-        return ERR_SET_SENSOR;
+        result = ERR_SET_SENSOR;
+        goto exit;
     }
 
     /* 配置 FIFO */
@@ -181,7 +193,8 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Configure FIFO failed\n");
-        return ERR_CONFIG_FIFO;
+        result = ERR_CONFIG_FIFO;
+        goto exit;
     }
 
     /* 设置采样率 */
@@ -189,7 +202,8 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Set Sample Rate failed\n");
-        return ERR_SET_RATE;
+        result = ERR_SET_RATE;
+        goto exit;
     }
 
     /* 加载 DMP 固件 */
@@ -197,7 +211,8 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Load Motion Driver failed\n");
-        return ERR_LOAD_MOTION_DRIVER;
+        result = ERR_LOAD_MOTION_DRIVER;
+        goto exit;
     }
 
     /* 设置陀螺仪方向 */
@@ -205,7 +220,8 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Set Orientation failed\n");
-        return ERR_SET_ORIENTATION;
+        result = ERR_SET_ORIENTATION;
+        goto exit;
     }
 
     /* 启用 DMP 功能 */
@@ -215,7 +231,8 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Enable Feature failed\n");
-        return ERR_ENABLE_FEATURE;
+        result = ERR_ENABLE_FEATURE;
+        goto exit;
     }
 
     /* 设置输出速率 */
@@ -223,7 +240,8 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Set FIFO Rate failed\n");
-        return ERR_SET_FIFO_RATE;
+        result = ERR_SET_FIFO_RATE;
+        goto exit;
     }
 
     /* 使能 DMP */
@@ -231,7 +249,8 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Set DMP State failed\n");
-        return ERR_DMP_STATE;
+        result = ERR_DMP_STATE;
+        goto exit;
     }
 
     /* 运行自检
@@ -242,16 +261,18 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         DBG_PRINTF("[MPU]Self Test failed\n");
-        return ERR_SELF_TEST; /* !待处理，自检失败退化，不使用DMP */
+        result = ERR_SELF_TEST; /* !待处理，自检失败退化，不使用DMP */
+        goto exit;
     }
 
     /* 显式设置 DLPF（DLPF值会在上面调用链中被更改） */
     mpu_set_lpf(42);
-    uint8_t cfg = 0;
-    Soft_I2C_Receive_Bytes(&mpu_i2c, MPU6050_ADDR, 0x1A, &cfg, 1); /* 直接读 CONFIG 寄存器 */
+    Soft_I2C_ReceiveBytes(&sensor_i2c, MPU6050_ADDR, 0x1A, &cfg, 1); /* 直接读 CONFIG 寄存器 */
     DBG_PRINTF("[MPU] CONFIG = 0x%02X (expect: 0x03 = 42Hz)\n", cfg);
 
-    return 0;
+exit:
+    MPU_UNLOCK();
+    return result;
 }
 
 /**
@@ -260,7 +281,7 @@ int MPU_DMP_Init(void)
  * @param attitude_data 姿态数据指针，用于存储四元数数据
  * @return int 成功返回 0，失败返回非 0 错误码
  */
-int MPU_DMP_Get_Data(mpu_raw_data_t *raw_data, mpu_attitude_t *attitude_data)
+int MPU_DMP_GetData(mpu_raw_data_t *raw_data, mpu_attitude_t *attitude_data)
 {
     float q0 = 1.0f, q1 = 0.0f, q2 = 0.0f, q3 = 0.0f;
     short gyro[3] = {0};  // 陀螺仪数据
@@ -272,6 +293,10 @@ int MPU_DMP_Get_Data(mpu_raw_data_t *raw_data, mpu_attitude_t *attitude_data)
     int ret;
 
     if (raw_data == NULL && attitude_data == NULL)
+        return MPU_DMP_ERR;
+
+    /* 互斥锁未创建时直接返回错误，避免无保护地读取 FIFO。 */
+    if (mpu_mutex == NULL)
         return MPU_DMP_ERR;
 
     MPU_LOCK();

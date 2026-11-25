@@ -1,4 +1,18 @@
 #include "soft_i2c.h"
+#include "delay.h"
+
+#include "FreeRTOS.h"
+#include "semphr.h"
+
+/* 传感器（除触摸外）共用软件 I2C 总线实例，全局只保留这一份。 */
+Soft_I2C_t sensor_i2c =
+    {
+        .scl_gpio = SENSOR_SCL_GPIO_Port,
+        .sda_gpio = SENSOR_SDA_GPIO_Port,
+        .scl_pin = SENSOR_SCL_Pin,
+        .sda_pin = SENSOR_SDA_Pin,
+        .mutex = NULL,
+};
 
 #define SOFT_I2C_LOCK(i2c)                                     \
     do                                                         \
@@ -189,7 +203,7 @@ void Soft_I2C_Init(Soft_I2C_t *i2c)
     }
 }
 
-/** @brief  创建互斥锁 */
+/** @brief  创建总线互斥锁 */
 void Soft_I2C_MutexCreate(Soft_I2C_t *i2c)
 {
     if (i2c == NULL || xTaskGetSchedulerState() != taskSCHEDULER_RUNNING)
@@ -199,7 +213,7 @@ void Soft_I2C_MutexCreate(Soft_I2C_t *i2c)
         i2c->mutex = xSemaphoreCreateMutex();
 }
 
-/** @brief  删除互斥锁 */
+/** @brief  删除总线互斥锁 */
 void Soft_I2C_MutexDelete(Soft_I2C_t *i2c)
 {
     if (i2c == NULL)
@@ -246,7 +260,7 @@ out:
  * @param Soft_I2C I2C结构体指针
  * @param data 要发送的字节
  * */
-void Soft_I2C_Send_Byte(Soft_I2C_t *i2c, uint8_t data)
+void Soft_I2C_SendByte(Soft_I2C_t *i2c, uint8_t data)
 {
     for (uint8_t i = 0; i < 8; i++)
     {
@@ -275,7 +289,7 @@ void Soft_I2C_Send_Byte(Soft_I2C_t *i2c, uint8_t data)
  * @param ack_flag 是否发送 ack 确认,0 表示发送 ack,1 表示发送 nack
  * @return uint8_t 接收的字节
  * */
-uint8_t Soft_I2C_Receive_Byte(Soft_I2C_t *i2c, uint8_t ack_flag)
+uint8_t Soft_I2C_ReceiveByte(Soft_I2C_t *i2c, uint8_t ack_flag)
 {
     uint8_t data = 0;
 
@@ -317,7 +331,7 @@ uint8_t Soft_I2C_Receive_Byte(Soft_I2C_t *i2c, uint8_t ack_flag)
  * @param len 数据长度
  * @return uint8_t 发送结果,0 表示发送成功,1 表示发送失败
  * */
-uint8_t Soft_I2C_Send_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len)
+uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
     uint8_t ret = 0U;
 
@@ -326,7 +340,7 @@ uint8_t Soft_I2C_Send_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr,
     Soft_I2C_Start(i2c);
 
     /* 发送设备地址 */
-    Soft_I2C_Send_Byte(i2c, dev_addr << 1);
+    Soft_I2C_SendByte(i2c, dev_addr << 1);
     if (Soft_I2C_Wait_Ack(i2c))
     {
         ret = 1U;
@@ -334,7 +348,7 @@ uint8_t Soft_I2C_Send_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr,
     }
 
     /* 发送寄存器地址 */
-    Soft_I2C_Send_Byte(i2c, reg_addr);
+    Soft_I2C_SendByte(i2c, reg_addr);
     if (Soft_I2C_Wait_Ack(i2c))
     {
         ret = 1U;
@@ -344,7 +358,7 @@ uint8_t Soft_I2C_Send_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr,
     /* 发送数据 */
     while (len--)
     {
-        Soft_I2C_Send_Byte(i2c, *data++);
+        Soft_I2C_SendByte(i2c, *data++);
         if (Soft_I2C_Wait_Ack(i2c))
         {
             ret = 1U;
@@ -369,7 +383,7 @@ out:
  * @param len 数据长度
  * @return uint8_t 接收结果,0 表示接收成功,1 表示接收失败
  * */
-uint8_t Soft_I2C_Receive_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len)
+uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
     uint8_t ret = 0U;
 
@@ -381,7 +395,7 @@ uint8_t Soft_I2C_Receive_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_ad
     Soft_I2C_Start(i2c);
 
     /* 设备地址 + 写 */
-    Soft_I2C_Send_Byte(i2c, dev_addr << 1);
+    Soft_I2C_SendByte(i2c, dev_addr << 1);
     if (Soft_I2C_Wait_Ack(i2c))
     {
         ret = 1U;
@@ -389,7 +403,7 @@ uint8_t Soft_I2C_Receive_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_ad
     }
 
     /* 寄存器地址 */
-    Soft_I2C_Send_Byte(i2c, reg_addr);
+    Soft_I2C_SendByte(i2c, reg_addr);
     if (Soft_I2C_Wait_Ack(i2c))
     {
         ret = 1U;
@@ -398,7 +412,7 @@ uint8_t Soft_I2C_Receive_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_ad
 
     /* 重启,设备地址 + 读 */
     Soft_I2C_Start(i2c);
-    Soft_I2C_Send_Byte(i2c, (dev_addr << 1) | 0x01);
+    Soft_I2C_SendByte(i2c, (dev_addr << 1) | 0x01);
     if (Soft_I2C_Wait_Ack(i2c))
     {
         ret = 1U;
@@ -406,7 +420,7 @@ uint8_t Soft_I2C_Receive_Bytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_ad
     }
 
     for (uint8_t i = 0; i < len; i++)
-        *data++ = Soft_I2C_Receive_Byte(i2c, i == (len - 1U) ? 1U : 0U);
+        *data++ = Soft_I2C_ReceiveByte(i2c, i == (len - 1U) ? 1U : 0U);
 
 out:
     Soft_I2C_Stop(i2c);

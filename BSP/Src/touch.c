@@ -74,7 +74,7 @@ static uint8_t Touch_ReadBytes(uint8_t register_address, uint8_t *data_buffer, u
         return 1U;
     }
 
-    return Soft_I2C_Receive_Bytes(&s_touch_i2c, Device_Addr, register_address, data_buffer, data_length);
+    return Soft_I2C_ReceiveBytes(&s_touch_i2c, Device_Addr, register_address, data_buffer, data_length);
 }
 
 static uint8_t Touch_WriteBytes(uint8_t register_address, uint8_t *data_buffer, uint8_t data_length)
@@ -84,7 +84,7 @@ static uint8_t Touch_WriteBytes(uint8_t register_address, uint8_t *data_buffer, 
         return 1U;
     }
 
-    return Soft_I2C_Send_Bytes(&s_touch_i2c, Device_Addr, register_address, data_buffer, data_length);
+    return Soft_I2C_SendBytes(&s_touch_i2c, Device_Addr, register_address, data_buffer, data_length);
 }
 
 void Touch_Reset(void)

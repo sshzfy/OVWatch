@@ -7,13 +7,14 @@ extern "C"
 #endif
 
 #include "soft_i2c.h"
-#include <stdint.h>
+
 #include "semphr.h"
+
+#include <stdint.h>
 
 #define MPU6050_ADDR        0x68 // MPU6050 I2C 地址
 
 /* ================ 寄存器地址 ================ */
-
 #define SMPLRT_DIV          0x19 // 陀螺仪采样率，典型值：0x07(125Hz)
 #define CONFIGL             0x1A // 低通滤波频率，典型值：0x06(5Hz)
 #define GYRO_CONFIG         0x1B // 陀螺仪自检及测量范围，典型值：0x18(不自检，2000deg/s)
@@ -67,6 +68,7 @@ extern "C"
 #define ERR_SELF_TEST                 -13 // 自检失败
 #define ERR_DMP_STATE                 -14 // DMP 状态错误
 #define ERR_WHO_AM_I                  -15 // WHO_AM_I 失败，确认器件在位失败
+#define ERR_MPU_MUTEX                 -16 // MPU 互斥锁创建失败
 /* DMP 状态标志 */
 #define MPU_DMP_OK           0  // 读到一帧数据
 #define MPU_DMP_EMPTY        1  // FIFO 无数据(正常情况,不是错误)
@@ -90,13 +92,11 @@ extern "C"
         float pitch; // 俯仰角，单位：°
         float yaw;   // 偏航角，单位：°
     } mpu_attitude_t;
-
-    extern Soft_I2C_t mpu_i2c;          // MPU6050 I2C 实例
-    extern SemaphoreHandle_t mpu_mutex; // MPU6050 事务级互斥锁
     
     void MPU_MutexCreate(void);
+    void MPU_MutexDelete(void);
     int MPU_DMP_Init(void);
-    int MPU_DMP_Get_Data(mpu_raw_data_t *raw_data, mpu_attitude_t *attitude_data);
+    int MPU_DMP_GetData(mpu_raw_data_t *raw_data, mpu_attitude_t *attitude_data);
 
 #ifdef __cplusplus
 }
