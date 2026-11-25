@@ -5,20 +5,20 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-static Soft_I2C_t s_touch_i2c =
+Soft_I2C_t s_touch_i2c =
     {
-        .SCL_Port = TOUCH_SCL_GPIO_Port,
-        .SDA_Port = TOUCH_SDA_GPIO_Port,
-        .SCL_Pin = TOUCH_SCL_Pin,
-        .SDA_Pin = TOUCH_SDA_Pin,
+        .scl_gpio = TOUCH_SCL_GPIO_Port,
+        .sda_gpio = TOUCH_SDA_GPIO_Port,
+        .scl_pin = TOUCH_SCL_Pin,
+        .sda_pin = TOUCH_SDA_Pin,
 };
 
 volatile bool g_touch_ready = false;        // 触摸屏是否初始化完成
 static uint8_t s_finger_count = 0U;         // 当前触摸屏手指数量
 volatile GestureID_t g_gesture = NOGESTURE; // 检测到的触摸屏手势
 
-static bool s_gesture_armed = true;      // 是否允许发布新的滑动手势
-static bool s_release_seen = false;      // 是否已经检测到松手
+static bool s_gesture_armed = true; // 是否允许发布新的滑动手势
+static bool s_release_seen = false; // 是否已经检测到松手
 
 /** @brief 判断是否为滑动手势 */
 static bool Touch_GestureIsSwipe(GestureID_t gesture_id)
@@ -52,15 +52,15 @@ static GestureID_t Touch_FilterGesture(GestureID_t raw_gesture_id, uint8_t finge
         (s_release_seen == true) &&
         (raw_gesture_id == NOGESTURE))
     {
-        s_gesture_armed = true;      // 允许发布新的滑动手势
-        s_release_seen = false;      // 重置松手标志
+        s_gesture_armed = true; // 允许发布新的滑动手势
+        s_release_seen = false; // 重置松手标志
     }
 
     /* 滑动手势触发后，禁止发布新的滑动手势，直到松手后 GestureID 回到 0。 */
     if ((s_gesture_armed == true) && Touch_GestureIsSwipe(raw_gesture_id))
     {
-        s_gesture_armed = false;                  // 禁止发布新的滑动手势
-        s_release_seen = (is_pressed == false);   // 记录本次手势是否已在松手后读取
+        s_gesture_armed = false;                // 禁止发布新的滑动手势
+        s_release_seen = (is_pressed == false); // 记录本次手势是否已在松手后读取
         return raw_gesture_id;
     }
 

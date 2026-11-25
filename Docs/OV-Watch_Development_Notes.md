@@ -158,16 +158,16 @@ TaskHealth 等心率和运动算法开发时再建立，初期 UI 只显示占�
 - 不在多个任务中同时访问同一个 I2C 总线。
 - 后续如果多个传感器共用 I2C，应增加总线互斥或统一到单一传感器任务。
 
-### 1.4 当前构建状态
+### 1.4 软件 I2C 互斥锁
 
-```text
-0 Error(s), 22 Warning(s)
-Code=131204 RO-data=216424 RW-data=868 ZI-data=83428
-```
+为软件 I2C 总线增加 FreeRTOS 互斥锁，避免多个硬件/任务并发访问同一总线时事务时序被打断。
 
-FreeRTOS 堆 24 KB，触摸任务栈 512 words，显示任务栈 2048 words。
+- `Soft_I2C_t` 结构体增加 `SemaphoreHandle_t mutex` 字段，每条总线实例持有一把锁；
+- `Soft_I2C_Init()` 创建互斥锁（重复初始化时复用，避免句柄泄漏）；
+- `Soft_I2C_Send_Bytes()` / `Soft_I2C_Receive_Bytes()` 在事务开始获取锁，统一出口释放锁；
+- `FreeRTOSConfig.h` 中 `configUSE_MUTEXES` 由 0 改为 1，启用 mutex 支持。
 
----
+后续新增传感器等 I2C 从设备时，只要复用 `Soft_I2C_t` 与事务接口，即可自动获得总线互斥保护。
 
 ## 二、问题排查记录
 

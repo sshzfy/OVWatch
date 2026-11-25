@@ -41,9 +41,9 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #define i2c_write(dev_addr, reg_addr, length, pdata)   \
-        Soft_I2C_Send_Bytes(&mpu6050_i2c ,dev_addr, reg_addr, pdata, length)
+        Soft_I2C_Send_Bytes(&mpu_i2c ,dev_addr, reg_addr, pdata, length)
 #define i2c_read(dev_addr, reg_addr, length, pdata)   \
-        Soft_I2C_Receive_Bytes(&mpu6050_i2c ,dev_addr, reg_addr, pdata, length)
+        Soft_I2C_Receive_Bytes(&mpu_i2c ,dev_addr, reg_addr, pdata, length)
 static inline void inv_delay_ms(uint32_t ms)
 {
     if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING)
