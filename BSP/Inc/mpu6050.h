@@ -84,19 +84,19 @@ extern "C"
         int16_t accel_x, accel_y, accel_z;        // 原始 LSB，量程 ±4G
         int16_t gyro_x, gyro_y, gyro_z;           // 原始 LSB，量程 ±2000dps
         float gyro_dps_x, gyro_dps_y, gyro_dps_z; // 陀螺仪数据，单位：°/s
-    } mpu_raw_data_t;
+    } MPU_RawData_t;
     /* mpu 姿态数据结构体 */
     typedef struct
     {
         float roll;  // 横滚角，单位：°
         float pitch; // 俯仰角，单位：°
         float yaw;   // 偏航角，单位：°
-    } mpu_attitude_t;
+    } MPU_AttitudeData_t;
     
     void MPU_MutexCreate(void);
     void MPU_MutexDelete(void);
     int MPU_DMP_Init(void);
-    int MPU_DMP_GetData(mpu_raw_data_t *raw_data, mpu_attitude_t *attitude_data);
+    int MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *attitude_data);
 
 #ifdef __cplusplus
 }

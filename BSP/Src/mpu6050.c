@@ -281,7 +281,7 @@ exit:
  * @param attitude_data 姿态数据指针，用于存储四元数数据
  * @return int 成功返回 0，失败返回非 0 错误码
  */
-int MPU_DMP_GetData(mpu_raw_data_t *raw_data, mpu_attitude_t *attitude_data)
+int MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *attitude_data)
 {
     float q0 = 1.0f, q1 = 0.0f, q2 = 0.0f, q3 = 0.0f;
     short gyro[3] = {0};  // 陀螺仪数据

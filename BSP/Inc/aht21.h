@@ -33,8 +33,8 @@ extern "C"
     /* 数据结构 */
     typedef struct
     {
-       float temperature; // 温度，单位：℃
-        float humidity; // 相对湿度，单位：%RH
+        float temperature; // 温度，单位：℃
+        float humidity;    // 相对湿度，单位：%RH
     } AHT_Data_t;
 
     void AHT_CreateMutex(void);

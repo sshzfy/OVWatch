@@ -27,8 +27,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "task_display.h"
-#include "task_touch.h"
+#include "task_init.h"
 #include "FreeRTOS.h"
 #include "task.h"
 /* USER CODE END Includes */
@@ -100,12 +99,7 @@ int main(void)
   MX_TIM3_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  if (!TaskTouch_Create())
-  {
-    Error_Handler();
-  }
-
-  if (!TaskDisplay_Create())
+  if (!TaskInit_Create())
   {
     Error_Handler();
   }

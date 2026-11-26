@@ -745,6 +745,11 @@
               <FileType>1</FileType>
               <FilePath>..\BSP\Src\debug.c</FilePath>
             </File>
+            <File>
+              <FileName>wdog.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\BSP\Src\wdog.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -759,6 +764,16 @@
               <FileName>task_display.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Task\Src\task_display.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_init.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Task\Src\task_init.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_sensor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Task\Src\task_sensor.c</FilePath>
             </File>
             <File>
               <FileName>task_touch.c</FileName>

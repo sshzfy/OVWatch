@@ -253,8 +253,124 @@ MPU 初始化里的 `printf` 在无调试器时可能卡死或进入 HardFault�
 - 启用后 `fputc` 重定向到 USART1；
 - 业务代码统一使用 `DBG_PRINTF`。
 
+### 3.7 下载后整机黑屏、背光不亮
+
+**现象**
+
+烧录本工程固件后，屏幕完全黑屏、背光不亮；同一块硬件烧录原工程 `Software/OV_Watch` 固件显示和操作正常。
+
+**根因**
+
+`BSP/Src/delay.c` 的 `delay_us()` 依赖 DWT 周期计数器：
+
+```c
+while ((DWT->CYCCNT - start_cycles) < delay_cycles) { /* 忙等 */ }
+```
+
+但 `DWT_Init()` 在整个工程里没有任何调用点，链接器已经把它当作未使用代码删除（`Project3_OVWatch.map` 中有 `Removing delay.o(i.DWT_Init), (40 bytes)`）。复位后 `DWT_CTRL.CYCCNTENA = 0`，`DWT->CYCCNT` 恒为 0，`CYCCNT - start_cycles` 永远小于 `delay_cycles`，因此 `delay_us()` 不会返回。
+
+固件启动后调度器先运行优先级更高的 `TaskTouch`（当时的优先级：触摸 2、显示 1）：
+
+```text
+vTaskStartScheduler()
+  -> TaskTouch
+       -> Touch_Init()
+            -> Soft_I2C_Init()
+                 -> delay_us(SOFT_I2C_DELAY)   // 永久挂死
+```
+
+`TaskDisplay`（优先级 1）被永久抢占，`Lcd_Init()`、`HAL_TIM_PWM_Start()`、`Lcd_SetBacklightPercent()`、`lv_init()` 全部没有执行，于是表现为“整机黑屏、背光也不亮”。
+
+反汇编确认（修复前 `delay_us`）：
+
+```text
+0x08006c6a: LDR  r4, = 0xE0001000     ; DWT 基址
+0x08006c6e: LDR  r5, [r4, #4]         ; start = CYCCNT
+0x08006c7c: LDR  r1, [r4, #4]         ; 循环读 CYCCNT（无上限）
+0x08006c7e: SUBS r1, r1, r5
+0x08006c80: CMP  r1, r0
+0x08006c82: BCC  0x08006c7c
+```
+
+**修改**
+
+1. `BSP/Src/delay.c`：
+   - `DWT_Init()` 显式置位 `DEMCR.TRCENA`、清零 `CYCCNT`、置位 `DWT_CTRL.CYCCNTENA`；
+   - `delay_us()` 发现计数器未使能时自动调用 `DWT_Init()`；
+   - DWT 仍不可用时退化为有上限的忙等，并给周期等待加 `guard` 上限，保证任何情况下都不会死等。
+2. `Core/Src/main.c`：`HAL_Init()` 之后调用 `DWT_Init()`，把使能动作放在调度器启动之前。
+
+**为什么之前能跑、问题却是"突然"出现的**
+
+DWT 和 CoreDebug 属于 Cortex-M4 的**内核调试寄存器**，普通系统复位不会把它们清零（只有上电复位或调试复位才恢复复位值）。所以在这之前，调试器/某次运行很可能已经把 `CYCCNTENA` 打开过，`delay_us()` 恰好能工作，缺陷一直潜伏；一旦整机彻底断电（拔电池、长时间断电）或改用不设置该位的运行方式，`CYCCNT` 重新恒为 0，`delay_us()` 立刻变成死循环，黑屏就"突然"出现了。
+
+这类"改配置就复发/自愈、时好时坏"的现象，优先怀疑依赖隐式状态（内核调试寄存器、未初始化外设）的代码；忙等延时必须有上限，不能只依赖外部状态。
+
+**验证要点**
+
+- Rebuild 后下载，**断电再上电**复测（不要只看调试器复位后的表现）；
+- 上电应在 0.3 s 内出现首页，且不依赖调试器；
+- 不要用 PC13 做启动指示：V2.4 原理图上 PC13（U1 第 2 脚）是**悬空**的，闪了也看不见。
+
+### 3.8 硬件复核（原理图）与启动时序加固
+
+> 本节改动是**硬件加固 + 启动时序优化**，不是 3.7 黑屏的根因——本工程此前从未配置过外部看门狗也能正常运行。记录下来，避免后续做低功耗/量产时再踩。
+
+**依据**
+
+工作区原理图 `SCH_Core_2024-05-26.pdf`（OV-Watch V2.4 Core 板）逐引脚核对结果：
+
+| MCU 引脚 | 端口 | 网络 | 固件配置 |
+|---:|---|---|---|
+| 2 | PC13 | **NC（悬空）** | 曾当作调试灯，实际看不到 |
+| 13 | PA3 | POWER_EN | 输出高，锁住 TPS63020 供电 ✅ |
+| 18 | PB0 | LCD_BLK | TIM3_CH3 PWM ✅ |
+| 19 | PB1 | #WDOG_EN | 现已配置为输出高（旁路看门狗） |
+| 20 | PB2 | WDI | 现已配置为输出低 |
+| 39 / 41 / 46 / 45 / 43 | PB3 / PB5 / PB9 / PB8 / PB7 | LCD_CLK / MOSI / DC / CS / RST | ✅ |
+| 40 / 42 / 38 | PB4 / PB6 / PA15 | TP_SDA / TP_SCL / TP_RST | ✅ |
+
+![LCD 连接器与背光开关](schematic/core_lcd_connector.png)
+
+外部看门狗电路（U8 TPS3823-33DBVR + U9 BL1551B）：
+
+![核心板原理图](schematic/core_board_full.png)
+
+![看门狗与 LCD 电路](schematic/core_lcd_and_wdog.png)
+
+- U9 把 MCU 的 NRST 在 `A1 = 3V3/10K 上拉` 与 `A2 = TPS3823 RESET#` 之间切换，选择端 ENB = PB1(#WDOG_EN)；
+- 原工程语义：`WDOG_Enable()` = PB1 低（TPS3823 接管 NRST），`WDOG_Disnable()` = PB1 高（旁路）；
+- TPS3823 超时 `t_tout = 0.9/1.6/2.5 s`，`td = 120/200/300 ms`；原工程用 `WDOGFeedTask` 每 100 ms 翻转 PB2 喂狗；
+- TPS3823 的 `MR#` 有内部 52 kΩ 上拉，原理图悬空是安全的；`WDI` 悬空按手册会禁用看门狗。
+
+**本次保留下来的改动**
+
+1. `Core/Src/gpio.c` 新增 `Board_WdogPinsInit()`：上电后尽早把 PB1 拉高（旁路看门狗）、PB2 拉低，让 NRST 路由确定。喂狗翻转已经去掉——看门狗被旁路时不需要喂。
+2. `Core/Src/main.c`：`HAL_Init()` → `DWT_Init()` → `Board_WdogPinsInit()`；删除 PC13 调试灯和全部 `HAL_Delay` 启动闪灯。
+3. `Task/Inc/config.h`：`TASK_DISPLAY_PRIORITY = 2`、`TASK_TOUCH_PRIORITY = 1`，显示任务先创建、优先级更高。
+4. `Task/Src/task_display.c`：上电稳定时间固定为 `TASK_DISPLAY_POWER_SETTLE_MS = 100 ms`。
+
+**黑屏真正恢复的原因**
+
+1. **3.7 的 DWT 初始化**——根因修复，`delay_us()` 不再死循环；
+2. **删除启动路径上约 4 s 的不可见延时**（3 s PC13 闪灯 + 显示任务里 1 s 延时），显示初始化从"复位后约 5 s"提前到"约 0.3 s"；
+3. **显示任务先创建且优先级高于触摸任务**，`Lcd_Init()`/LVGL 初始化不再排在触摸采样之后。
+
+**状态**：以上改动后整机显示、背光、LVGL、触摸均已回归正常。
+
+### 3.9 复盘要点
+
+1. 诊断用的引脚必须先在原理图上确认连了什么——PC13 悬空，导致前一轮"闪灯定位"完全没有信息量。
+2. 内核调试寄存器不随系统复位清零，依赖它们的代码会"时好时坏"，问题可能在断电后才暴露。
+3. 显示初始化要尽早、且不能被其他任务抢占；不要把秒级延时放在显示初始化之前。
+4. 任何忙等延时都要有上限（`guard`），不能无条件依赖外部状态。
+5. 验证"下载后黑屏"必须做**冷启动**（断电重上电）测试，调试器复位会掩盖问题。
+
 ---
-## 四、待验证事项
+
+## 四、回归验证清单
+
+> 2026-11-26：修复 3.7 后整机显示、背光、LVGL、触摸已恢复正常。以下条目保留作为逐项回归清单。
 
 ### 4.1 显示与触摸
 

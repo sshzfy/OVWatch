@@ -1,6 +1,7 @@
 #include "task_display.h"
 
 #include "config.h"
+#include "debug.h"
 #include "lcd.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
@@ -41,9 +42,15 @@ static void TaskDisplay(void *argument)
 
     (void)argument;
 
+    /* 冷启动时给屏幕供电和背光留少量上电稳定时间。
+     * 注意：本板 PC13 未连接任何器件（原理图 U1 第 2 脚空接），不能用它做启动指示。 */
+    vTaskDelay(pdMS_TO_TICKS(TASK_DISPLAY_POWER_SETTLE_MS));
+
+    DBG_PRINTF("[disp] lcd init\r\n");
     /* 初始化LCD显示，失败则闪烁屏幕 */
     if (Lcd_Init() != LCD_OK)
     {
+        DBG_PRINTF("[disp] lcd init FAILED\r\n");
         for (;;)
         {
             Lcd_SetBacklightPercent(TASK_DISPLAY_ERROR_BRIGHTNESS);
@@ -55,6 +62,7 @@ static void TaskDisplay(void *argument)
     }
 
     Lcd_SetBacklightPercent(TASK_DISPLAY_BACKLIGHT_PERCENT); /* 初始化背光亮度 100% */
+    DBG_PRINTF("[disp] lcd ok\r\n");
 
     /* 初始化 LVGL、显示移植层、首页和页面路由器 */
     lv_init();
@@ -65,6 +73,7 @@ static void TaskDisplay(void *argument)
     lv_refr_now(NULL);
     /* 只注册 LVGL 输入设备 */
     lv_port_indev_init();
+    DBG_PRINTF("[disp] ui ready\r\n");
 
     last_tick_count = xTaskGetTickCount();
 

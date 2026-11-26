@@ -73,10 +73,10 @@ void Error_Handler(void);
 #define LED_EN_GPIO_Port GPIOB
 #define BLE_EN_Pin GPIO_PIN_8
 #define BLE_EN_GPIO_Port GPIOA
-#define DBG_TX_Pin GPIO_PIN_9
-#define DBG_TX_GPIO_Port GPIOA
-#define DBG_RX_Pin GPIO_PIN_10
-#define DBG_RX_GPIO_Port GPIOA
+#define USART_TX_Pin GPIO_PIN_9
+#define USART_TX_GPIO_Port GPIOA
+#define USART_RX_Pin GPIO_PIN_10
+#define USART_RX_GPIO_Port GPIOA
 #define TOUCH_RST_Pin GPIO_PIN_15
 #define TOUCH_RST_GPIO_Port GPIOA
 #define TOUCH_SDA_Pin GPIO_PIN_4
