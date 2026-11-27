@@ -1,30 +1,33 @@
 #include "task_sensor.h"
 #include "config.h"
-#include "aht21.h"
-#include "mpu6050.h"
+
+#include <stdint.h>
 
 #include "FreeRTOS.h"
 #include "task.h"
 
-volatile AHT_Data_t aht_data;
-volatile MPU_RawData_t mpu_data;
+TaskSensor_Data_t task_sensor_data;
 
 static void TaskSensor(void *pvParameters)
 {
+    uint8_t ready_flags = 0U;
     (void)pvParameters;
-
-    (void)AHT_Init();
-    (void)MPU_DMP_Init();
 
     for (;;)
     {
-        if (AHT_ReadData(&aht_data))
+        if ((ready_flags & TASK_SENSOR_AHT_READY) != 0U)
         {
-            // 处理 AHT 数据
+            (void)AHT_ReadData(&task_sensor_data.aht_data);
         }
-        if (MPU_DMP_GetData(&mpu_data, NULL))
+        if ((ready_flags & TASK_SENSOR_MPU_READY) != 0U)
         {
-            // 处理 MPU 数据
+            (void)MPU_DMP_GetData(&task_sensor_data.mpu_data, NULL);
+        }
+
+        /* AHT 读取自身会阻塞等待测量完成；只有 MPU 可用时显式让出 CPU，避免忙等。 */
+        if ((ready_flags & TASK_SENSOR_AHT_READY) == 0U)
+        {
+            vTaskDelay(pdMS_TO_TICKS(TASK_SENSOR_PERIOD_MS));
         }
     }
 }

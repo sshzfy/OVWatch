@@ -20,16 +20,16 @@ typedef struct
 
 static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
     {
-        {&ui_Home, ui_Home_screen_init, ui_Home_screen_destroy, "Home"},
-        {&ui_Setting, ui_Setting_screen_init, ui_Setting_screen_destroy, "Setting"},
+        {&ui_Home,        ui_Home_screen_init, ui_Home_screen_destroy,               "Home"},
+        {&ui_Setting,     ui_Setting_screen_init, ui_Setting_screen_destroy,         "Setting"},    
         {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, "Environment"},
-        {&ui_Heartrate, ui_Heartrate_screen_init, ui_Heartrate_screen_destroy, "Heartrate"},
-        {&ui_Timer, ui_Timer_screen_init, ui_Timer_screen_destroy, "Timer"},
-        {&ui_Calendar, ui_Calendar_screen_init, ui_Calendar_screen_destroy, "Calendar"},
-        {&ui_Bluetooth, ui_Bluetooth_screen_init, ui_Bluetooth_screen_destroy, "Bluetooth"},
-        {&ui_Compass, ui_Compass_screen_init, ui_Compass_screen_destroy, "Compass"},
-        {&ui_Config, ui_Config_screen_init, ui_Config_screen_destroy, "Config"},
-        {&ui_Info, ui_Info_screen_init, ui_Info_screen_destroy, "Info"}};
+        {&ui_Heartrate,   ui_Heartrate_screen_init, ui_Heartrate_screen_destroy,     "Heartrate"},
+        {&ui_Timer,       ui_Timer_screen_init, ui_Timer_screen_destroy,             "Timer"},
+        {&ui_Calendar,    ui_Calendar_screen_init, ui_Calendar_screen_destroy,       "Calendar"},
+        {&ui_Bluetooth,   ui_Bluetooth_screen_init, ui_Bluetooth_screen_destroy,     "Bluetooth"},
+        {&ui_Compass,     ui_Compass_screen_init, ui_Compass_screen_destroy,         "Compass"},
+        {&ui_Config,      ui_Config_screen_init, ui_Config_screen_destroy,           "Config"},
+        {&ui_Info,        ui_Info_screen_init, ui_Info_screen_destroy,               "Info"}};
 
 static UiPage_t s_current_page = UI_PAGE_HOME;          // 当前显示的页面
 static UiPage_t s_history[UI_NAVIGATION_HISTORY_DEPTH]; // 返回路径栈
@@ -41,7 +41,7 @@ static bool s_initialized = false;                      // 导航层是否已经
  */
 static void UiNavigation_LoadPage(UiPage_t page)
 {
-    const UiNavigation_PageDef_t *page_def;
+    const UiNavigation_PageDef_t *page_def; // 页面定义指针
 
     if (page >= UI_PAGE_COUNT)
     {
@@ -50,23 +50,24 @@ static void UiNavigation_LoadPage(UiPage_t page)
 
     page_def = &s_pages[page];
 
-    /* SquareLine 页面采用懒加载，避免启动时一次性占用大量 LVGL 内存。 */
+    /* 值初始化了 Home 页面，后续页面切换需要初始化屏幕对象 */
     if (*page_def->screen == NULL)
     {
         page_def->init();
     }
-
+    
     if (*page_def->screen == NULL)
     {
-        return;
+        return; /* 页面初始化失败，不切换 */
     }
 
+    /* 如果当前页面不是目标页面，才切换动画 */
     if (lv_scr_act() != *page_def->screen)
     {
         lv_scr_load_anim(*page_def->screen, LV_SCR_LOAD_ANIM_FADE_ON, UI_NAVIGATION_ANIM_MS, 0U, false);
     }
 
-    s_current_page = page;
+    s_current_page = page; // 更新当前页面
 }
 
 /** @brief 将当前页面压入返回栈；栈满时丢弃最旧记录。
@@ -85,7 +86,7 @@ static void UiNavigation_PushHistory(UiPage_t page)
     s_history[UI_NAVIGATION_HISTORY_DEPTH - 1U] = page;                                                     // 最新页面压入栈顶
 }
 
-/** @brief 初始化导航状态；首页由 ui_init() 负责创建和显示。 */
+/** @brief 初始化导航状态。 */
 void UiNavigation_Init(void)
 {
     s_current_page = UI_PAGE_HOME;
@@ -101,20 +102,21 @@ void UiNavigation_GoTo(UiPage_t page)
         return;
     }
 
-    UiNavigation_PushHistory(s_current_page);
-    UiNavigation_LoadPage(page);
+    UiNavigation_PushHistory(s_current_page); /* 压入当前页面到返回栈，记录返回路径 */
+    UiNavigation_LoadPage(page);              /* 加载目标页面 */
 }
 
 /** @brief 返回上一页；没有历史记录时回到首页。 */
 void UiNavigation_Back(void)
 {
-    UiPage_t previous_page;
+    UiPage_t previous_page; // 上一页索引
 
     if (s_initialized == false)
     {
         return;
     }
 
+    /* 如果返回栈为空，回到首页 */
     if (s_history_depth == 0U)
     {
         UiNavigation_GoToHome();
@@ -135,7 +137,6 @@ void UiNavigation_GoToHome(void)
     }
 
     s_history_depth = 0U;
-
     if (s_current_page != UI_PAGE_HOME)
     {
         UiNavigation_LoadPage(UI_PAGE_HOME);

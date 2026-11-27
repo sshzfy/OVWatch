@@ -1,7 +1,7 @@
 #include "lv_port_indev.h"
 
 #include "lcd.h"
-#include "task_touch.h"
+#include "task_input.h"
 
 #include "lvgl/lvgl.h"
 
@@ -24,11 +24,11 @@ static lv_coord_t LvPortIndev_ClampY(uint32_t y_coordinate)
 /** @brief LVGL 输入回调：只读触摸快照。 */
 static void LvPortIndev_Read(lv_indev_drv_t *indev_driver, lv_indev_data_t *indev_data)
 {
-    TaskTouch_State_t touch_state;
+    TaskInput_TouchState_t touch_state;
 
     (void)indev_driver;
 
-    if (TaskTouch_GetState(&touch_state) == true)
+    if (TaskInput_GetTouchState(&touch_state) == true)
     {
         /* finger_count 为 0 或 0xFF 时表示没有有效触摸。 */
         if ((touch_state.finger_count != 0U) && (touch_state.finger_count != 0xFFU))

@@ -3,30 +3,26 @@
 
 #include "FreeRTOS.h"
 #include "semphr.h"
+#include "task.h"
 
-/* 传感器（除触摸外）共用软件 I2C 总线实例，全局只保留这一份。 */
-Soft_I2C_t sensor_i2c =
+/* 总线锁只保护单次 Start/Stop 事务；设备状态锁由上层驱动持有。 */
+static uint8_t Soft_I2C_Lock(Soft_I2C_t *i2c)
+{
+    if ((i2c == NULL) || (i2c->mutex == NULL))
     {
-        .scl_gpio = SENSOR_SCL_GPIO_Port,
-        .sda_gpio = SENSOR_SDA_GPIO_Port,
-        .scl_pin = SENSOR_SCL_Pin,
-        .sda_pin = SENSOR_SDA_Pin,
-        .mutex = NULL,
-};
+        return 0U;
+    }
 
-#define SOFT_I2C_LOCK(i2c)                                     \
-    do                                                         \
-    {                                                          \
-        if ((i2c) != NULL && (i2c)->mutex != NULL)             \
-            (void)xSemaphoreTake((i2c)->mutex, portMAX_DELAY); \
-    } while (0)
+    return (xSemaphoreTake(i2c->mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
+}
 
-#define SOFT_I2C_UNLOCK(i2c)                       \
-    do                                             \
-    {                                              \
-        if ((i2c) != NULL && (i2c)->mutex != NULL) \
-            (void)xSemaphoreGive((i2c)->mutex);    \
-    } while (0)
+static void Soft_I2C_Unlock(Soft_I2C_t *i2c)
+{
+    if ((i2c != NULL) && (i2c->mutex != NULL))
+    {
+        (void)xSemaphoreGive(i2c->mutex);
+    }
+}
 
 /* ================ 基础引脚操作 ================ */
 static inline void Soft_I2C_SCL_H(Soft_I2C_t *i2c) { HAL_GPIO_WritePin(i2c->scl_gpio, i2c->scl_pin, GPIO_PIN_SET); }
@@ -42,6 +38,8 @@ static void Soft_I2C_Stop(Soft_I2C_t *i2c);
 static uint8_t Soft_I2C_Wait_Ack(Soft_I2C_t *i2c);
 static void Soft_I2C_Send_ACK(Soft_I2C_t *i2c);
 static void Soft_I2C_Send_NACK(Soft_I2C_t *i2c);
+static void Soft_I2C_SendByte(Soft_I2C_t *i2c, uint8_t data);
+static uint8_t Soft_I2C_ReceiveByte(Soft_I2C_t *i2c, uint8_t ack_flag);
 
 /* ================ 内部工具函数 ================ */
 
@@ -176,6 +174,11 @@ void Soft_I2C_Init(Soft_I2C_t *i2c)
 {
     GPIO_InitTypeDef GPIO_InitStruct = {0};
 
+    if (i2c == NULL)
+    {
+        return;
+    }
+
     /* 使能 GPIO 时钟(SCL/SDA 可能不是同一个端口) */
     Soft_I2C_GPIO_ClkEnable(i2c->scl_gpio);
     if (i2c->sda_gpio != i2c->scl_gpio)
@@ -228,7 +231,10 @@ void Soft_I2C_MutexDelete(Soft_I2C_t *i2c)
 /** @brief  总线恢复 */
 void Soft_I2C_BUSRecover(Soft_I2C_t *i2c)
 {
-    SOFT_I2C_LOCK(i2c);
+    if (Soft_I2C_Lock(i2c) == 0U)
+    {
+        return;
+    }
 
     Soft_I2C_SDA_H(i2c);
     Soft_I2C_SCL_H(i2c);
@@ -252,7 +258,7 @@ void Soft_I2C_BUSRecover(Soft_I2C_t *i2c)
     Soft_I2C_Stop(i2c);
 
 out:
-    SOFT_I2C_UNLOCK(i2c);
+    Soft_I2C_Unlock(i2c);
 }
 
 /**
@@ -260,7 +266,7 @@ out:
  * @param Soft_I2C I2C结构体指针
  * @param data 要发送的字节
  * */
-void Soft_I2C_SendByte(Soft_I2C_t *i2c, uint8_t data)
+static void Soft_I2C_SendByte(Soft_I2C_t *i2c, uint8_t data)
 {
     for (uint8_t i = 0; i < 8; i++)
     {
@@ -289,7 +295,7 @@ void Soft_I2C_SendByte(Soft_I2C_t *i2c, uint8_t data)
  * @param ack_flag 是否发送 ack 确认,0 表示发送 ack,1 表示发送 nack
  * @return uint8_t 接收的字节
  * */
-uint8_t Soft_I2C_ReceiveByte(Soft_I2C_t *i2c, uint8_t ack_flag)
+static uint8_t Soft_I2C_ReceiveByte(Soft_I2C_t *i2c, uint8_t ack_flag)
 {
     uint8_t data = 0;
 
@@ -335,7 +341,10 @@ uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, 
 {
     uint8_t ret = 0U;
 
-    SOFT_I2C_LOCK(i2c);
+    if ((i2c == NULL) || ((data == NULL) && (len > 0U)) || (Soft_I2C_Lock(i2c) == 0U))
+    {
+        return 1U;
+    }
 
     Soft_I2C_Start(i2c);
 
@@ -369,7 +378,7 @@ uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, 
 out:
     Soft_I2C_Stop(i2c);
 
-    SOFT_I2C_UNLOCK(i2c);
+    Soft_I2C_Unlock(i2c);
 
     return ret;
 }
@@ -388,9 +397,14 @@ uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_add
     uint8_t ret = 0U;
 
     if (len == 0U)
+    {
         return 0U;
+    }
 
-    SOFT_I2C_LOCK(i2c);
+    if ((i2c == NULL) || (data == NULL) || (Soft_I2C_Lock(i2c) == 0U))
+    {
+        return 1U;
+    }
 
     Soft_I2C_Start(i2c);
 
@@ -425,7 +439,7 @@ uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_add
 out:
     Soft_I2C_Stop(i2c);
 
-    SOFT_I2C_UNLOCK(i2c);
+    Soft_I2C_Unlock(i2c);
 
     return ret;
 }

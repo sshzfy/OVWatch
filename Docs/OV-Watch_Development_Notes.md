@@ -24,24 +24,24 @@
 
 ```text
 Core/          CubeMX 生成，只改 USER CODE 区域
-BSP/           板级驱动：delay、lcd、soft_i2c、touch、mpu6050、aht21、debug
-Task/          FreeRTOS 任务：task_touch、task_display、config.h
+BSP/           板级驱动：delay、lcd、soft_i2c、sensor_i2c、touch、mpu6050、aht21、wdog
+Task/          FreeRTOS 任务：task_init、task_input、task_display、task_sensor、config.h
 UI/            SquareLine 1.6.3 生成页面 + ui_navigation
 UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 ```
 
 - 显示任务独占 LVGL，所有 `lv_*` 只在 `TaskDisplay` 中调用。
-- 触摸任务独立采样 CST816，通过单槽队列把状态和手势交给显示任务。
+- 输入任务统一采样 CST816 等输入源，通过单槽队列把状态和手势交给显示任务。
 - MPU6050 和 AHT21 共用一条软件 I2C 总线 `sensor_i2c`，用两层互斥锁保护。
 
 ### 1.3 当前构建状态
 
 ```text
-0 Error(s), 23 Warning(s)
-Code=132396 RO-data=216424 RW-data=872 ZI-data=83440
+0 Error(s), 22 Warning(s)
+Code=143432 RO-data=219572 RW-data=988 ZI-data=83476
 ```
 
-Warning 全部来自 LVGL / eMPL 第三方库，BSP 自研模块 0 警告。
+当前工程完整编译通过；22 条警告全部来自 SquareLine `ui_helpers.c` 和 LVGL 上游源码，本次修改的 BSP、Task 与 eMPL 接入文件无警告。
 
 ---
 
@@ -71,11 +71,13 @@ Warning 全部来自 LVGL / eMPL 第三方库，BSP 自研模块 0 警告。
 
 | 任务 | 优先级 | 栈 | 周期 | 职责 |
 |---|---:|---:|---:|---|
-| TaskTouch | 2 | 512 words | 10 ms | CST816 采样、手势门控、发布状态 |
-| TaskDisplay | 1 | 2048 words | 5~30 ms | LCD、LVGL、页面导航 |
+| TaskInit | 4 | 512 words | 启动一次 | 板级硬件初始化、创建其他任务、删除自身 |
+| TaskDisplay | 2 | 2048 words | 5~30 ms | LVGL、页面导航 |
+| TaskInput | 1 | 512 words | 10 ms | CST816 等输入源采样、手势门控、发布状态 |
+| TaskSensor | 1 | 256 words | 按读取节奏 | AHT21/MPU6050 数据读取 |
 | Idle | 0 | 128 words | 事件驱动 | 静态分配 |
 
-- 触摸 -> 显示：单槽触摸状态队列 + 单槽手势队列。
+- 输入 -> 显示：单槽触摸状态队列 + 单槽手势队列；后续按键事件可继续在输入任务内扩展。
 - LVGL 非线程安全，其他任务只能通过队列或任务通知向显示任务发送事件，不能直接调用 `lv_*`。
 
 ### 2.4 软件 I2C 与互斥锁
@@ -85,22 +87,25 @@ Warning 全部来自 LVGL / eMPL 第三方库，BSP 自研模块 0 警告。
 | 总线 | 实例 | 引脚 | 使用设备 |
 |---|---|---|---|
 | 触摸总线 | `s_touch_i2c` | PB4 / PB6 | CST816 |
-| 传感器总线 | `sensor_i2c` | PB13 / PB14 | MPU6050、AHT21 |
+| 传感器总线 | `s_sensor_i2c`（通过 `SensorI2C_Get()` 访问） | PB13 / PB14 | MPU6050、AHT21 |
 
 **两层锁模型（传感器总线）：**
 
 ```text
-设备事务锁（mpu_mutex / aht21_mutex）
+设备事务锁（s_mpu_mutex / s_aht21_mutex）
         ↓ 先获取
-总线锁（sensor_i2c.mutex）
+总线锁（s_sensor_i2c.mutex）
         ↓ 后获取
 ```
 
-- `sensor_i2c.mutex`：soft_i2c 在单次 I2C 事务内获取，所有共用设备共享。
-- `mpu_mutex`：保护 MPU 初始化全程和 `dmp_read_fifo`。
-- `aht21_mutex`：保护 AHT21 的完整测量流程（触发 -> 等待 -> 轮询 -> 读数据）。
+- `s_sensor_i2c.mutex`：soft_i2c 在单次 I2C 事务内获取，AHT21 和 MPU6050 共用。
+- `s_mpu_mutex`：保护 MPU 初始化全程和 `dmp_read_fifo`。
+- `s_aht21_mutex`：保护 AHT21 的完整测量流程（触发 -> 等待 -> 轮询 -> 读数据）。
 - 锁顺序固定为“设备锁 -> 总线锁”，禁止反向获取，避免死锁。
-- 锁创建：`MPU_MutexCreate()`、`AHT_CreateMutex()` 在调度器启动后创建；未创建时对应 API 直接返回错误。
+- 公共总线实例位于 `BSP/Src/sensor_i2c.c`，不再定义在通用 `soft_i2c.c` 中；`TaskInit` 调用一次 `SensorI2C_Init()`。
+- AHT21/MPU6050 的设备锁在各自初始化时内部创建，不再向公共头文件暴露锁管理接口。
+- 触摸总线独立使用 `s_touch_mutex -> s_touch_i2c.mutex`，不会与传感器总线互相阻塞。
+- `soft_i2c` 在总线锁不存在或获取失败时直接返回错误，禁止无锁事务。
 - soft_i2c 还提供总线恢复（9 个时钟脉冲释放 SDA）和 SCL 时钟拉伸超时。
 
 ### 2.5 MPU6050 与 DMP

@@ -6,7 +6,6 @@ extern "C"
 {
 #endif
 
-#include "main.h"
 #include "delay.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
@@ -24,14 +23,10 @@ extern "C"
     SemaphoreHandle_t mutex; // 互斥锁句柄，用于保护 I2C 操作
   } Soft_I2C_t;
 
-  extern Soft_I2C_t sensor_i2c;
-
   void Soft_I2C_Init(Soft_I2C_t *i2c);
   void Soft_I2C_MutexCreate(Soft_I2C_t *i2c);
   void Soft_I2C_MutexDelete(Soft_I2C_t *i2c);
   void Soft_I2C_BUSRecover(Soft_I2C_t *i2c);
-  void Soft_I2C_SendByte(Soft_I2C_t *i2c, uint8_t data);
-  uint8_t Soft_I2C_ReceiveByte(Soft_I2C_t *i2c, uint8_t ack_flag);
   uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len);
   uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len);
 

@@ -6,11 +6,7 @@ extern "C"
 {
 #endif
 
-#include "soft_i2c.h"
-
 #include <stdint.h>
-
-#include "semphr.h"
 
 #define AHT21_ADDR 0x38 // AHT21 I2C 地址
 
@@ -37,8 +33,6 @@ extern "C"
         float humidity;    // 相对湿度，单位：%RH
     } AHT_Data_t;
 
-    void AHT_CreateMutex(void);
-    void AHT_MutexDelete(void);
     uint8_t AHT_Init(void);
     uint8_t AHT_ReadData(AHT_Data_t *data);
     uint8_t AHT_SoftReset(void);

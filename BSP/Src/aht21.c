@@ -1,40 +1,37 @@
 #include "aht21.h"
-#include "delay.h"
+#include "sensor_i2c.h"
 
 #include "FreeRTOS.h"
+#include "semphr.h"
 #include "task.h"
 
-SemaphoreHandle_t aht21_mutex = NULL; // AHT 事务锁
+static SemaphoreHandle_t s_aht21_mutex = NULL; // AHT21 设备事务锁
 
-#define AHT_LOCK()                                      \
-    do                                                  \
-    {                                                   \
-        if (aht21_mutex)                                \
-            xSemaphoreTake(aht21_mutex, portMAX_DELAY); \
-    } while (0)
-#define AHT_UNLOCK()                     \
-    do                                   \
-    {                                    \
-        if (aht21_mutex)                 \
-            xSemaphoreGive(aht21_mutex); \
-    } while (0)
-
-/** @brief  创建 AHT 事务锁，并确保共享总线锁已经创建 */
-void AHT_CreateMutex(void)
+static uint8_t AHT_CreateMutex(void)
 {
-    if (aht21_mutex == NULL && xTaskGetSchedulerState() == taskSCHEDULER_RUNNING)
-        aht21_mutex = xSemaphoreCreateMutex();
+    if ((s_aht21_mutex == NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
+    {
+        s_aht21_mutex = xSemaphoreCreateMutex();
+    }
 
-    Soft_I2C_MutexCreate(&sensor_i2c);
+    return (s_aht21_mutex != NULL) ? 1U : 0U;
 }
 
-/** @brief  删除 AHT 事务锁 */
-void AHT_MutexDelete(void)
+static uint8_t AHT_Lock(void)
 {
-    if (aht21_mutex != NULL)
+    if (s_aht21_mutex == NULL)
     {
-        vSemaphoreDelete(aht21_mutex);
-        aht21_mutex = NULL;
+        return 0U;
+    }
+
+    return (xSemaphoreTake(s_aht21_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
+}
+
+static void AHT_Unlock(void)
+{
+    if (s_aht21_mutex != NULL)
+    {
+        (void)xSemaphoreGive(s_aht21_mutex);
     }
 }
 
@@ -54,7 +51,7 @@ static uint8_t AHT_CRC8(const uint8_t *data, uint8_t len)
 
 static uint8_t AHT_ReadStatus(uint8_t *status)
 {
-    return Soft_I2C_ReceiveBytes(&sensor_i2c, AHT21_ADDR, AHT21_CMD_READ_STATUS, status, 1);
+    return Soft_I2C_ReceiveBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_READ_STATUS, status, 1);
 }
 
 uint8_t AHT_Init(void)
@@ -63,13 +60,10 @@ uint8_t AHT_Init(void)
     uint8_t status = 0U;
     uint8_t init_cmd[2] = {0x08, 0x00}; // 初始化参数
 
-    Soft_I2C_Init(&sensor_i2c);
-    AHT_CreateMutex();
-
-    if (aht21_mutex == NULL)
+    if ((SensorI2C_Get()->mutex == NULL) || (AHT_CreateMutex() == 0U))
         return AHT_ERR_MUTEX;
-
-    AHT_LOCK();
+    if (AHT_Lock() == 0U)
+        return AHT_ERR_MUTEX;
 
     vTaskDelay(pdMS_TO_TICKS(40)); /* AHT21 要求上电后 40ms */
 
@@ -83,7 +77,7 @@ uint8_t AHT_Init(void)
     /* 未校准则发送初始化命令 */
     if ((status & AHT21_STATUS_CAL) == 0)
     {
-        if (Soft_I2C_SendBytes(&sensor_i2c, AHT21_ADDR, AHT21_CMD_INIT, init_cmd, 2) != 0)
+        if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_INIT, init_cmd, 2) != 0)
         {
             result = 2U;
             goto exit;
@@ -92,7 +86,7 @@ uint8_t AHT_Init(void)
     }
 
 exit:
-    AHT_UNLOCK();
+    AHT_Unlock();
     return result;
 }
 
@@ -109,13 +103,11 @@ uint8_t AHT_ReadData(AHT_Data_t *data)
     if (data == NULL)
         return 1U;
 
-    if (aht21_mutex == NULL)
+    if (AHT_Lock() == 0U)
         return AHT_ERR_MUTEX;
 
-    AHT_LOCK();
-
     /* 发送触发测量命令 */
-    if (Soft_I2C_SendBytes(&sensor_i2c, AHT21_ADDR, AHT21_CMD_MEASURE, trig_cmd, 2) != 0)
+    if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_MEASURE, trig_cmd, 2) != 0)
     {
         result = 1U;
         goto exit;
@@ -142,7 +134,7 @@ uint8_t AHT_ReadData(AHT_Data_t *data)
     }
 
     /* 读取完整数据：0x71 命令后连续读 7 字节（状态 + 5 字节数据 + CRC） */
-    if (Soft_I2C_ReceiveBytes(&sensor_i2c, AHT21_ADDR, AHT21_CMD_READ_STATUS, rawdata_buf, 7) != 0)
+    if (Soft_I2C_ReceiveBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_READ_STATUS, rawdata_buf, 7) != 0)
     {
         result = 4U;
         goto exit;
@@ -164,7 +156,7 @@ uint8_t AHT_ReadData(AHT_Data_t *data)
     data->temperature = (float)raw_temp / AHT21_FACTOR * 200.0f - 50.0f;
 
 exit:
-    AHT_UNLOCK();
+    AHT_Unlock();
     return result;
 }
 
@@ -172,12 +164,10 @@ uint8_t AHT_SoftReset(void)
 {
     uint8_t result = 0U;
 
-    if (aht21_mutex == NULL)
+    if (AHT_Lock() == 0U)
         return AHT_ERR_MUTEX;
 
-    AHT_LOCK();
-
-    if (Soft_I2C_SendBytes(&sensor_i2c, AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0) != 0)
+    if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0) != 0)
     {
         result = 1U;
         goto exit;
@@ -185,6 +175,6 @@ uint8_t AHT_SoftReset(void)
     vTaskDelay(pdMS_TO_TICKS(20)); /* 复位完成等待时间 */
 
 exit:
-    AHT_UNLOCK();
+    AHT_Unlock();
     return result;
 }

@@ -42,6 +42,8 @@ extern "C"
 #define IOCtl                 0xFD // IO控制
 #define DisAutoSleep          0xFE // 禁止自动休眠
 
+#define TOUCH_ERR_MUTEX        4U // 锁初始化失败
+
     /* ================ 触摸屏坐标结构体 ================ */
     typedef struct
     {
@@ -82,11 +84,7 @@ extern "C"
     	EnTest = 0x80,   // 中断引脚测试，使能后自动周期性发出低脉冲。
     } IrqCtl_t;
 
-	extern volatile bool g_touch_ready;
-	extern volatile GestureID_t g_gesture;
-
 	uint8_t Touch_Init(void);
-	uint8_t Touch_GetChipID(void);
 	void Touch_Reset(void);
 	uint8_t Touch_Read(CST816_Info_t *touch_info);
 	GestureID_t Touch_GetGesture(void);

@@ -6,10 +6,6 @@ extern "C"
 {
 #endif
 
-#include "soft_i2c.h"
-
-#include "semphr.h"
-
 #include <stdint.h>
 
 #define MPU6050_ADDR        0x68 // MPU6050 I2C 地址
@@ -93,8 +89,6 @@ extern "C"
         float yaw;   // 偏航角，单位：°
     } MPU_AttitudeData_t;
     
-    void MPU_MutexCreate(void);
-    void MPU_MutexDelete(void);
     int MPU_DMP_Init(void);
     int MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *attitude_data);
 

@@ -8,7 +8,7 @@ extern "C"
 
 #include <stdbool.h>
 
-    bool TaskInit_Init(void);
+    bool TaskInit_Create(void);
 
 #ifdef __cplusplus
 }

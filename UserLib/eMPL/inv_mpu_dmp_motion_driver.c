@@ -36,14 +36,12 @@
 #include "mpu6050.h"
 #include "FreeRTOS.h"
 #include "task.h"
-static inline void inv_dmp_delay_ms(uint32_t ms)
-{
-    if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING)
-        vTaskDelay(pdMS_TO_TICKS(ms));
-    else
-        HAL_Delay(ms);
-}
-#define delay_ms(ms)  inv_dmp_delay_ms(ms)
+#define delay_ms(ms) do { \
+    if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) \
+        vTaskDelay(pdMS_TO_TICKS(ms)); \
+    else \
+        HAL_Delay(ms); \
+} while (0)
 #define get_ms(p)     do { *p = HAL_GetTick(); } while (0)
 #elif defined EMPL_TARGET_STM32F4
 #include "i2c.h"   

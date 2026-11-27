@@ -1,11 +1,9 @@
 #include "task_display.h"
 
 #include "config.h"
-#include "debug.h"
-#include "lcd.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
-#include "task_touch.h"
+#include "task_input.h"
 #include "ui.h"
 #include "ui_navigation.h"
 
@@ -32,7 +30,7 @@ static uint32_t TaskDisplay_GetLvglDelay(void)
     return delay_ms;
 }
 
-/** @brief 显示任务，负责初始化显示、处理 LVGL 定时器和滑动手势。 */
+/** @brief 显示任务，负责 LVGL、页面导航和滑动手势处理。 */
 static void TaskDisplay(void *argument)
 {
     TickType_t last_tick_count;
@@ -42,28 +40,6 @@ static void TaskDisplay(void *argument)
 
     (void)argument;
 
-    /* 冷启动时给屏幕供电和背光留少量上电稳定时间。
-     * 注意：本板 PC13 未连接任何器件（原理图 U1 第 2 脚空接），不能用它做启动指示。 */
-    vTaskDelay(pdMS_TO_TICKS(TASK_DISPLAY_POWER_SETTLE_MS));
-
-    DBG_PRINTF("[disp] lcd init\r\n");
-    /* 初始化LCD显示，失败则闪烁屏幕 */
-    if (Lcd_Init() != LCD_OK)
-    {
-        DBG_PRINTF("[disp] lcd init FAILED\r\n");
-        for (;;)
-        {
-            Lcd_SetBacklightPercent(TASK_DISPLAY_ERROR_BRIGHTNESS);
-            vTaskDelay(pdMS_TO_TICKS(TASK_DISPLAY_ERROR_PERIOD_MS));
-
-            Lcd_SetBacklightPercent(0U);
-            vTaskDelay(pdMS_TO_TICKS(TASK_DISPLAY_ERROR_PERIOD_MS));
-        }
-    }
-
-    Lcd_SetBacklightPercent(TASK_DISPLAY_BACKLIGHT_PERCENT); /* 初始化背光亮度 100% */
-    DBG_PRINTF("[disp] lcd ok\r\n");
-
     /* 初始化 LVGL、显示移植层、首页和页面路由器 */
     lv_init();
     lv_port_disp_init();
@@ -71,9 +47,8 @@ static void TaskDisplay(void *argument)
     UiNavigation_Init();
     /* 首页初始化完成后立即刷新，减少上电黑屏时间 */
     lv_refr_now(NULL);
-    /* 只注册 LVGL 输入设备 */
+    /* 注册 LVGL 输入设备 */
     lv_port_indev_init();
-    DBG_PRINTF("[disp] ui ready\r\n");
 
     last_tick_count = xTaskGetTickCount();
 
@@ -87,12 +62,8 @@ static void TaskDisplay(void *argument)
             last_tick_count = current_tick_count;
         }
 
-        /*
-         * 先消费硬件手势，再运行 lv_timer_handler()。
-         * 只有会触发页面切换的手势才取消当前按压；
-         * Setting 页的上下滑动交给 LVGL 原生滚动处理。
-         */
-        gesture_id = TaskTouch_ConsumeGesture();
+        /* 先消费手势并判断是否切换页面，切换页面前取消按压状态（避免点击事件） */
+        gesture_id = TaskInput_ConsumeGesture();
         if (gesture_id != NOGESTURE)
         {
             if (UiNavigation_GestureChangesPage(gesture_id) == true)
