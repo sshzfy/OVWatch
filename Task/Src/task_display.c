@@ -41,6 +41,7 @@ static void TaskDisplay(void *pvParameters)
     uint32_t lvgl_delay_ms;
     GestureID_t gesture_id;
     AHT_Data_t environment_data;
+    Barometer_Data_t barometer_data;
 
     (void)pvParameters;
 
@@ -78,12 +79,19 @@ static void TaskDisplay(void *pvParameters)
             UiNavigation_HandleGesture(gesture_id); /* 处理手势，更新导航状态 */
         }
 
-        /* 仅显示任务访问 LVGL；环境传感器数据通过最新值队列传入 */
+        /* 仅显示任务访问 LVGL；温湿度和气压分别消费、分别刷新 */
         if (TaskSensor_ConsumeEnvironment(&environment_data) == true)
         {
             UiDebug_ReportError(40U);
-            UiSensorView_UpdateEnvironment(environment_data.temperature, environment_data.humidity);
+            UiSensorView_UpdateTemperatureHumidity(environment_data.temperature, environment_data.humidity);
             UiDebug_ReportError(41U);
+        }
+
+        if (TaskSensor_ConsumeBarometer(&barometer_data) == true)
+        {
+            UiDebug_ReportError(42U);
+            UiSensorView_UpdateBarometer(barometer_data.pressure_comp);
+            UiDebug_ReportError(43U);
         }
 
         /* 诊断上报只由显示任务消费，避免其他任务直接操作 LVGL。 */

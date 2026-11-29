@@ -6,7 +6,8 @@ extern "C"
 {
 #endif
 
-    void UiSensorView_UpdateEnvironment(float temperature_c, float humidity_percent);
+    void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent);
+    void UiSensorView_UpdateBarometer(float barometer_pressure_pa);
 
 #ifdef __cplusplus
 }

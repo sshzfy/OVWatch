@@ -1,6 +1,7 @@
 #include "task_init.h"
 #include "config.h"
 #include "aht21.h"
+#include "barometer.h"
 #include "delay.h"
 #include "lcd.h"
 #include "main.h"
@@ -69,10 +70,13 @@ static void TaskInit(void *pvParameters)
         Error_Handler();
     }
 
-    /* 初始化温湿度、运动传感器 */
+    /* 初始化温湿度、气压和运动传感器 */
     if (SensorI2C_Init() == SENSOR_OK)
     {
-        Sensor_Status_t aht_result = AHT_Init();
+        Sensor_Status_t aht_result;
+        Sensor_Status_t barometer_result;
+
+        aht_result = AHT_Init();
 
         if (aht_result == SENSOR_OK)
         {
@@ -82,6 +86,18 @@ static void TaskInit(void *pvParameters)
         else
         {
             UiDebug_ReportError(50U + (uint32_t)aht_result);
+        }
+
+        barometer_result = Barometer_Init();
+
+        if (barometer_result == SENSOR_OK)
+        {
+            sensor_ready_flags |= TASK_SENSOR_BAROMETER_READY;
+            UiDebug_ReportError(13U);
+        }
+        else
+        {
+            UiDebug_ReportError(80U + (uint32_t)barometer_result);
         }
 
         if (MPU_DMP_Init() == SENSOR_OK)

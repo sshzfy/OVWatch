@@ -127,8 +127,7 @@ static Sensor_Status_t Barometer_WaitForStatus(uint8_t mask, uint32_t timeout_ms
             return SENSOR_OK;
         }
 
-        if ((uint32_t)(xTaskGetTickCount() - start_tick) >=
-            (uint32_t)pdMS_TO_TICKS(timeout_ms))
+        if ((uint32_t)(xTaskGetTickCount() - start_tick) >= (uint32_t)pdMS_TO_TICKS(timeout_ms))
         {
             return SENSOR_ERR_NOT_READY;
         }
@@ -302,6 +301,6 @@ Sensor_Status_t Barometer_Read(Barometer_Data_t *data)
     }
 
     Barometer_Unlock();
-    
+
     return result;
 }
