@@ -45,6 +45,7 @@ LV_IMG_DECLARE(ui_img_bluetooth_png);    // assets/bluetooth.png
 LV_IMG_DECLARE(ui_img_stopwatch_png);    // assets/stopwatch.png
 LV_IMG_DECLARE(ui_img_calendar_png);    // assets/calendar.png
 LV_IMG_DECLARE(ui_img_environment_png);    // assets/environment.png
+LV_IMG_DECLARE(ui_img_barometer_png);    // assets/barometer.png
 LV_IMG_DECLARE(ui_img_health_png);    // assets/health.png
 LV_IMG_DECLARE(ui_img_compass_png);    // assets/compass.png
 LV_IMG_DECLARE(ui_img_setting_png);    // assets/setting.png

@@ -7,6 +7,7 @@ extern "C"
 #endif
 
 #include "main.h"
+#include "sensor_status.h"
 #include <stdbool.h>
 
 /* 设备地址 */
@@ -41,8 +42,6 @@ extern "C"
 #define LongPressTime         0xFC // 长按判定时间
 #define IOCtl                 0xFD // IO控制
 #define DisAutoSleep          0xFE // 禁止自动休眠
-
-#define TOUCH_ERR_MUTEX        4U // 锁初始化失败
 
     /* ================ 触摸屏坐标结构体 ================ */
     typedef struct
@@ -84,15 +83,15 @@ extern "C"
     	EnTest = 0x80,   // 中断引脚测试，使能后自动周期性发出低脉冲。
     } IrqCtl_t;
 
-	uint8_t Touch_Init(void);
+	Sensor_Status_t Touch_Init(void);
 	void Touch_Reset(void);
-	uint8_t Touch_Read(CST816_Info_t *touch_info);
+	Sensor_Status_t Touch_Read(CST816_Info_t *touch_info);
 	GestureID_t Touch_GetGesture(void);
 	uint8_t Touch_GetFingerNum(void);
 	uint8_t Touch_ReadRegister(uint8_t register_address);
-	uint8_t Touch_WriteRegister(uint8_t register_address, uint8_t register_value);
-	uint8_t Touch_Sleep(void);
-	uint8_t Touch_Wakeup(void);
+	Sensor_Status_t Touch_WriteRegister(uint8_t register_address, uint8_t register_value);
+	Sensor_Status_t Touch_Sleep(void);
+	Sensor_Status_t Touch_Wakeup(void);
 
 #ifdef __cplusplus
 }

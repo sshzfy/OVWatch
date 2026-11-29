@@ -49,37 +49,45 @@ static uint8_t AHT_CRC8(const uint8_t *data, uint8_t len)
     return crc;
 }
 
-static uint8_t AHT_ReadStatus(uint8_t *status)
+static Sensor_Status_t AHT_ReadStatus(uint8_t *status)
 {
-    return Soft_I2C_ReceiveBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_READ_STATUS, status, 1);
+    if (Soft_I2C_ReceiveBytesDirect(SensorI2C_Get(), AHT21_ADDR, status, 1U) != SENSOR_OK)
+    {
+        return SENSOR_ERR_I2C;
+    }
+
+    return SENSOR_OK;
 }
 
-uint8_t AHT_Init(void)
+/** @brief 初始化 AHT21 传感器
+ *  @return Sensor_Status_t SENSOR_OK 成功
+*/
+Sensor_Status_t AHT_Init(void)
 {
-    uint8_t result = 0U;
+    Sensor_Status_t result = SENSOR_OK;
     uint8_t status = 0U;
     uint8_t init_cmd[2] = {0x08, 0x00}; // 初始化参数
 
     if ((SensorI2C_Get()->mutex == NULL) || (AHT_CreateMutex() == 0U))
-        return AHT_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
     if (AHT_Lock() == 0U)
-        return AHT_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
 
     vTaskDelay(pdMS_TO_TICKS(40)); /* AHT21 要求上电后 40ms */
 
     /* 读取状态字，检查校准状态 */
-    if (AHT_ReadStatus(&status) != 0)
+    if (AHT_ReadStatus(&status) != SENSOR_OK)
     {
-        result = 1U;
+        result = SENSOR_ERR_I2C;
         goto exit;
     }
 
     /* 未校准则发送初始化命令 */
     if ((status & AHT21_STATUS_CAL) == 0)
     {
-        if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_INIT, init_cmd, 2) != 0)
+        if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_INIT, init_cmd, 2U) != SENSOR_OK)
         {
-            result = 2U;
+            result = SENSOR_ERR_I2C;
             goto exit;
         }
         vTaskDelay(pdMS_TO_TICKS(10)); /* 等待初始化完成 */
@@ -90,9 +98,9 @@ exit:
     return result;
 }
 
-uint8_t AHT_ReadData(AHT_Data_t *data)
+Sensor_Status_t AHT_ReadData(AHT_Data_t *data)
 {
-    uint8_t result = 0U;
+    Sensor_Status_t result = SENSOR_OK;
     uint8_t trig_cmd[2] = {0x33, 0x00}; // 测量参数
     uint8_t rawdata_buf[7] = {0};       // 1字节状态 + 5字节数据 + 1字节CRC
     uint8_t status = 0U;
@@ -101,15 +109,15 @@ uint8_t AHT_ReadData(AHT_Data_t *data)
     uint8_t wait_cnt = 0U;
 
     if (data == NULL)
-        return 1U;
+        return SENSOR_ERR_PARAM;
 
     if (AHT_Lock() == 0U)
-        return AHT_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
 
     /* 发送触发测量命令 */
-    if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_MEASURE, trig_cmd, 2) != 0)
+    if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_MEASURE, trig_cmd, 2U) != SENSOR_OK)
     {
-        result = 1U;
+        result = SENSOR_ERR_I2C;
         goto exit;
     }
 
@@ -117,9 +125,9 @@ uint8_t AHT_ReadData(AHT_Data_t *data)
     vTaskDelay(pdMS_TO_TICKS(80));
     while (wait_cnt < 12U)
     {
-        if (AHT_ReadStatus(&status) != 0)
+        if (AHT_ReadStatus(&status) != SENSOR_OK)
         {
-            result = 2U;
+            result = SENSOR_ERR_I2C;
             goto exit;
         }
         if ((status & AHT21_STATUS_BUSY) == 0)
@@ -129,21 +137,21 @@ uint8_t AHT_ReadData(AHT_Data_t *data)
     }
     if (wait_cnt >= 12U)
     {
-        result = 3U;
+        result = SENSOR_ERR_TIMEOUT;
         goto exit;
     }
 
     /* 读取完整数据：0x71 命令后连续读 7 字节（状态 + 5 字节数据 + CRC） */
-    if (Soft_I2C_ReceiveBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_READ_STATUS, rawdata_buf, 7) != 0)
+    if (Soft_I2C_ReceiveBytesDirect(SensorI2C_Get(), AHT21_ADDR, rawdata_buf, 7U) != SENSOR_OK)
     {
-        result = 4U;
+        result = SENSOR_ERR_I2C;
         goto exit;
     }
 
     /* CRC 数据校验 */
     if (AHT_CRC8(rawdata_buf, 6) != rawdata_buf[6])
     {
-        result = 5U;
+        result = SENSOR_ERR_CRC;
         goto exit;
     }
 
@@ -160,16 +168,16 @@ exit:
     return result;
 }
 
-uint8_t AHT_SoftReset(void)
+Sensor_Status_t AHT_SoftReset(void)
 {
-    uint8_t result = 0U;
+    Sensor_Status_t result = SENSOR_OK;
 
     if (AHT_Lock() == 0U)
-        return AHT_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
 
-    if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0) != 0)
+    if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0U) != SENSOR_OK)
     {
-        result = 1U;
+        result = SENSOR_ERR_I2C;
         goto exit;
     }
     vTaskDelay(pdMS_TO_TICKS(20)); /* 复位完成等待时间 */

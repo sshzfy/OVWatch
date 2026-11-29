@@ -96,21 +96,31 @@ static GestureID_t Touch_FilterGesture(GestureID_t raw_gesture_id, uint8_t finge
     return NOGESTURE;
 }
 
-static uint8_t Touch_ReadBytes(uint8_t register_address, uint8_t *data_buffer, uint8_t data_length)
+static Sensor_Status_t Touch_ReadBytes(uint8_t register_address, uint8_t *data_buffer, uint8_t data_length)
 {
-    return Soft_I2C_ReceiveBytes(&s_touch_i2c, Device_Addr, register_address, data_buffer, data_length);
+    if (Soft_I2C_ReceiveBytes(&s_touch_i2c, Device_Addr, register_address, data_buffer, data_length) != SENSOR_OK)
+    {
+        return SENSOR_ERR_I2C;
+    }
+
+    return SENSOR_OK;
 }
 
-static uint8_t Touch_WriteBytes(uint8_t register_address, uint8_t *data_buffer, uint8_t data_length)
+static Sensor_Status_t Touch_WriteBytes(uint8_t register_address, uint8_t *data_buffer, uint8_t data_length)
 {
-    return Soft_I2C_SendBytes(&s_touch_i2c, Device_Addr, register_address, data_buffer, data_length);
+    if (Soft_I2C_SendBytes(&s_touch_i2c, Device_Addr, register_address, data_buffer, data_length) != SENSOR_OK)
+    {
+        return SENSOR_ERR_I2C;
+    }
+
+    return SENSOR_OK;
 }
 
 uint8_t Touch_ReadRegister(uint8_t register_address)
 {
     uint8_t register_value = 0U;
 
-    if (Touch_ReadBytes(register_address, &register_value, 1U) != 0U)
+    if (Touch_ReadBytes(register_address, &register_value, 1U) != SENSOR_OK)
     {
         return 0U;
     }
@@ -118,7 +128,7 @@ uint8_t Touch_ReadRegister(uint8_t register_address)
     return register_value;
 }
 
-uint8_t Touch_WriteRegister(uint8_t register_address, uint8_t register_value)
+Sensor_Status_t Touch_WriteRegister(uint8_t register_address, uint8_t register_value)
 {
     return Touch_WriteBytes(register_address, &register_value, 1U);
 }
@@ -135,11 +145,11 @@ void Touch_Reset(void)
 /** @brief 初始化触摸屏控制器：
  *         配置 GPIO/软件 I2C、复位、校验芯片 ID
  *         设置手势掩模式、关闭自动睡眠模式。
- *  @return uint8_t 0:成功 1:失败
+ *  @return Sensor_Status_t SENSOR_OK 成功，其他值见 sensor_status.h
  */
-uint8_t Touch_Init(void)
+Sensor_Status_t Touch_Init(void)
 {
-    uint8_t ret = 0U;
+    Sensor_Status_t ret = SENSOR_OK;
     uint8_t chip_id = 0U;
     uint8_t motion_mask_value = (uint8_t)M_DISABLE;
     uint8_t disable_auto_sleep = 1U; // 关闭自动睡眠模式
@@ -154,36 +164,40 @@ uint8_t Touch_Init(void)
 
     if (Touch_CreateMutex() == 0U)
     {
-        return TOUCH_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
     }
     if (Touch_Lock() == 0U)
     {
-        return TOUCH_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
     }
 
     Touch_Reset();
 
     /* 由于不清楚触摸屏控制器的芯片 ID，所以校验是否为三种芯片中的一个。 */
-    chip_id = Touch_ReadRegister(ChipID);
+    if (Touch_ReadBytes(ChipID, &chip_id, 1U) != SENSOR_OK)
+    {
+        ret = SENSOR_ERR_I2C;
+        goto exit;
+    }
     if ((chip_id != CST816S) &&
         (chip_id != CST816T) &&
         (chip_id != CST816D))
     {
-        ret = 1U;
+        ret = SENSOR_ERR_ID;
         goto exit;
     }
 
     /* 只保留单击和普通滑动手势，关闭双击及连续动作。 */
-    if (Touch_WriteBytes(MotionMask, &motion_mask_value, 1U) != 0U)
+    if (Touch_WriteBytes(MotionMask, &motion_mask_value, 1U) != SENSOR_OK)
     {
-        ret = 2U;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
 
     /* 关闭自动睡眠模式 */
-    if (Touch_WriteBytes(DisAutoSleep, &disable_auto_sleep, 1U) != 0U)
+    if (Touch_WriteBytes(DisAutoSleep, &disable_auto_sleep, 1U) != SENSOR_OK)
     {
-        ret = 3U;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
 
@@ -198,31 +212,31 @@ exit:
 
 /** @brief 连续读取 6 个寄存器数据：手势ID、手指数、X/Y 坐标。
  *  @param touch_info 存储读取到的触摸屏信息的结构体指针。
- *  @return uint8_t 0:成功 1:失败
+ *  @return Sensor_Status_t SENSOR_OK 成功，其他值见 sensor_status.h
  */
-uint8_t Touch_Read(CST816_Info_t *touch_info)
+Sensor_Status_t Touch_Read(CST816_Info_t *touch_info)
 {
-    uint8_t ret = 0U;
+    Sensor_Status_t ret = SENSOR_OK;
     uint8_t touch_registers[6] = {0};
     uint8_t raw_gesture_value;
     GestureID_t raw_gesture_id;
 
     if (touch_info == NULL)
     {
-        return 1U;
+        return SENSOR_ERR_PARAM;
     }
     if (s_touch_ready == false)
     {
-        return 2U;
+        return SENSOR_ERR_NOT_INITIALIZED;
     }
 
     if (Touch_Lock() == 0U)
-        return TOUCH_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
 
     /* 读取触摸屏寄存器数据 */
-    if (Touch_ReadBytes(GestureID, touch_registers, sizeof(touch_registers)) != 0U)
+    if (Touch_ReadBytes(GestureID, touch_registers, sizeof(touch_registers)) != SENSOR_OK)
     {
-        ret = 3U;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
 
@@ -277,24 +291,24 @@ uint8_t Touch_GetFingerNum(void)
 }
 
 /** @brief 进入触摸屏睡眠模式 */
-uint8_t Touch_Sleep(void)
+Sensor_Status_t Touch_Sleep(void)
 {
     uint8_t sleep_mode_value = 0x03U;
-    uint8_t ret = 0U;
+    Sensor_Status_t ret = SENSOR_OK;
 
     if (s_touch_ready == false)
     {
-        return 1U;
+        return SENSOR_ERR_NOT_INITIALIZED;
     }
 
     if (Touch_Lock() == 0U)
     {
-        return TOUCH_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
     }
 
-    if (Touch_WriteBytes(SleepMode, &sleep_mode_value, 1U) != 0U)
+    if (Touch_WriteBytes(SleepMode, &sleep_mode_value, 1U) != SENSOR_OK)
     {
-        ret = 2U;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
 
@@ -308,7 +322,7 @@ exit:
 }
 
 /** @brief 从触摸屏睡眠模式唤醒。 */
-uint8_t Touch_Wakeup(void)
+Sensor_Status_t Touch_Wakeup(void)
 {
     return Touch_Init();
 }

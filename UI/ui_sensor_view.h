@@ -1,0 +1,15 @@
+#ifndef __UI_SENSOR_VIEW_H__
+#define __UI_SENSOR_VIEW_H__
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+    void UiSensorView_UpdateEnvironment(float temperature_c, float humidity_percent);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __UI_SENSOR_VIEW_H__ */

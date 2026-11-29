@@ -13,11 +13,11 @@ static Soft_I2C_t s_sensor_i2c =
 static bool s_initialized = false;
 
 /** @brief 初始化传感器公共总线及总线事务锁 */
-bool SensorI2C_Init(void)
+Sensor_Status_t SensorI2C_Init(void)
 {
     if (s_initialized == true)
     {
-        return true;
+        return SENSOR_OK;
     }
 
     Soft_I2C_Init(&s_sensor_i2c);
@@ -25,12 +25,12 @@ bool SensorI2C_Init(void)
 
     if (s_sensor_i2c.mutex == NULL)
     {
-        return false;
+        return SENSOR_ERR_MUTEX;
     }
 
     s_initialized = true;
     
-    return true;
+    return SENSOR_OK;
 }
 
 /** @brief 获取传感器公共总线实例 */

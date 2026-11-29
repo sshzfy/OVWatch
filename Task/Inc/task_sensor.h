@@ -7,22 +7,20 @@ extern "C"
 #endif
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "aht21.h"
 #include "mpu6050.h"
+#include "barometer.h"
 
-#define TASK_SENSOR_AHT_READY        (1U << 0) // AHT 传感器就绪标志位
-#define TASK_SENSOR_MPU_READY        (1U << 1) // MPU 传感器就绪标志位
+#define TASK_SENSOR_AHT_READY              (1U << 0) // AHT 传感器就绪标志位
+#define TASK_SENSOR_BAROMETER_READY        (1U << 1) // 气压传感器就绪标志位
+#define TASK_SENSOR_MPU_READY              (1U << 2) // MPU 传感器就绪标志位
 
-    typedef struct
-    {
-        AHT_Data_t aht_data;
-        MPU_RawData_t mpu_data;
-    } TaskSensor_Data_t;
-
-    extern TaskSensor_Data_t task_sensor_data;
-
-    bool TaskSensor_Create(void);
+    bool TaskSensor_Create(uint8_t ready_flags);
+    bool TaskSensor_ConsumeEnvironment(AHT_Data_t *data);
+    bool TaskSensor_ConsumeMotion(MPU_RawData_t *data);
+    bool TaskSensor_ConsumeBarometer(Barometer_Data_t *data);
 
 #ifdef __cplusplus
 }

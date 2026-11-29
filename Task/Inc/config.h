@@ -25,10 +25,22 @@
 #define TASK_INPUT_NAME                   "input"
 #define TASK_INPUT_PERIOD_MS              10U // 输入轮询配置周期，实际受系统节拍影响
 
-/* 传感器任务：只读取已初始化的 AHT21/MPU6050 */
-#define TASK_SENSOR_STACK_WORDS           256U
-#define TASK_SENSOR_PRIORITY              1U
-#define TASK_SENSOR_NAME                  "sensor"
-#define TASK_SENSOR_PERIOD_MS             1000U // 传感器轮询配置周期，实际受系统节拍影响
+/* 环境传感器任务：AHT21 温湿度 */
+#define TASK_ENV_STACK_WORDS              256U
+#define TASK_ENV_PRIORITY                 1U
+#define TASK_ENV_NAME                     "env"
+#define TASK_ENV_PERIOD_MS                1000U // TODO: 待实测确定
+
+/* 气压传感器任务：Barometer 气压 */
+#define TASK_BAROMETER_STACK_WORDS        256U
+#define TASK_BAROMETER_PRIORITY           1U
+#define TASK_BAROMETER_NAME               "barometer"
+#define TASK_BAROMETER_PERIOD_MS          1000U // TODO: 待实测确定
+
+/* 运动传感器任务：MPU6050 FIFO */
+#define TASK_MOTION_STACK_WORDS           256U
+#define TASK_MOTION_PRIORITY              1U
+#define TASK_MOTION_NAME                  "motion"
+#define TASK_MOTION_PERIOD_MS             20U // TODO: 待实测确定
 
 #endif /* __TASK_CONFIG_H__ */

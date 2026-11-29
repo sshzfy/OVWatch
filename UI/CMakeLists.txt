@@ -20,6 +20,7 @@ SET(SOURCES screens/ui_Home.c
     images/ui_img_stopwatch_png.c
     images/ui_img_calendar_png.c
     images/ui_img_environment_png.c
+    images/ui_img_barometer_png.c
     images/ui_img_health_png.c
     images/ui_img_compass_png.c
     images/ui_img_setting_png.c

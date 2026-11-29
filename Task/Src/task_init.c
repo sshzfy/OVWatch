@@ -10,12 +10,13 @@
 #include "task_sensor.h"
 #include "task_input.h"
 #include "touch.h"
+#include "ui_debug.h"
 #include "wdog.h"
 
 #include "FreeRTOS.h"
 #include "task.h"
 
-/** @brief LCD 初始化失败时持续闪烁背光，保留原有故障提示行为。 */
+/** @brief LCD 初始化失败时持续闪烁背光，保留原有故障提示行为 */
 static void TaskInit_LcdError(void)
 {
     for (;;)
@@ -28,7 +29,7 @@ static void TaskInit_LcdError(void)
     }
 }
 
-/** @brief 初始化所有板级硬件并创建后续任务，完成后删除自身。 */
+/** @brief 初始化所有板级硬件并创建后续任务，完成后删除自身 */
 static void TaskInit(void *pvParameters)
 {
     uint32_t touch_attempt;          // 触摸初始化尝试次数
@@ -36,23 +37,24 @@ static void TaskInit(void *pvParameters)
 
     (void)pvParameters;
 
-    /* DWT 和看门狗引脚属于启动基础，必须先于其他硬件初始化。 */
+    /* DWT 和看门狗引脚属于启动基础，必须先于其他硬件初始化 */
     DWT_Init();
     Wdog_Init();
     Wdog_Disable();
 
-    /* 冷启动时给屏幕供电和背光留少量上电稳定时间。 */
+    /* 初始化 LCD，冷启动时给屏幕供电和背光留少量上电稳定时间 */
     vTaskDelay(pdMS_TO_TICKS(TASK_INIT_POWER_SETTLE_MS));
-
     if (Lcd_Init() != LCD_OK)
     {
         TaskInit_LcdError();
     }
+    Lcd_FillColor(0, 0, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_BLACK); /* 初始化时填充黑色, 避免显示旧数据 */
     Lcd_SetBacklightPercent(TASK_INIT_BACKLIGHT_PERCENT);
 
+    /* 尝试初始化触摸 */
     for (touch_attempt = 0U; touch_attempt < TASK_INIT_TOUCH_RETRY_COUNT; touch_attempt++)
     {
-        if (Touch_Init() == 0U)
+        if (Touch_Init() == SENSOR_OK)
         {
             break;
         }
@@ -67,19 +69,36 @@ static void TaskInit(void *pvParameters)
         Error_Handler();
     }
 
-    if (SensorI2C_Init() == true)
+    /* 初始化温湿度、运动传感器 */
+    if (SensorI2C_Init() == SENSOR_OK)
     {
-        if (AHT_Init() == 0U)
+        Sensor_Status_t aht_result = AHT_Init();
+
+        if (aht_result == SENSOR_OK)
         {
             sensor_ready_flags |= TASK_SENSOR_AHT_READY;
+            UiDebug_ReportError(10U);
         }
-        if (MPU_DMP_Init() == 0U)
+        else
+        {
+            UiDebug_ReportError(50U + (uint32_t)aht_result);
+        }
+
+        if (MPU_DMP_Init() == SENSOR_OK)
         {
             sensor_ready_flags |= TASK_SENSOR_MPU_READY;
         }
+        else if (aht_result == SENSOR_OK)
+        {
+            UiDebug_ReportError(6U);
+        }
+    }
+    else
+    {
+        UiDebug_ReportError(1U);
     }
 
-    /* Input 队列必须先于 Display 的 LVGL 输入设备注册完成创建。 */
+    /* Input 队列必须先于 Display 的 LVGL 输入设备注册完成创建 */
     if (!TaskInput_Create())
     {
         Error_Handler();
@@ -90,9 +109,9 @@ static void TaskInit(void *pvParameters)
         Error_Handler();
     }
 
-    if ((sensor_ready_flags != 0U) && !TaskSensor_Create(sensor_ready_flags))
+    if (sensor_ready_flags != 0U)
     {
-        Error_Handler();
+        (void)TaskSensor_Create(sensor_ready_flags);
     }
 
     vTaskDelete(NULL);

@@ -15,6 +15,7 @@
 | 触摸 | CST816S/T/D，软件 I2C（独立总线） | PA15=RST、PB4=SDA、PB6=SCL |
 | 六轴 | MPU6050，软件 I2C（传感器共享总线） | PB13=SDA、PB14=SCL、PB12=INT |
 | 温湿度 | AHT21，同传感器共享总线 | PB13=SDA、PB14=SCL |
+| 气压 | SPL06-001，同传感器共享总线 | PB13=SDA、PB14=SCL |
 | 调试 | USART1，115200 8N1 | PA9=TX、PA10=RX |
 | 电源/按键 | - | PA3=PWR_EN、PA4=WAKE、PA5=KEY1、PA8=BLE_EN、PB15=LED_EN |
 
@@ -24,21 +25,21 @@
 
 ```text
 Core/          CubeMX 生成，只改 USER CODE 区域
-BSP/           板级驱动：delay、lcd、soft_i2c、sensor_i2c、touch、mpu6050、aht21、wdog
+BSP/           板级驱动：delay、lcd、soft_i2c、sensor_i2c、touch、mpu6050、aht21、barometer、wdog、ui_debug
 Task/          FreeRTOS 任务：task_init、task_input、task_display、task_sensor、config.h
-UI/            SquareLine 1.6.3 生成页面 + ui_navigation
+UI/            SquareLine 1.6.3 生成页面 + ui_navigation + ui_sensor_view
 UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 ```
 
 - 显示任务独占 LVGL，所有 `lv_*` 只在 `TaskDisplay` 中调用。
 - 输入任务统一采样 CST816 等输入源，通过单槽队列把状态和手势交给显示任务。
-- MPU6050 和 AHT21 共用一条软件 I2C 总线 `sensor_i2c`，用两层互斥锁保护。
+- MPU6050、AHT21 和 SPL06-001 共用一条软件 I2C 总线 `sensor_i2c`，用两层互斥锁保护。
 
 ### 1.3 当前构建状态
 
 ```text
 0 Error(s), 22 Warning(s)
-Code=143432 RO-data=219572 RW-data=988 ZI-data=83476
+Code=145336 RO-data=221236 RW-data=1036 ZI-data=83452
 ```
 
 当前工程完整编译通过；22 条警告全部来自 SquareLine `ui_helpers.c` 和 LVGL 上游源码，本次修改的 BSP、Task 与 eMPL 接入文件无警告。
@@ -52,8 +53,38 @@ Code=143432 RO-data=219572 RW-data=988 ZI-data=83476
 - ST7789 驱动在 `BSP/Src/lcd.c`，坐标统一在驱动内加 20 像素 Y 偏移。
 - LVGL 8.3.11，16 位色深，`LV_COLOR_16_SWAP=0`。
 - `lv_port_disp.c` 支持 16/32 位色深，当前使用 16 位路径。
-- SquareLine 导出的页面在 `UI/`；16 张图片已转 `LV_IMG_CF_INDEXED_8BIT`，`face.png` 和 `setting.png` 保留 `LV_IMG_CF_TRUE_COLOR_ALPHA`。
+- SquareLine 导出的页面在 `UI/`；19 张图片中 17 张为 `LV_IMG_CF_INDEXED_8BIT`，`face.png` 和 `setting.png` 保留 `LV_IMG_CF_TRUE_COLOR_ALPHA`。
+- 气压计图标 `barometer.png` 为 25×25，原始像素只有 162 种 RGBA 颜色，已无损转换为 8 位索引色（1024 字节 Palette + 625 字节索引）。
+- SquareLine 重新导出可能把该图片恢复为 True Color Alpha，并覆盖 `ui.h` 的声明；导出后需重新转换，并确认 `ui_img_barometer_png.c`、`ui.h`、`CMakeLists.txt` 和 `filelist.txt` 均保留。
 - 重新导出时保持 LVGL 8.3.11 + 16 位色深，并确认 `ui.h` 的 `LV_IMG_DECLARE()` 与图片文件一致。
+
+### 2.1.1 True Color Alpha 转 Indexed 8-bit
+
+- 转换脚本：`Docs/lvgl_tc_alpha_to_indexed8.py`，只使用 Python 标准库。
+- 当前脚本针对 LVGL 16 位色深、`LV_IMG_CF_TRUE_COLOR_ALPHA` 的 C 数组；每个像素为 `RGB565 低字节 + RGB565 高字节 + Alpha`。
+- 转换步骤：
+  1. 从 `lv_img_dsc_t` 找到宽高、图片数组和格式；
+  2. 将 RGB565 扩展为 RGB888，并保留 Alpha；
+  3. 统计 RGBA 唯一色，透明黑固定在索引 0；
+  4. 生成 1024 字节 BGRA Palette 和每像素 1 字节的索引数据；
+  5. 回读转换结果并逐像素比较，任何差异都会拒绝写入。
+- 脚本不做有损量化；RGBA 唯一色超过 256 时直接报错。
+- `LV_COLOR_16_SWAP=0` 使用默认参数，`LV_COLOR_16_SWAP=1` 时增加 `--swap`。
+- 一个 C 文件包含多个 `lv_img_dsc_t` 时，使用 `--symbol <名称>` 指定要转换的图片。
+- 使用示例：
+
+```powershell
+# 只检查颜色数、数据长度和回读一致性
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --check
+
+# 生成新文件 foo_indexed8.c
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c
+
+# 原地转换，并保留 foo.c.bak
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
+```
+
+- 回归测试：`Tests/lvgl_image/run_tests.ps1`。
 
 ### 2.2 UI 导航
 
@@ -74,10 +105,14 @@ Code=143432 RO-data=219572 RW-data=988 ZI-data=83476
 | TaskInit | 4 | 512 words | 启动一次 | 板级硬件初始化、创建其他任务、删除自身 |
 | TaskDisplay | 2 | 2048 words | 5~30 ms | LVGL、页面导航 |
 | TaskInput | 1 | 512 words | 10 ms | CST816 等输入源采样、手势门控、发布状态 |
-| TaskSensor | 1 | 256 words | 按读取节奏 | AHT21/MPU6050 数据读取 |
+| TaskEnvironment | 1 | 256 words | 1000 ms（待定） | AHT21 温湿度读取并发布最新值 |
+| TaskMotion | 1 | 256 words | 20 ms（待定） | MPU6050 FIFO 读取并发布最新值 |
 | Idle | 0 | 128 words | 事件驱动 | 静态分配 |
 
 - 输入 -> 显示：单槽触摸状态队列 + 单槽手势队列；后续按键事件可继续在输入任务内扩展。
+- 环境传感器 -> 显示：单槽 AHT21 最新值队列，显示任务消费后通过 `ui_sensor_view` 刷新首页 Arc 和温湿度页面。
+- 运动传感器 -> 后续动作：单槽 MPU6050 最新值队列，当前只发布数据，尚未接入抬腕/计步动作。
+- AHT21 和 MPU6050 使用独立任务及周期，慢速 AHT21 测量不会阻塞高频 MPU6050 读取。
 - LVGL 非线程安全，其他任务只能通过队列或任务通知向显示任务发送事件，不能直接调用 `lv_*`。
 
 ### 2.4 软件 I2C 与互斥锁
@@ -106,6 +141,7 @@ Code=143432 RO-data=219572 RW-data=988 ZI-data=83476
 - AHT21/MPU6050 的设备锁在各自初始化时内部创建，不再向公共头文件暴露锁管理接口。
 - 触摸总线独立使用 `s_touch_mutex -> s_touch_i2c.mutex`，不会与传感器总线互相阻塞。
 - `soft_i2c` 在总线锁不存在或获取失败时直接返回错误，禁止无锁事务。
+- `soft_i2c`、`SensorI2C_Init()` 和各传感器驱动的状态型接口统一返回 `Sensor_Status_t`，总线层与设备层使用同一套错误码。
 - soft_i2c 还提供总线恢复（9 个时钟脉冲释放 SDA）和 SCL 时钟拉伸超时。
 
 ### 2.5 MPU6050 与 DMP
@@ -124,15 +160,74 @@ Code=143432 RO-data=219572 RW-data=988 ZI-data=83476
 - 文件：`BSP/Src/aht21.c/.h`。
 - 接口：`AHT_Init()`、`AHT_ReadData()`、`AHT_SoftReset()`。
 - 测量流程：触发测量 -> 等待 80 ms -> 轮询 BUSY -> 读 7 字节 -> CRC8 校验 -> 换算温湿度。
+- AHT21 的结果读取必须直接发送 I2C 读地址 `0x71`，使用 `Soft_I2C_ReceiveBytesDirect()`；不能使用带寄存器地址的通用 `Soft_I2C_ReceiveBytes()`，否则会多发送一个写地址阶段并导致数据错位、CRC 校验失败。
 - 全程由 `aht21_mutex` 保护，避免多任务并发打乱测量状态或数据。
+- 对外接口统一返回 `Sensor_Status_t`，调用方使用 `SENSOR_OK` 判断成功。
 
-### 2.7 调试输出
+### 2.7 LCD 诊断标记
 
-- `BSP/Src/debug.c/.h` 提供 `DBG_PRINTF`。
-- 默认 `DEBUG_UART_ENABLE = 0`，printf 无输出；设为 1 后 `fputc` 重定向到 USART1。
-- 业务代码统一使用 `DBG_PRINTF`，不要直接调用 `printf`。
+- `BSP/Src/ui_debug.c` + `BSP/Inc/ui_debug.h` 提供无串口调试接口；完整使用指南见 [UI_Debug_Usage.md](UI_Debug_Usage.md)。
+- 任意任务可调用 `UiDebug_ReportError(code)` 上报错误码，`code` 为 0 时清除标记。
+- 错误标记显示在 Home 左上角：8x8 红点 + `E<code>` 文本，不遮挡日期、时间和电量。
+- 上报函数只记录待处理状态，不直接操作 LVGL；显示任务每轮调用 `UiDebug_Process()` 完成绘制。
+- Keil 工程中 `ui_debug.c` 位于 `Application/User/BSP` 分组，`BSP/Inc` 已在全局头文件搜索路径中。
+- 当前临时诊断轨迹已经接入传感器链路，屏幕最终停留的错误码表示最后一次到达的环节：
+
+| 错误码 | 含义 |
+|---|---|
+| 1 | SensorI2C 初始化失败 |
+| 2 / 3 | AHT 环境队列 / 环境任务创建失败 |
+| 6 | MPU6050 初始化失败 |
+| 10 | AHT21 初始化成功 |
+| 11 | 环境任务创建成功 |
+| 20 | 环境任务启动 |
+| 21 | 开始一次 AHT21 读取 |
+| 22 | AHT21 读取成功 |
+| 23 | 数据已发布到环境队列 |
+| 31 / 32 / 36 / 37 / 38 | AHT21 读取返回通用错误：设备锁 / I2C / 参数 / CRC / 超时（`30 + 返回值`） |
+| 40 | 显示任务收到环境数据 |
+| 41 | UI 更新函数执行完成 |
+| 51 / 52 | AHT21 初始化返回通用错误：设备锁 / I2C（`50 + 返回值`） |
+
+- 诊断期间成功阶段也会显示诊断码；稳定停留在 `E41` 表示数据已完整到达 UI 更新函数。
+
+### 2.8 SPL06-001 气压传感器
+
+- 驱动文件：`BSP/Src/barometer.c`、`BSP/Inc/barometer.h`；原空壳 `air_pressure.h` 已删除。
+- I2C 地址为 `0x76`，与主控板原理图中 SDO 经 10 kΩ 下拉到 GND 的配置一致。
+- 当前配置：压力和温度均为 4 Hz，压力 64 倍过采样、温度单次过采样，模式为连续测量压力和温度。
+- 压力过采样大于 8 倍，初始化时写入 `CFG_REG = 0x04`（`P_SHIFT=1`）；温度使用单次过采样，因此不打开 `T_SHIFT`。
+- 初始化会轮询 `COEF_RDY + SENSOR_RDY`，读取并解析 18 字节校准系数；其中 c0/c1 为 12 位有符号数，c00/c10 为 20 位有符号数。
+- 读取时要求 `PRS_RDY + TMP_RDY` 同时置位，并将 24 位原始数据按有符号数处理。
+- 初始化接口为 `Barometer_Init()`；业务读取接口为 `Barometer_Read(&data)`，一次设备锁内完成就绪检查、原始值读取、补偿和结果拷贝，输出压力单位为 Pa、温度单位为摄氏度。
+- 错误码遵循统一约定：`1=设备锁`、`2=I2C`、`3=产品 ID`、`4=数据未就绪`、`5=未初始化`、`6=参数错误`、`7=CRC`、`8=超时`。
+- 主机侧测试覆盖产品 ID、校准系数位域、`P_SHIFT`、测量配置、状态位、I2C 错误、24 位符号扩展、压力/温度补偿和统一读取接口。
+- 主机侧回归测试位于 `Tests/barometer/`，运行 `.\Tests\barometer\run_tests.ps1`；当前 `failures=0`。
+- 当前尚未接入 `TaskInit`、`TaskSensor` 和 UI，后续需要按独立传感器任务的方式接入。
+
+### 2.9 传感器驱动错误码约定
+
+- 公共定义位于 `BSP/Inc/sensor_status.h`，统一返回类型为 `Sensor_Status_t`（底层为 `uint8_t`）。
+- `0` 固定表示成功，失败只使用正整数，不再使用负数错误码。
+- `1~15` 为跨驱动通用错误，`16+` 为驱动私有错误，避免不同驱动对同一个数字赋予不同含义。
+- 适用对象包括 `soft_i2c`、`sensor_i2c`、AHT21、SPL06-001、MPU6050，以及 CST816S 触摸驱动中的状态型接口；寄存器值、手指数等数据返回接口不套用该约定。
+- 调用方必须与 `SENSOR_OK` 比较，不应再写裸 `0`。
+
+| 返回值 | 枚举 | 含义 |
+|---|---|---|
+| 0 | `SENSOR_OK` | 成功 |
+| 1 | `SENSOR_ERR_MUTEX` | 设备锁或总线锁不可用 |
+| 2 | `SENSOR_ERR_I2C` | I2C 事务失败 |
+| 3 | `SENSOR_ERR_ID` | 器件 ID 不匹配 |
+| 4 | `SENSOR_ERR_NOT_READY` | 数据或 FIFO 尚无可用内容 |
+| 5 | `SENSOR_ERR_NOT_INITIALIZED` | 驱动尚未初始化 |
+| 6 | `SENSOR_ERR_PARAM` | 参数错误 |
+| 7 | `SENSOR_ERR_CRC` | 数据校验失败 |
+| 8 | `SENSOR_ERR_TIMEOUT` | 器件状态等待超时 |
+| 16+ | `MPU_ERR_*` | MPU6050 初始化或 FIFO 读阶段错误 |
 
 ---
+
 ## 三、问题排查记录
 
 ### 3.1 右滑返回时连续返回多次
@@ -186,190 +281,6 @@ LVGL 指针输入设备在按压状态下，松手会进入 `indev_proc_release(
 3. `UserLib/Lvgl/lv_conf.h` 将 `LV_INDEV_DEF_READ_PERIOD` 从 30 ms 调整为 10 ms。
 
 Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取消按压。
-
-### 3.4 Home 图片按钮绕过导航状态机
-
-**现象**
-
-- 从 Home 页点击温度、湿度、心率图片按钮进入对应页面后，右滑无法返回 Home；
-- 在这些页面内上滑会弹出 Setting；
-- 只有从 Home 图片按钮进入时才会出现，从 Setting 列表进入则正常。
-
-**根因**
-
-`ui_Home.c` 中三个图片按钮的事件回调仍使用 SquareLine 生成的 `_ui_screen_change()` 直接切换屏幕，绕过了 `ui_navigation.c` 的导航状态机：
-
-- `s_current_page` 没有更新，仍为 `UI_PAGE_HOME`；
-- 历史栈没有压入 Home。
-
-因此右滑返回时被判定为“Home 页右滑空操作”，上滑时被判定为“Home 页上滑进入 Setting”。
-
-**修改**
-
-把三个图片按钮回调改为统一走导航接口，并引入 `ui_navigation.h`：
-
-```c
-#include "../ui_navigation.h"
-
-// 温度按钮
-UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
-// 湿度按钮
-UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
-// 心率按钮
-UiNavigation_GoTo(UI_PAGE_HEARTRATE);
-```
-
-### 3.5 AHT21 事务锁未生效
-
-**现象**
-
-`aht21_mutex` 虽然创建了，但没有任何地方使用；`AHT_Init()` 也不创建锁。多任务并发调用时，AHT21 的测量状态和数据可能被打乱。
-
-**根因**
-
-- `AHT21_LOCK/UNLOCK` 宏只有定义、没有调用；
-- `AHT_Init()` 没有调用 `AHT_CreateMutex()`；
-- `AHT_CreateMutex` / `AHT_MutexDelete` 未在头文件声明；
-- `AHT_MutexDelete` / `MPU_MutexDelete` 对 NULL 没有判空。
-
-**修改**
-
-- `AHT_Init`、`AHT_ReadData`、`AHT_SoftReset` 用 `AHT_LOCK/UNLOCK` 保护完整流程，用 `goto exit` 统一释放；
-- `AHT_Init` 调用 `AHT_CreateMutex()` 并检查锁是否创建成功；
-- `aht21.h` 补充 `AHT_CreateMutex` / `AHT_MutexDelete` 声明；
-- 两个 `MutexDelete` 都先判空再删除；
-- `mpu6050.c` 把 `id` / `cfg` 移到函数开头，消除 `goto` 跳过初始化的 11 个警告。
-
-### 3.6 printf 未重定向
-
-**现象**
-
-MPU 初始化里的 `printf` 在无调试器时可能卡死或进入 HardFault。
-
-**根因**
-
-工程没有提供 `fputc` 重定向，标准 C 库的 `printf` 会走 semihosting。
-
-**修改**
-
-统一到 `BSP/Src/debug.c`：
-
-- `DBG_PRINTF` 默认关闭（`DEBUG_UART_ENABLE = 0`）；
-- 启用后 `fputc` 重定向到 USART1；
-- 业务代码统一使用 `DBG_PRINTF`。
-
-### 3.7 下载后整机黑屏、背光不亮
-
-**现象**
-
-烧录本工程固件后，屏幕完全黑屏、背光不亮；同一块硬件烧录原工程 `Software/OV_Watch` 固件显示和操作正常。
-
-**根因**
-
-`BSP/Src/delay.c` 的 `delay_us()` 依赖 DWT 周期计数器：
-
-```c
-while ((DWT->CYCCNT - start_cycles) < delay_cycles) { /* 忙等 */ }
-```
-
-但 `DWT_Init()` 在整个工程里没有任何调用点，链接器已经把它当作未使用代码删除（`Project3_OVWatch.map` 中有 `Removing delay.o(i.DWT_Init), (40 bytes)`）。复位后 `DWT_CTRL.CYCCNTENA = 0`，`DWT->CYCCNT` 恒为 0，`CYCCNT - start_cycles` 永远小于 `delay_cycles`，因此 `delay_us()` 不会返回。
-
-固件启动后调度器先运行优先级更高的 `TaskTouch`（当时的优先级：触摸 2、显示 1）：
-
-```text
-vTaskStartScheduler()
-  -> TaskTouch
-       -> Touch_Init()
-            -> Soft_I2C_Init()
-                 -> delay_us(SOFT_I2C_DELAY)   // 永久挂死
-```
-
-`TaskDisplay`（优先级 1）被永久抢占，`Lcd_Init()`、`HAL_TIM_PWM_Start()`、`Lcd_SetBacklightPercent()`、`lv_init()` 全部没有执行，于是表现为“整机黑屏、背光也不亮”。
-
-反汇编确认（修复前 `delay_us`）：
-
-```text
-0x08006c6a: LDR  r4, = 0xE0001000     ; DWT 基址
-0x08006c6e: LDR  r5, [r4, #4]         ; start = CYCCNT
-0x08006c7c: LDR  r1, [r4, #4]         ; 循环读 CYCCNT（无上限）
-0x08006c7e: SUBS r1, r1, r5
-0x08006c80: CMP  r1, r0
-0x08006c82: BCC  0x08006c7c
-```
-
-**修改**
-
-1. `BSP/Src/delay.c`：
-   - `DWT_Init()` 显式置位 `DEMCR.TRCENA`、清零 `CYCCNT`、置位 `DWT_CTRL.CYCCNTENA`；
-   - `delay_us()` 发现计数器未使能时自动调用 `DWT_Init()`；
-   - DWT 仍不可用时退化为有上限的忙等，并给周期等待加 `guard` 上限，保证任何情况下都不会死等。
-2. `Core/Src/main.c`：`HAL_Init()` 之后调用 `DWT_Init()`，把使能动作放在调度器启动之前。
-
-**为什么之前能跑、问题却是"突然"出现的**
-
-DWT 和 CoreDebug 属于 Cortex-M4 的**内核调试寄存器**，普通系统复位不会把它们清零（只有上电复位或调试复位才恢复复位值）。所以在这之前，调试器/某次运行很可能已经把 `CYCCNTENA` 打开过，`delay_us()` 恰好能工作，缺陷一直潜伏；一旦整机彻底断电（拔电池、长时间断电）或改用不设置该位的运行方式，`CYCCNT` 重新恒为 0，`delay_us()` 立刻变成死循环，黑屏就"突然"出现了。
-
-这类"改配置就复发/自愈、时好时坏"的现象，优先怀疑依赖隐式状态（内核调试寄存器、未初始化外设）的代码；忙等延时必须有上限，不能只依赖外部状态。
-
-**验证要点**
-
-- Rebuild 后下载，**断电再上电**复测（不要只看调试器复位后的表现）；
-- 上电应在 0.3 s 内出现首页，且不依赖调试器；
-- 不要用 PC13 做启动指示：V2.4 原理图上 PC13（U1 第 2 脚）是**悬空**的，闪了也看不见。
-
-### 3.8 硬件复核（原理图）与启动时序加固
-
-> 本节改动是**硬件加固 + 启动时序优化**，不是 3.7 黑屏的根因——本工程此前从未配置过外部看门狗也能正常运行。记录下来，避免后续做低功耗/量产时再踩。
-
-**依据**
-
-工作区原理图 `SCH_Core_2024-05-26.pdf`（OV-Watch V2.4 Core 板）逐引脚核对结果：
-
-| MCU 引脚 | 端口 | 网络 | 固件配置 |
-|---:|---|---|---|
-| 2 | PC13 | **NC（悬空）** | 曾当作调试灯，实际看不到 |
-| 13 | PA3 | POWER_EN | 输出高，锁住 TPS63020 供电 ✅ |
-| 18 | PB0 | LCD_BLK | TIM3_CH3 PWM ✅ |
-| 19 | PB1 | #WDOG_EN | 现已配置为输出高（旁路看门狗） |
-| 20 | PB2 | WDI | 现已配置为输出低 |
-| 39 / 41 / 46 / 45 / 43 | PB3 / PB5 / PB9 / PB8 / PB7 | LCD_CLK / MOSI / DC / CS / RST | ✅ |
-| 40 / 42 / 38 | PB4 / PB6 / PA15 | TP_SDA / TP_SCL / TP_RST | ✅ |
-
-![LCD 连接器与背光开关](schematic/core_lcd_connector.png)
-
-外部看门狗电路（U8 TPS3823-33DBVR + U9 BL1551B）：
-
-![核心板原理图](schematic/core_board_full.png)
-
-![看门狗与 LCD 电路](schematic/core_lcd_and_wdog.png)
-
-- U9 把 MCU 的 NRST 在 `A1 = 3V3/10K 上拉` 与 `A2 = TPS3823 RESET#` 之间切换，选择端 ENB = PB1(#WDOG_EN)；
-- 原工程语义：`WDOG_Enable()` = PB1 低（TPS3823 接管 NRST），`WDOG_Disnable()` = PB1 高（旁路）；
-- TPS3823 超时 `t_tout = 0.9/1.6/2.5 s`，`td = 120/200/300 ms`；原工程用 `WDOGFeedTask` 每 100 ms 翻转 PB2 喂狗；
-- TPS3823 的 `MR#` 有内部 52 kΩ 上拉，原理图悬空是安全的；`WDI` 悬空按手册会禁用看门狗。
-
-**本次保留下来的改动**
-
-1. `Core/Src/gpio.c` 新增 `Board_WdogPinsInit()`：上电后尽早把 PB1 拉高（旁路看门狗）、PB2 拉低，让 NRST 路由确定。喂狗翻转已经去掉——看门狗被旁路时不需要喂。
-2. `Core/Src/main.c`：`HAL_Init()` → `DWT_Init()` → `Board_WdogPinsInit()`；删除 PC13 调试灯和全部 `HAL_Delay` 启动闪灯。
-3. `Task/Inc/config.h`：`TASK_DISPLAY_PRIORITY = 2`、`TASK_TOUCH_PRIORITY = 1`，显示任务先创建、优先级更高。
-4. `Task/Src/task_display.c`：上电稳定时间固定为 `TASK_DISPLAY_POWER_SETTLE_MS = 100 ms`。
-
-**黑屏真正恢复的原因**
-
-1. **3.7 的 DWT 初始化**——根因修复，`delay_us()` 不再死循环；
-2. **删除启动路径上约 4 s 的不可见延时**（3 s PC13 闪灯 + 显示任务里 1 s 延时），显示初始化从"复位后约 5 s"提前到"约 0.3 s"；
-3. **显示任务先创建且优先级高于触摸任务**，`Lcd_Init()`/LVGL 初始化不再排在触摸采样之后。
-
-**状态**：以上改动后整机显示、背光、LVGL、触摸均已回归正常。
-
-### 3.9 复盘要点
-
-1. 诊断用的引脚必须先在原理图上确认连了什么——PC13 悬空，导致前一轮"闪灯定位"完全没有信息量。
-2. 内核调试寄存器不随系统复位清零，依赖它们的代码会"时好时坏"，问题可能在断电后才暴露。
-3. 显示初始化要尽早、且不能被其他任务抢占；不要把秒级延时放在显示初始化之前。
-4. 任何忙等延时都要有上限（`guard`），不能无条件依赖外部状态。
-5. 验证"下载后黑屏"必须做**冷启动**（断电重上电）测试，调试器复位会掩盖问题。
 
 ---
 

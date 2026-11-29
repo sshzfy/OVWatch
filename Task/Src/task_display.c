@@ -4,14 +4,17 @@
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
 #include "task_input.h"
+#include "task_sensor.h"
 #include "ui.h"
+#include "ui_debug.h"
 #include "ui_navigation.h"
+#include "ui_sensor_view.h"
 
 #include "FreeRTOS.h"
 #include "task.h"
 
 /**
- * @brief 运行一次 LVGL 定时器处理，并限制任务休眠时间。
+ * @brief 运行一次 LVGL 定时器处理，并限制任务休眠时间
  * @return uint32_t LVGL 延迟时间，单位毫秒
  */
 static uint32_t TaskDisplay_GetLvglDelay(void)
@@ -30,15 +33,16 @@ static uint32_t TaskDisplay_GetLvglDelay(void)
     return delay_ms;
 }
 
-/** @brief 显示任务，负责 LVGL、页面导航和滑动手势处理。 */
-static void TaskDisplay(void *argument)
+/** @brief 显示任务，负责 LVGL、页面导航和滑动手势处理 */
+static void TaskDisplay(void *pvParameters)
 {
     TickType_t last_tick_count;
     TickType_t current_tick_count;
     uint32_t lvgl_delay_ms;
     GestureID_t gesture_id;
+    AHT_Data_t environment_data;
 
-    (void)argument;
+    (void)pvParameters;
 
     /* 初始化 LVGL、显示移植层、首页和页面路由器 */
     lv_init();
@@ -74,13 +78,24 @@ static void TaskDisplay(void *argument)
             UiNavigation_HandleGesture(gesture_id); /* 处理手势，更新导航状态 */
         }
 
+        /* 仅显示任务访问 LVGL；环境传感器数据通过最新值队列传入 */
+        if (TaskSensor_ConsumeEnvironment(&environment_data) == true)
+        {
+            UiDebug_ReportError(40U);
+            UiSensorView_UpdateEnvironment(environment_data.temperature, environment_data.humidity);
+            UiDebug_ReportError(41U);
+        }
+
+        /* 诊断上报只由显示任务消费，避免其他任务直接操作 LVGL。 */
+        UiDebug_Process();
+
         lvgl_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间
 
         vTaskDelay(pdMS_TO_TICKS(lvgl_delay_ms));
     }
 }
 
-/** @brief 创建显示任务；返回 false 表示 FreeRTOS 堆空间不足。 */
+/** @brief 创建显示任务；返回 false 表示 FreeRTOS 堆空间不足 */
 bool TaskDisplay_Create(void)
 {
     return xTaskCreate(TaskDisplay, TASK_DISPLAY_NAME, TASK_DISPLAY_STACK_WORDS, NULL, TASK_DISPLAY_PRIORITY, NULL) == pdPASS;

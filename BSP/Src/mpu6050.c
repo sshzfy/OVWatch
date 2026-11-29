@@ -8,6 +8,7 @@
 #include "semphr.h"
 #include "task.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <math.h>
 
@@ -96,9 +97,9 @@ static unsigned short inv_orientation_matrix_to_scalar(const signed char *mtx)
 
 /**
  * @brief 运行自检
- * @return int 0 成功 -1 失败
+ * @return bool true 成功，false 失败
  */
-static int run_self_test(void)
+static bool run_self_test(void)
 {
     int ret;
     long gyro[3], accel[3];
@@ -125,20 +126,20 @@ static int run_self_test(void)
     {
         /* 自检失败：打印原始位掩码便于定位（bit0=陀螺, bit1=加速度计） */
         // DBG_PRINTF("[MPU] self test raw = 0x%X (bit0=gyro, bit1=accel)\n", ret);
-        return -1;
+        return false;
     }
 
-    return 0;
+    return true;
 }
 
 /**
  * @brief 初始化 MPU DMP
- * @return int 0 成功 -1 失败
+ * @return Sensor_Status_t SENSOR_OK 成功，其他值见 sensor_status.h
  */
-int MPU_DMP_Init(void)
+Sensor_Status_t MPU_DMP_Init(void)
 {
     int ret;
-    int result = 0;
+    Sensor_Status_t result = SENSOR_OK;
     struct int_param_s int_param = {0};
     uint8_t id = 0;
     uint8_t cfg = 0;
@@ -146,7 +147,7 @@ int MPU_DMP_Init(void)
     /* 公共传感器总线必须由 TaskInit 预先初始化。 */
     if ((SensorI2C_Get()->mutex == NULL) || (MPU_CreateMutex() == 0U))
     {
-        return ERR_MPU_MUTEX;
+        return SENSOR_ERR_MUTEX;
     }
 
     /* 初始化全程持有 MPU 设备锁：
@@ -154,14 +155,18 @@ int MPU_DMP_Init(void)
      * 避免初始化配置与 FIFO 读取交错。锁顺序固定为设备锁 -> 总线锁。 */
     if (MPU_Lock() == 0U)
     {
-        return ERR_MPU_MUTEX;
+        return SENSOR_ERR_MUTEX;
     }
 
     /* 检查 WHO_AM_I, 确认器件在位 */
-    if (Soft_I2C_ReceiveBytes(SensorI2C_Get(), MPU6050_ADDR, WHO_AM_I, &id, 1) != 0 || id != MPU6050_PRODUCT_ID)
+    if (Soft_I2C_ReceiveBytes(SensorI2C_Get(), MPU6050_ADDR, WHO_AM_I, &id, 1U) != SENSOR_OK)
     {
-        // DBG_PRINTF("[MPU] WHO_AM_I mismatch (got 0x%02X)\n", id);
-        result = ERR_WHO_AM_I;
+        result = SENSOR_ERR_I2C;
+        goto exit;
+    }
+    if (id != MPU6050_PRODUCT_ID)
+    {
+        result = SENSOR_ERR_ID;
         goto exit;
     }
 
@@ -170,7 +175,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Init failed\n");
-        result = ERR_MPU_INIT;
+        result = MPU_ERR_DEVICE_INIT;
         goto exit;
     }
 
@@ -179,7 +184,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Set Sensors failed\n");
-        result = ERR_SET_SENSOR;
+        result = MPU_ERR_SENSOR_ENABLE;
         goto exit;
     }
 
@@ -188,7 +193,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Configure FIFO failed\n");
-        result = ERR_CONFIG_FIFO;
+        result = MPU_ERR_FIFO_CONFIG;
         goto exit;
     }
 
@@ -197,7 +202,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Set Sample Rate failed\n");
-        result = ERR_SET_RATE;
+        result = MPU_ERR_SAMPLE_RATE;
         goto exit;
     }
 
@@ -206,7 +211,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Load Motion Driver failed\n");
-        result = ERR_LOAD_MOTION_DRIVER;
+        result = MPU_ERR_DMP_FIRMWARE;
         goto exit;
     }
 
@@ -215,7 +220,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Set Orientation failed\n");
-        result = ERR_SET_ORIENTATION;
+        result = MPU_ERR_ORIENTATION;
         goto exit;
     }
 
@@ -226,7 +231,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Enable Feature failed\n");
-        result = ERR_ENABLE_FEATURE;
+        result = MPU_ERR_DMP_FEATURE;
         goto exit;
     }
 
@@ -235,7 +240,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Set FIFO Rate failed\n");
-        result = ERR_SET_FIFO_RATE;
+        result = MPU_ERR_DMP_RATE;
         goto exit;
     }
 
@@ -244,7 +249,7 @@ int MPU_DMP_Init(void)
     if (ret != 0)
     {
         // DBG_PRINTF("[MPU]Set DMP State failed\n");
-        result = ERR_DMP_STATE;
+        result = MPU_ERR_DMP_ENABLE;
         goto exit;
     }
 
@@ -252,11 +257,10 @@ int MPU_DMP_Init(void)
      * 必须放在 mpu_set_dmp_state(1) 之后。
      * mpu_run_self_test() 内部会重新配置陀螺/加速度计的量程并采样，
      * 若在 DMP 使能之前执行，会与已加载的DMP 配置相互干扰，导致自检结果异常。 */
-    ret = run_self_test();
-    if (ret != 0)
+    if (!run_self_test())
     {
         // DBG_PRINTF("[MPU]Self Test failed\n");
-        result = ERR_SELF_TEST; /* !待处理，自检失败退化，不使用DMP */
+        result = MPU_ERR_SELF_TEST; /* !待处理，自检失败退化，不使用DMP */
         goto exit;
     }
 
@@ -274,9 +278,9 @@ exit:
  * @brief 获取 MPU 的原始数据和姿态数据
  * @param raw_data 原始数据指针，用于存储加速度计和陀螺仪数据
  * @param attitude_data 姿态数据指针，用于存储四元数数据
- * @return int 成功返回 0，失败返回非 0 错误码
+ * @return Sensor_Status_t SENSOR_OK 成功，其他值见 sensor_status.h
  */
-int MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *attitude_data)
+Sensor_Status_t MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *attitude_data)
 {
     float q0 = 1.0f, q1 = 0.0f, q2 = 0.0f, q3 = 0.0f;
     short gyro[3] = {0};  // 陀螺仪数据
@@ -287,15 +291,15 @@ int MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *attitude_data)
     unsigned char more;
     int ret;
 
-    if (raw_data == NULL && attitude_data == NULL)
-        return MPU_DMP_ERR;
+    if ((raw_data == NULL) && (attitude_data == NULL))
+        return SENSOR_ERR_PARAM;
 
     /* 互斥锁未创建时直接返回错误，避免无保护地读取 FIFO。 */
     if (s_mpu_mutex == NULL)
-        return MPU_DMP_ERR;
+        return SENSOR_ERR_MUTEX;
 
     if (MPU_Lock() == 0U)
-        return MPU_DMP_ERR;
+        return SENSOR_ERR_MUTEX;
     ret = dmp_read_fifo(gyro, accel, quat, &timestamp, &sensors, &more);
     MPU_Unlock();
     if (ret != 0)
@@ -304,7 +308,12 @@ int MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *attitude_data)
          *   ret ==  0  成功
          *   ret == -1  当前 FIFO 无数据(不是错误)
          *   其他       真错误 */
-        return (ret == -1) ? MPU_DMP_EMPTY : MPU_DMP_ERR;
+        if (ret == -1)
+        {
+            return SENSOR_ERR_NOT_READY;
+        }
+
+        return MPU_ERR_FIFO_READ;
     }
 
     if (raw_data)
@@ -371,5 +380,5 @@ int MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *attitude_data)
         }
     }
 
-    return MPU_DMP_OK;
+    return SENSOR_OK;
 }

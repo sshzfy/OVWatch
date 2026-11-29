@@ -716,6 +716,11 @@
               <FilePath>..\BSP\Src\aht21.c</FilePath>
             </File>
             <File>
+              <FileName>barometer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\BSP\Src\barometer.c</FilePath>
+            </File>
+            <File>
               <FileName>delay.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\BSP\Src\delay.c</FilePath>
@@ -744,6 +749,11 @@
               <FileName>touch.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\BSP\Src\touch.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_debug.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\BSP\Src\ui_debug.c</FilePath>
             </File>
             <File>
               <FileName>wdog.c</FileName>
@@ -801,6 +811,11 @@
               <FilePath>..\UI\ui_navigation.c</FilePath>
             </File>
             <File>
+              <FileName>ui_sensor_view.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\ui_sensor_view.c</FilePath>
+            </File>
+            <File>
               <FileName>ui_helpers.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\ui_helpers.c</FilePath>
@@ -829,6 +844,11 @@
               <FileName>ui_comp_hook.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\components\ui_comp_hook.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_barometer_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_barometer_png.c</FilePath>
             </File>
             <File>
               <FileName>ui_img_temperature_png.c</FileName>

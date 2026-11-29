@@ -7,6 +7,7 @@ extern "C"
 #endif
 
 #include <stdint.h>
+#include "sensor_status.h"
 
 #define AHT21_ADDR 0x38 // AHT21 I2C 地址
 
@@ -23,9 +24,6 @@ extern "C"
 /* 转换因子 */
 #define AHT21_FACTOR        1048576.0f
 
-/* 错误码 */
-#define AHT_ERR_MUTEX        6U    // 事务锁未创建，无法安全访问 AHT21
-
     /* 数据结构 */
     typedef struct
     {
@@ -33,9 +31,9 @@ extern "C"
         float humidity;    // 相对湿度，单位：%RH
     } AHT_Data_t;
 
-    uint8_t AHT_Init(void);
-    uint8_t AHT_ReadData(AHT_Data_t *data);
-    uint8_t AHT_SoftReset(void);
+    Sensor_Status_t AHT_Init(void);
+    Sensor_Status_t AHT_ReadData(AHT_Data_t *data);
+    Sensor_Status_t AHT_SoftReset(void);
 
 
 

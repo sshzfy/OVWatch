@@ -335,15 +335,19 @@ static uint8_t Soft_I2C_ReceiveByte(Soft_I2C_t *i2c, uint8_t ack_flag)
  * @param reg_addr 寄存器地址
  * @param data 要发送的数据指针
  * @param len 数据长度
- * @return uint8_t 发送结果,0 表示发送成功,1 表示发送失败
+ * @return Sensor_Status_t SENSOR_OK 发送成功，其他值表示失败原因
  * */
-uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len)
+Sensor_Status_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
-    uint8_t ret = 0U;
+    Sensor_Status_t ret = SENSOR_OK;
 
-    if ((i2c == NULL) || ((data == NULL) && (len > 0U)) || (Soft_I2C_Lock(i2c) == 0U))
+    if ((i2c == NULL) || ((data == NULL) && (len > 0U)))
     {
-        return 1U;
+        return SENSOR_ERR_PARAM;
+    }
+    if (Soft_I2C_Lock(i2c) == 0U)
+    {
+        return SENSOR_ERR_MUTEX;
     }
 
     Soft_I2C_Start(i2c);
@@ -352,7 +356,7 @@ uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, 
     Soft_I2C_SendByte(i2c, dev_addr << 1);
     if (Soft_I2C_Wait_Ack(i2c))
     {
-        ret = 1U;
+        ret = SENSOR_ERR_I2C;
         goto out;
     }
 
@@ -360,7 +364,7 @@ uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, 
     Soft_I2C_SendByte(i2c, reg_addr);
     if (Soft_I2C_Wait_Ack(i2c))
     {
-        ret = 1U;
+        ret = SENSOR_ERR_I2C;
         goto out;
     }
 
@@ -370,7 +374,7 @@ uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, 
         Soft_I2C_SendByte(i2c, *data++);
         if (Soft_I2C_Wait_Ack(i2c))
         {
-            ret = 1U;
+            ret = SENSOR_ERR_I2C;
             goto out;
         }
     }
@@ -390,20 +394,24 @@ out:
  * @param reg_addr 寄存器地址
  * @param data 接收的数据指针
  * @param len 数据长度
- * @return uint8_t 接收结果,0 表示接收成功,1 表示接收失败
+ * @return Sensor_Status_t SENSOR_OK 接收成功，其他值表示失败原因
  * */
-uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len)
+Sensor_Status_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len)
 {
-    uint8_t ret = 0U;
+    Sensor_Status_t ret = SENSOR_OK;
 
     if (len == 0U)
     {
-        return 0U;
+        return SENSOR_OK;
     }
 
-    if ((i2c == NULL) || (data == NULL) || (Soft_I2C_Lock(i2c) == 0U))
+    if ((i2c == NULL) || (data == NULL))
     {
-        return 1U;
+        return SENSOR_ERR_PARAM;
+    }
+    if (Soft_I2C_Lock(i2c) == 0U)
+    {
+        return SENSOR_ERR_MUTEX;
     }
 
     Soft_I2C_Start(i2c);
@@ -412,7 +420,7 @@ uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_add
     Soft_I2C_SendByte(i2c, dev_addr << 1);
     if (Soft_I2C_Wait_Ack(i2c))
     {
-        ret = 1U;
+        ret = SENSOR_ERR_I2C;
         goto out;
     }
 
@@ -420,7 +428,7 @@ uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_add
     Soft_I2C_SendByte(i2c, reg_addr);
     if (Soft_I2C_Wait_Ack(i2c))
     {
-        ret = 1U;
+        ret = SENSOR_ERR_I2C;
         goto out;
     }
 
@@ -429,7 +437,7 @@ uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_add
     Soft_I2C_SendByte(i2c, (dev_addr << 1) | 0x01);
     if (Soft_I2C_Wait_Ack(i2c))
     {
-        ret = 1U;
+        ret = SENSOR_ERR_I2C;
         goto out;
     }
 
@@ -441,5 +449,45 @@ out:
 
     Soft_I2C_Unlock(i2c);
 
+    return ret;
+}
+
+/** @brief 直接读取从机字节，不发送寄存器地址 */
+Sensor_Status_t Soft_I2C_ReceiveBytesDirect(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t *data, uint8_t len)
+{
+    Sensor_Status_t ret = SENSOR_OK;
+
+    if (len == 0U)
+    {
+        return SENSOR_OK;
+    }
+
+    if ((i2c == NULL) || (data == NULL))
+    {
+        return SENSOR_ERR_PARAM;
+    }
+    if (Soft_I2C_Lock(i2c) == 0U)
+    {
+        return SENSOR_ERR_MUTEX;
+    }
+
+    Soft_I2C_Start(i2c);
+
+    /* 发送读地址。 */
+    Soft_I2C_SendByte(i2c, (uint8_t)((dev_addr << 1) | 0x01U));
+    if (Soft_I2C_Wait_Ack(i2c))
+    {
+        ret = SENSOR_ERR_I2C;
+        goto out;
+    }
+
+    for (uint8_t i = 0; i < len; i++)
+    {
+        *data++ = Soft_I2C_ReceiveByte(i2c, i == (len - 1U) ? 1U : 0U);
+    }
+
+out:
+    Soft_I2C_Stop(i2c);
+    Soft_I2C_Unlock(i2c);
     return ret;
 }

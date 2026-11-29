@@ -7,13 +7,14 @@ extern "C"
 #endif
 
 #include "delay.h"
+#include "sensor_status.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
 
 #define SOFT_I2C_DELAY          2
 #define SOFT_I2C_TIMEOUT        0xFFFFU // 超时时间
 
-  /* Software I2C 结构体 */
+  /* ================ Software I2C 结构体 ================ */
   typedef struct
   {
     GPIO_TypeDef *scl_gpio;
@@ -27,8 +28,9 @@ extern "C"
   void Soft_I2C_MutexCreate(Soft_I2C_t *i2c);
   void Soft_I2C_MutexDelete(Soft_I2C_t *i2c);
   void Soft_I2C_BUSRecover(Soft_I2C_t *i2c);
-  uint8_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len);
-  uint8_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len);
+  Sensor_Status_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len);
+  Sensor_Status_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len);
+  Sensor_Status_t Soft_I2C_ReceiveBytesDirect(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t *data, uint8_t len);
 
 #ifdef __cplusplus
 }

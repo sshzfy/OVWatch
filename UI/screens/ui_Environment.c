@@ -12,6 +12,9 @@ lv_obj_t * ui_TemperatureImage = NULL;
 lv_obj_t * ui_HumidityImage = NULL;
 lv_obj_t * ui_TemperatureLabel = NULL;
 lv_obj_t * ui_HumidityLabel = NULL;
+lv_obj_t * ui_Bar1 = NULL;
+lv_obj_t * ui_Image1 = NULL;
+lv_obj_t * ui_Label2 = NULL;
 // event funtions
 
 // build funtions
@@ -24,26 +27,27 @@ void ui_Environment_screen_init(void)
     lv_obj_set_style_bg_opa(ui_Environment, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_TemperatureBar = lv_bar_create(ui_Environment);
-    lv_bar_set_value(ui_TemperatureBar, 25, LV_ANIM_OFF);
+    lv_bar_set_range(ui_TemperatureBar, -20, 60);
+    lv_bar_set_value(ui_TemperatureBar, 26, LV_ANIM_OFF);
     lv_bar_set_start_value(ui_TemperatureBar, 0, LV_ANIM_OFF);
     lv_obj_set_width(ui_TemperatureBar, 20);
     lv_obj_set_height(ui_TemperatureBar, 180);
-    lv_obj_set_x(ui_TemperatureBar, 55);
+    lv_obj_set_x(ui_TemperatureBar, 45);
     lv_obj_set_y(ui_TemperatureBar, 50);
 
     ui_HumidityBar = lv_bar_create(ui_Environment);
-    lv_bar_set_value(ui_HumidityBar, 25, LV_ANIM_OFF);
+    lv_bar_set_value(ui_HumidityBar, 50, LV_ANIM_OFF);
     lv_bar_set_start_value(ui_HumidityBar, 0, LV_ANIM_OFF);
     lv_obj_set_width(ui_HumidityBar, 20);
     lv_obj_set_height(ui_HumidityBar, 180);
-    lv_obj_set_x(ui_HumidityBar, 165);
+    lv_obj_set_x(ui_HumidityBar, 175);
     lv_obj_set_y(ui_HumidityBar, 50);
 
     ui_TemperatureImage = lv_img_create(ui_Environment);
     lv_img_set_src(ui_TemperatureImage, &ui_img_temperature_png);
     lv_obj_set_width(ui_TemperatureImage, 25);
     lv_obj_set_height(ui_TemperatureImage, 25);
-    lv_obj_set_x(ui_TemperatureImage, 53);
+    lv_obj_set_x(ui_TemperatureImage, 41);
     lv_obj_set_y(ui_TemperatureImage, 10);
     lv_obj_add_flag(ui_TemperatureImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_TemperatureImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
@@ -52,15 +56,15 @@ void ui_Environment_screen_init(void)
     lv_img_set_src(ui_HumidityImage, &ui_img_humidity_png);
     lv_obj_set_width(ui_HumidityImage, 25);
     lv_obj_set_height(ui_HumidityImage, 25);
-    lv_obj_set_x(ui_HumidityImage, 163);
+    lv_obj_set_x(ui_HumidityImage, 173);
     lv_obj_set_y(ui_HumidityImage, 10);
     lv_obj_add_flag(ui_HumidityImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_HumidityImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
     ui_TemperatureLabel = lv_label_create(ui_Environment);
-    lv_obj_set_width(ui_TemperatureLabel, 46);
-    lv_obj_set_height(ui_TemperatureLabel, 16);
-    lv_obj_set_x(ui_TemperatureLabel, 42);
+    lv_obj_set_width(ui_TemperatureLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_TemperatureLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_TemperatureLabel, 37);
     lv_obj_set_y(ui_TemperatureLabel, 245);
     lv_label_set_text(ui_TemperatureLabel, "26℃");
     lv_obj_set_style_text_color(ui_TemperatureLabel, lv_color_hex(0xFFFFFF),
@@ -71,17 +75,45 @@ void ui_Environment_screen_init(void)
     lv_obj_set_style_text_font(ui_TemperatureLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_HumidityLabel = lv_label_create(ui_Environment);
-    lv_obj_set_width(ui_HumidityLabel, 46);
-    lv_obj_set_height(ui_HumidityLabel, 16);
-    lv_obj_set_x(ui_HumidityLabel, 152);
+    lv_obj_set_width(ui_HumidityLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_HumidityLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_HumidityLabel, 167);
     lv_obj_set_y(ui_HumidityLabel, 245);
-    lv_label_set_text(ui_HumidityLabel, "100%");
+    lv_label_set_text(ui_HumidityLabel, "50%");
     lv_obj_set_style_text_color(ui_HumidityLabel, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_HumidityLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_align(ui_HumidityLabel, LV_TEXT_ALIGN_CENTER,
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_HumidityLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_Bar1 = lv_bar_create(ui_Environment);
+    lv_bar_set_range(ui_Bar1, 300, 1100);
+    lv_bar_set_value(ui_Bar1, 1013, LV_ANIM_OFF);
+    lv_bar_set_start_value(ui_Bar1, 0, LV_ANIM_OFF);
+    lv_obj_set_width(ui_Bar1, 20);
+    lv_obj_set_height(ui_Bar1, 180);
+    lv_obj_set_x(ui_Bar1, 110);
+    lv_obj_set_y(ui_Bar1, 50);
+
+    ui_Image1 = lv_img_create(ui_Environment);
+    lv_img_set_src(ui_Image1, &ui_img_barometer_png);
+    lv_obj_set_width(ui_Image1, 25);
+    lv_obj_set_height(ui_Image1, 25);
+    lv_obj_set_x(ui_Image1, 107);
+    lv_obj_set_y(ui_Image1, 10);
+    lv_obj_add_flag(ui_Image1, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
+    lv_obj_clear_flag(ui_Image1, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+
+    ui_Label2 = lv_label_create(ui_Environment);
+    lv_obj_set_width(ui_Label2, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_Label2, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_Label2, 87);
+    lv_obj_set_y(ui_Label2, 245);
+    lv_label_set_text(ui_Label2, "1013hPa");
+    lv_obj_set_style_text_color(ui_Label2, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_Label2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_Label2, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
 }
 
@@ -97,5 +129,8 @@ void ui_Environment_screen_destroy(void)
     ui_HumidityImage = NULL;
     ui_TemperatureLabel = NULL;
     ui_HumidityLabel = NULL;
+    ui_Bar1 = NULL;
+    ui_Image1 = NULL;
+    ui_Label2 = NULL;
 
 }

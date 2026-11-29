@@ -8,9 +8,10 @@ extern "C"
 
 #include <stdbool.h>
 
+#include "sensor_status.h"
 #include "soft_i2c.h"
 
-    bool SensorI2C_Init(void);
+    Sensor_Status_t SensorI2C_Init(void);
     Soft_I2C_t *SensorI2C_Get(void);
 
 #ifdef __cplusplus

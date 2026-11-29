@@ -20,6 +20,9 @@ extern lv_obj_t * ui_TemperatureImage;
 extern lv_obj_t * ui_HumidityImage;
 extern lv_obj_t * ui_TemperatureLabel;
 extern lv_obj_t * ui_HumidityLabel;
+extern lv_obj_t * ui_Bar1;
+extern lv_obj_t * ui_Image1;
+extern lv_obj_t * ui_Label2;
 // CUSTOM VARIABLES
 
 #ifdef __cplusplus
