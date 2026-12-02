@@ -41,7 +41,7 @@ static void TaskDisplay(void *pvParameters)
     uint32_t lvgl_delay_ms;
     GestureID_t gesture_id;
     AHT_Data_t environment_data;
-    Barometer_Data_t barometer_data;
+    SPL06_Data_t barometer_data;
 
     (void)pvParameters;
 

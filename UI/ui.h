@@ -20,14 +20,14 @@ extern "C" {
 
 #include "screens/ui_Home.h"
 #include "screens/ui_Environment.h"
-#include "screens/ui_Heartrate.h"
 #include "screens/ui_Setting.h"
 #include "screens/ui_Timer.h"
 #include "screens/ui_Calendar.h"
-#include "screens/ui_Bluetooth.h"
 #include "screens/ui_Compass.h"
 #include "screens/ui_Config.h"
 #include "screens/ui_Info.h"
+#include "screens/ui_Clock.h"
+#include "screens/ui_Heartrate.h"
 
 ///////////////////// VARIABLES ////////////////////
 
@@ -40,12 +40,11 @@ extern lv_obj_t * ui____initial_actions0;
 LV_IMG_DECLARE(ui_img_temperature_png);    // assets/temperature.png
 LV_IMG_DECLARE(ui_img_humidity_png);    // assets/humidity.png
 LV_IMG_DECLARE(ui_img_heartrate_png);    // assets/heartrate.png
-LV_IMG_DECLARE(ui_img_heartbeat_png);    // assets/heartbeat.png
-LV_IMG_DECLARE(ui_img_bluetooth_png);    // assets/bluetooth.png
-LV_IMG_DECLARE(ui_img_stopwatch_png);    // assets/stopwatch.png
-LV_IMG_DECLARE(ui_img_calendar_png);    // assets/calendar.png
-LV_IMG_DECLARE(ui_img_environment_png);    // assets/environment.png
 LV_IMG_DECLARE(ui_img_barometer_png);    // assets/barometer.png
+LV_IMG_DECLARE(ui_img_clock_png);    // assets/clock.png
+LV_IMG_DECLARE(ui_img_calendar_png);    // assets/calendar.png
+LV_IMG_DECLARE(ui_img_stopwatch_png);    // assets/stopwatch.png
+LV_IMG_DECLARE(ui_img_environment_png);    // assets/environment.png
 LV_IMG_DECLARE(ui_img_health_png);    // assets/health.png
 LV_IMG_DECLARE(ui_img_compass_png);    // assets/compass.png
 LV_IMG_DECLARE(ui_img_setting_png);    // assets/setting.png
@@ -56,6 +55,8 @@ LV_IMG_DECLARE(ui_img_restart_png);    // assets/restart.png
 LV_IMG_DECLARE(ui_img_pause_png);    // assets/pause.png
 LV_IMG_DECLARE(ui_img_face_png);    // assets/face.png
 LV_IMG_DECLARE(ui_img_pointer_png);    // assets/pointer.png
+LV_IMG_DECLARE(ui_img_power_off_png);    // assets/power_off.png
+LV_IMG_DECLARE(ui_img_heartbeat_png);    // assets/heartbeat.png
 
 // FONTS
 LV_FONT_DECLARE(ui_font_Cn12);

@@ -5,7 +5,9 @@
 #include "semphr.h"
 #include "task.h"
 
-static SemaphoreHandle_t s_aht21_mutex = NULL; // AHT21 设备事务锁
+static AHT_Data_t aht21_data = {0};
+static SemaphoreHandle_t s_aht21_mutex = NULL;
+static bool s_initialized = false;
 
 static uint8_t AHT_CreateMutex(void)
 {
@@ -61,17 +63,24 @@ static Sensor_Status_t AHT_ReadStatus(uint8_t *status)
 
 /** @brief 初始化 AHT21 传感器
  *  @return Sensor_Status_t SENSOR_OK 成功
-*/
+ */
 Sensor_Status_t AHT_Init(void)
 {
     Sensor_Status_t result = SENSOR_OK;
+    Soft_I2C_t *i2c = SensorI2C_Get();
     uint8_t status = 0U;
     uint8_t init_cmd[2] = {0x08, 0x00}; // 初始化参数
 
-    if ((SensorI2C_Get()->mutex == NULL) || (AHT_CreateMutex() == 0U))
-        return SENSOR_ERR_MUTEX;
+    if ((i2c->mutex == NULL) || (AHT_CreateMutex() == 0U))
+    {
+        result = SENSOR_ERR_MUTEX;
+    }
     if (AHT_Lock() == 0U)
-        return SENSOR_ERR_MUTEX;
+    {
+        result = SENSOR_ERR_MUTEX;
+    }
+
+    s_initialized = false;
 
     vTaskDelay(pdMS_TO_TICKS(40)); /* AHT21 要求上电后 40ms */
 
@@ -85,13 +94,15 @@ Sensor_Status_t AHT_Init(void)
     /* 未校准则发送初始化命令 */
     if ((status & AHT21_STATUS_CAL) == 0)
     {
-        if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_INIT, init_cmd, 2U) != SENSOR_OK)
+        if (Soft_I2C_SendBytes(i2c, AHT21_ADDR, AHT21_CMD_INIT, init_cmd, 2U) != SENSOR_OK)
         {
             result = SENSOR_ERR_I2C;
             goto exit;
         }
         vTaskDelay(pdMS_TO_TICKS(10)); /* 等待初始化完成 */
     }
+
+    s_initialized = true;
 
 exit:
     AHT_Unlock();
@@ -101,21 +112,31 @@ exit:
 Sensor_Status_t AHT_ReadData(AHT_Data_t *data)
 {
     Sensor_Status_t result = SENSOR_OK;
+    Soft_I2C_t *i2c = SensorI2C_Get();
     uint8_t trig_cmd[2] = {0x33, 0x00}; // 测量参数
     uint8_t rawdata_buf[7] = {0};       // 1字节状态 + 5字节数据 + 1字节CRC
     uint8_t status = 0U;
-    uint32_t raw_hum = 0U;
-    uint32_t raw_temp = 0U;
     uint8_t wait_cnt = 0U;
 
+    if (!s_initialized)
+    {
+        result = SENSOR_ERR_NOT_INITIALIZED;
+        goto exit;
+    }
     if (data == NULL)
-        return SENSOR_ERR_PARAM;
+    {
+        result = SENSOR_ERR_PARAM;
+        goto exit;
+    }
 
     if (AHT_Lock() == 0U)
-        return SENSOR_ERR_MUTEX;
+    {
+        result = SENSOR_ERR_MUTEX;
+        goto exit;
+    }
 
     /* 发送触发测量命令 */
-    if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_MEASURE, trig_cmd, 2U) != SENSOR_OK)
+    if (Soft_I2C_SendBytes(i2c, AHT21_ADDR, AHT21_CMD_MEASURE, trig_cmd, 2U) != SENSOR_OK)
     {
         result = SENSOR_ERR_I2C;
         goto exit;
@@ -142,7 +163,7 @@ Sensor_Status_t AHT_ReadData(AHT_Data_t *data)
     }
 
     /* 读取完整数据：0x71 命令后连续读 7 字节（状态 + 5 字节数据 + CRC） */
-    if (Soft_I2C_ReceiveBytesDirect(SensorI2C_Get(), AHT21_ADDR, rawdata_buf, 7U) != SENSOR_OK)
+    if (Soft_I2C_ReceiveBytesDirect(i2c, AHT21_ADDR, rawdata_buf, 7U) != SENSOR_OK)
     {
         result = SENSOR_ERR_I2C;
         goto exit;
@@ -156,12 +177,12 @@ Sensor_Status_t AHT_ReadData(AHT_Data_t *data)
     }
 
     /* 温湿度原始数据 */
-    raw_hum = ((uint32_t)rawdata_buf[1] << 12) | ((uint32_t)rawdata_buf[2] << 4) | ((rawdata_buf[3] >> 4) & 0x0F); // 湿度：buf[1]8位 + buf[2]8位 + buf[3]高4位
-    raw_temp = ((uint32_t)(rawdata_buf[3] & 0x0F) << 16) | ((uint32_t)rawdata_buf[4] << 8) | rawdata_buf[5];       // 温度：buf[3]低4位 + buf[4]8位 + buf[5]8位
+    aht21_data.humidity_raw = ((uint32_t)rawdata_buf[1] << 12) | ((uint32_t)rawdata_buf[2] << 4) | ((rawdata_buf[3] >> 4) & 0x0F); // 湿度：buf[1]8位 + buf[2]8位 + buf[3]高4位
+    aht21_data.temperature_raw = ((uint32_t)(rawdata_buf[3] & 0x0F) << 16) | ((uint32_t)rawdata_buf[4] << 8) | rawdata_buf[5];     // 温度：buf[3]低4位 + buf[4]8位 + buf[5]8位
 
     /* 转换为物理值 */
-    data->humidity = (float)raw_hum / AHT21_FACTOR * 100.0f;
-    data->temperature = (float)raw_temp / AHT21_FACTOR * 200.0f - 50.0f;
+    data->humidity = (float)aht21_data.humidity_raw / AHT21_FACTOR * 100.0f;
+    data->temperature = (float)aht21_data.temperature_raw / AHT21_FACTOR * 200.0f - 50.0f;
 
 exit:
     AHT_Unlock();
@@ -171,11 +192,12 @@ exit:
 Sensor_Status_t AHT_SoftReset(void)
 {
     Sensor_Status_t result = SENSOR_OK;
+    Soft_I2C_t *i2c = SensorI2C_Get();
 
     if (AHT_Lock() == 0U)
         return SENSOR_ERR_MUTEX;
 
-    if (Soft_I2C_SendBytes(SensorI2C_Get(), AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0U) != SENSOR_OK)
+    if (Soft_I2C_SendBytes(i2c, AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0U) != SENSOR_OK)
     {
         result = SENSOR_ERR_I2C;
         goto exit;

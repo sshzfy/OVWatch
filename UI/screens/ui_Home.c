@@ -4,26 +4,30 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
-#include "../ui_navigation.h"
+#include "../User/Inc/UI/ui_navigation.h"
 
 lv_obj_t * ui_Home = NULL;
+lv_obj_t * ui_BatteryBar = NULL;
+lv_obj_t * ui_DateLabel = NULL;
+lv_obj_t * ui_TimeLabel = NULL;
+lv_obj_t * ui_ElapsedtimeBar = NULL;
+lv_obj_t * ui_ElapsedtimeLabel = NULL;
 lv_obj_t * ui_TemperatureArc = NULL;
 lv_obj_t * ui_TemperatureImgButton = NULL;
+lv_obj_t * ui_TemperatureLabel0 = NULL;
 lv_obj_t * ui_HumidityArc = NULL;
 lv_obj_t * ui_HumidityImgButton = NULL;
-lv_obj_t * ui_BatteryBar = NULL;
-lv_obj_t * ui_TimeLabel = NULL;
-lv_obj_t * ui_DateLabel = NULL;
-lv_obj_t * ui_ElapsedtimeBar = NULL;
+lv_obj_t * ui_HumidityLabel0 = NULL;
+lv_obj_t * ui_HeartrateArc = NULL;
 lv_obj_t * ui_HeartrateImgButton = NULL;
-lv_obj_t * ui_ElapsedtimeLabel = NULL;
+lv_obj_t * ui_HeartrateLabel0 = NULL;
 // event funtions
 void ui_event_TemperatureImgButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
+       UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
@@ -54,11 +58,73 @@ void ui_Home_screen_init(void)
     lv_obj_set_style_bg_color(ui_Home, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Home, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
+    ui_BatteryBar = lv_bar_create(ui_Home);
+    lv_bar_set_value(ui_BatteryBar, 25, LV_ANIM_OFF);
+    lv_bar_set_start_value(ui_BatteryBar, 0, LV_ANIM_OFF);
+    lv_obj_set_width(ui_BatteryBar, 20);
+    lv_obj_set_height(ui_BatteryBar, 10);
+    lv_obj_set_x(ui_BatteryBar, 200);
+    lv_obj_set_y(ui_BatteryBar, 5);
+    lv_obj_set_style_bg_color(ui_BatteryBar, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_BatteryBar, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(ui_BatteryBar, lv_color_hex(0x199105),
+                              (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_BatteryBar, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+
+    ui_DateLabel = lv_label_create(ui_Home);
+    lv_obj_set_width(ui_DateLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_DateLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_DateLabel, 140);
+    lv_obj_set_y(ui_DateLabel, 30);
+    lv_label_set_text(ui_DateLabel, "12-30   Turs.");
+    lv_obj_set_style_text_color(ui_DateLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_DateLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_DateLabel, LV_TEXT_ALIGN_RIGHT, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_TimeLabel = lv_label_create(ui_Home);
+    lv_obj_set_width(ui_TimeLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_TimeLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_TimeLabel, 100);
+    lv_obj_set_y(ui_TimeLabel, 50);
+    lv_label_set_text(ui_TimeLabel, "23:59");
+    lv_obj_set_style_text_color(ui_TimeLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_TimeLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_align(ui_TimeLabel, LV_TEXT_ALIGN_RIGHT, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_TimeLabel, &ui_font_Cn48, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ElapsedtimeBar = lv_bar_create(ui_Home);
+    lv_bar_set_range(ui_ElapsedtimeBar, 0, 1440);
+    lv_bar_set_value(ui_ElapsedtimeBar, 720, LV_ANIM_OFF);
+    lv_bar_set_start_value(ui_ElapsedtimeBar, 0, LV_ANIM_OFF);
+    lv_obj_set_width(ui_ElapsedtimeBar, 120);
+    lv_obj_set_height(ui_ElapsedtimeBar, 10);
+    lv_obj_set_x(ui_ElapsedtimeBar, 115);
+    lv_obj_set_y(ui_ElapsedtimeBar, 130);
+    lv_obj_set_style_bg_color(ui_ElapsedtimeBar, lv_color_hex(0x464444),
+                              (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_ElapsedtimeBar, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(ui_ElapsedtimeBar, lv_color_hex(0xFF7500),
+                              (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_ElapsedtimeBar, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+
+    ui_ElapsedtimeLabel = lv_label_create(ui_Home);
+    lv_obj_set_width(ui_ElapsedtimeLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ElapsedtimeLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ElapsedtimeLabel, 115);
+    lv_obj_set_y(ui_ElapsedtimeLabel, 110);
+    lv_label_set_text(ui_ElapsedtimeLabel, "今日已过");
+    lv_obj_set_style_text_color(ui_ElapsedtimeLabel, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ElapsedtimeLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_ElapsedtimeLabel, &ui_font_Cn12, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
     ui_TemperatureArc = lv_arc_create(ui_Home);
     lv_obj_set_width(ui_TemperatureArc, 50);
     lv_obj_set_height(ui_TemperatureArc, 50);
     lv_obj_set_x(ui_TemperatureArc, 5);
-    lv_obj_set_y(ui_TemperatureArc, 225);
+    lv_obj_set_y(ui_TemperatureArc, 210);
     lv_obj_clear_flag(ui_TemperatureArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
     lv_arc_set_value(ui_TemperatureArc, 50);
     lv_obj_set_style_arc_color(ui_TemperatureArc, lv_color_hex(0x464444),
@@ -81,11 +147,22 @@ void ui_Home_screen_init(void)
     lv_obj_set_height(ui_TemperatureImgButton, 25);
     lv_obj_set_align(ui_TemperatureImgButton, LV_ALIGN_CENTER);
 
+    ui_TemperatureLabel0 = lv_label_create(ui_Home);
+    lv_obj_set_width(ui_TemperatureLabel0, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_TemperatureLabel0, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_TemperatureLabel0, 15);
+    lv_obj_set_y(ui_TemperatureLabel0, 260);
+    lv_label_set_text(ui_TemperatureLabel0, "26℃");
+    lv_obj_set_style_text_color(ui_TemperatureLabel0, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_TemperatureLabel0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_TemperatureLabel0, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
     ui_HumidityArc = lv_arc_create(ui_Home);
     lv_obj_set_width(ui_HumidityArc, 50);
     lv_obj_set_height(ui_HumidityArc, 50);
     lv_obj_set_x(ui_HumidityArc, 95);
-    lv_obj_set_y(ui_HumidityArc, 225);
+    lv_obj_set_y(ui_HumidityArc, 210);
     lv_obj_clear_flag(ui_HumidityArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
     lv_arc_set_value(ui_HumidityArc, 50);
     lv_obj_set_style_arc_color(ui_HumidityArc, lv_color_hex(0x464444),
@@ -107,74 +184,54 @@ void ui_Home_screen_init(void)
     lv_obj_set_height(ui_HumidityImgButton, 25);
     lv_obj_set_align(ui_HumidityImgButton, LV_ALIGN_CENTER);
 
-    ui_BatteryBar = lv_bar_create(ui_Home);
-    lv_bar_set_value(ui_BatteryBar, 25, LV_ANIM_OFF);
-    lv_bar_set_start_value(ui_BatteryBar, 0, LV_ANIM_OFF);
-    lv_obj_set_width(ui_BatteryBar, 20);
-    lv_obj_set_height(ui_BatteryBar, 10);
-    lv_obj_set_x(ui_BatteryBar, 200);
-    lv_obj_set_y(ui_BatteryBar, 5);
-    lv_obj_set_style_bg_color(ui_BatteryBar, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_BatteryBar, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_set_style_bg_color(ui_BatteryBar, lv_color_hex(0x199105),
-                              (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_BatteryBar, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
-
-    ui_TimeLabel = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_TimeLabel, 150);
-    lv_obj_set_height(ui_TimeLabel, LV_SIZE_CONTENT);    /// 48
-    lv_obj_set_x(ui_TimeLabel, 85);
-    lv_obj_set_y(ui_TimeLabel, 50);
-    lv_label_set_text(ui_TimeLabel, "24:59");
-    lv_obj_set_style_text_color(ui_TimeLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_TimeLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_align(ui_TimeLabel, LV_TEXT_ALIGN_RIGHT, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_TimeLabel, &ui_font_Cn48, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_DateLabel = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_DateLabel, 90);
-    lv_obj_set_height(ui_DateLabel, 16);
-    lv_obj_set_x(ui_DateLabel, 130);
-    lv_obj_set_y(ui_DateLabel, 30);
-    lv_label_set_text(ui_DateLabel, "12-30   Turs.");
-    lv_obj_set_style_text_color(ui_DateLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_DateLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_align(ui_DateLabel, LV_TEXT_ALIGN_RIGHT, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_ElapsedtimeBar = lv_bar_create(ui_Home);
-    lv_bar_set_range(ui_ElapsedtimeBar, 0, 1440);
-    lv_bar_set_value(ui_ElapsedtimeBar, 720, LV_ANIM_OFF);
-    lv_bar_set_start_value(ui_ElapsedtimeBar, 0, LV_ANIM_OFF);
-    lv_obj_set_width(ui_ElapsedtimeBar, 120);
-    lv_obj_set_height(ui_ElapsedtimeBar, 10);
-    lv_obj_set_x(ui_ElapsedtimeBar, 115);
-    lv_obj_set_y(ui_ElapsedtimeBar, 130);
-    lv_obj_set_style_bg_color(ui_ElapsedtimeBar, lv_color_hex(0x464444),
-                              (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_ElapsedtimeBar, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_set_style_bg_color(ui_ElapsedtimeBar, lv_color_hex(0xFF7500),
-                              (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_ElapsedtimeBar, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
-
-    ui_HeartrateImgButton = lv_imgbtn_create(ui_Home);
-    lv_imgbtn_set_src(ui_HeartrateImgButton, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_heartrate_png, NULL);
-    lv_obj_set_width(ui_HeartrateImgButton, 50);
-    lv_obj_set_height(ui_HeartrateImgButton, 50);
-    lv_obj_set_x(ui_HeartrateImgButton, 185);
-    lv_obj_set_y(ui_HeartrateImgButton, 225);
-
-    ui_ElapsedtimeLabel = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_ElapsedtimeLabel, 48);
-    lv_obj_set_height(ui_ElapsedtimeLabel, 12);
-    lv_obj_set_x(ui_ElapsedtimeLabel, 115);
-    lv_obj_set_y(ui_ElapsedtimeLabel, 110);
-    lv_label_set_text(ui_ElapsedtimeLabel, "今日已过");
-    lv_obj_set_style_text_color(ui_ElapsedtimeLabel, lv_color_hex(0xFFFFFF),
+    ui_HumidityLabel0 = lv_label_create(ui_Home);
+    lv_obj_set_width(ui_HumidityLabel0, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_HumidityLabel0, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_HumidityLabel0, 105);
+    lv_obj_set_y(ui_HumidityLabel0, 260);
+    lv_label_set_text(ui_HumidityLabel0, "50%");
+    lv_obj_set_style_text_color(ui_HumidityLabel0, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_ElapsedtimeLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_ElapsedtimeLabel, &ui_font_Cn12, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_HumidityLabel0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_HumidityLabel0, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_HeartrateArc = lv_arc_create(ui_Home);
+    lv_obj_set_width(ui_HeartrateArc, 50);
+    lv_obj_set_height(ui_HeartrateArc, 50);
+    lv_obj_set_x(ui_HeartrateArc, 185);
+    lv_obj_set_y(ui_HeartrateArc, 210);
+    lv_obj_clear_flag(ui_HeartrateArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
+    lv_arc_set_value(ui_HeartrateArc, 90);
+    lv_obj_set_style_arc_color(ui_HeartrateArc, lv_color_hex(0x464444),
+                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_arc_opa(ui_HeartrateArc, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_arc_width(ui_HeartrateArc, 7, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_arc_color(ui_HeartrateArc, lv_color_hex(0xA50202),
+                               (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_arc_opa(ui_HeartrateArc, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_arc_width(ui_HeartrateArc, 7, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(ui_HeartrateArc, lv_color_hex(0xA50202),
+                              (lv_style_selector_t)LV_PART_KNOB | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_HeartrateArc, 255, (lv_style_selector_t)LV_PART_KNOB | LV_STATE_DEFAULT);
+
+    ui_HeartrateImgButton = lv_imgbtn_create(ui_HeartrateArc);
+    lv_imgbtn_set_src(ui_HeartrateImgButton, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_heartrate_png, NULL);
+    lv_obj_set_width(ui_HeartrateImgButton, 25);
+    lv_obj_set_height(ui_HeartrateImgButton, 25);
+    lv_obj_set_align(ui_HeartrateImgButton, LV_ALIGN_CENTER);
+
+    ui_HeartrateLabel0 = lv_label_create(ui_Home);
+    lv_obj_set_width(ui_HeartrateLabel0, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_HeartrateLabel0, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_HeartrateLabel0, 195);
+    lv_obj_set_y(ui_HeartrateLabel0, 260);
+    lv_label_set_text(ui_HeartrateLabel0, "120");
+    lv_obj_set_style_text_color(ui_HeartrateLabel0, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_HeartrateLabel0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_HeartrateLabel0, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     lv_obj_add_event_cb(ui_TemperatureImgButton, ui_event_TemperatureImgButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_HumidityImgButton, ui_event_HumidityImgButton, LV_EVENT_ALL, NULL);
@@ -188,15 +245,19 @@ void ui_Home_screen_destroy(void)
 
     // NULL screen variables
     ui_Home = NULL;
+    ui_BatteryBar = NULL;
+    ui_DateLabel = NULL;
+    ui_TimeLabel = NULL;
+    ui_ElapsedtimeBar = NULL;
+    ui_ElapsedtimeLabel = NULL;
     ui_TemperatureArc = NULL;
     ui_TemperatureImgButton = NULL;
+    ui_TemperatureLabel0 = NULL;
     ui_HumidityArc = NULL;
     ui_HumidityImgButton = NULL;
-    ui_BatteryBar = NULL;
-    ui_TimeLabel = NULL;
-    ui_DateLabel = NULL;
-    ui_ElapsedtimeBar = NULL;
+    ui_HumidityLabel0 = NULL;
+    ui_HeartrateArc = NULL;
     ui_HeartrateImgButton = NULL;
-    ui_ElapsedtimeLabel = NULL;
+    ui_HeartrateLabel0 = NULL;
 
 }

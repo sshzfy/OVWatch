@@ -27,8 +27,10 @@ extern "C"
     /* 数据结构 */
     typedef struct
     {
-        float temperature; // 温度，单位：℃
-        float humidity;    // 相对湿度，单位：%RH
+        float temperature_raw; // 温度，单位：℃
+        float humidity_raw;    // 相对湿度，单位：%RH
+        float temperature;     // 温度，单位：℃
+        float humidity;        // 相对湿度，单位：%RH
     } AHT_Data_t;
 
     Sensor_Status_t AHT_Init(void);

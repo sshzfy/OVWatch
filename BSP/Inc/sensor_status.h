@@ -27,6 +27,7 @@ extern "C"
         SENSOR_ERR_PARAM = 6U,           // 参数错误
         SENSOR_ERR_CRC = 7U,             // 数据校验失败
         SENSOR_ERR_TIMEOUT = 8U,         // 器件状态等待超时
+        SENSOR_ERR_READBACK = 9U,        // 寄存器回读值不符合预期
         SENSOR_ERR_DRIVER_BASE = 16U,    // 驱动私有错误码起始值
     } Sensor_ErrorCode_t;
 

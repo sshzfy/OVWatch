@@ -7,12 +7,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define UI_SENSOR_TEMP_MIN_C (-20)       // 温度范围：-20℃
-#define UI_SENSOR_TEMP_MAX_C 60          // 温度范围：60℃
-#define UI_SENSOR_HUMIDITY_MIN_PCT 0     // 湿度范围：0-100%
-#define UI_SENSOR_HUMIDITY_MAX_PCT 100   // 湿度范围：0-100%
-#define UI_SENSOR_PA_PER_HPA 100.0f      // Pa 与 hPa 的换算系数
-#define UI_SENSOR_BAROMETER_MIN_HPA 300  // 气压范围：300-1100 hPa
+#define UI_SENSOR_TEMP_MIN_C (-20)
+#define UI_SENSOR_TEMP_MAX_C 60 // 温度范围：-20℃-60℃
+
+#define UI_SENSOR_HUMIDITY_MIN_PCT 0
+#define UI_SENSOR_HUMIDITY_MAX_PCT 100 // 湿度范围：0-100%
+
+#define UI_SENSOR_HEARTRATE_MIN_BPM 0
+#define UI_SENSOR_HEARTRATE_MAX_BPM 160 // 心率范围：0-160 BPM
+
+#define UI_SENSOR_PA_PER_HPA 100.0f // Pa 与 hPa 的换算系数
+#define UI_SENSOR_BAROMETER_MIN_HPA 300
 #define UI_SENSOR_BAROMETER_MAX_HPA 1100 // 气压范围：300-1100 hPa
 
 static bool s_temperature_humidity_valid = false; // 温湿度是否有效
@@ -49,11 +54,9 @@ void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_
 {
     int32_t temperature = UiSensorView_Clamp(UiSensorView_RoundToInt(temperature_c), UI_SENSOR_TEMP_MIN_C, UI_SENSOR_TEMP_MAX_C);
     int32_t humidity = UiSensorView_Clamp(UiSensorView_RoundToInt(humidity_percent), UI_SENSOR_HUMIDITY_MIN_PCT, UI_SENSOR_HUMIDITY_MAX_PCT);
-    bool values_changed = (s_temperature_humidity_valid == false) ||
-                          (temperature != s_last_temperature) ||
-                          (humidity != s_last_humidity);
-    bool home_page_changed = (ui_Home != NULL) && (ui_Home != s_last_home_screen);                      // 首页是否改变
-    bool environment_page_changed = (ui_Environment != NULL) && (ui_Environment != s_last_environment); // 环境页是否改变
+    bool values_changed = (s_temperature_humidity_valid == false) || (temperature != s_last_temperature) || (humidity != s_last_humidity); // 温湿度是否改变
+    bool home_page_changed = (ui_Home != NULL) && (ui_Home != s_last_home_screen);                                                         // 首页是否改变
+    bool environment_page_changed = (ui_Environment != NULL) && (ui_Environment != s_last_environment);                                    // 环境页是否改变
 
     if (ui_Home == NULL)
     {
@@ -73,6 +76,8 @@ void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_
         {
             lv_arc_set_value(ui_TemperatureArc, temperature);
             lv_arc_set_value(ui_HumidityArc, humidity);
+            lv_label_set_text_fmt(ui_TemperatureLabel0, "%d℃", (int)temperature);
+            lv_label_set_text_fmt(ui_HumidityLabel0, "%d%%", (int)humidity);
         }
 
         s_last_home_screen = ui_Home;
@@ -142,4 +147,8 @@ void UiSensorView_UpdateBarometer(float barometer_pressure_pa)
 
     s_last_barometer = barometer;
     s_barometer_valid = true;
+}
+
+void UiSensorView_UpdateHeartrate(float heartrate_bpm)
+{
 }

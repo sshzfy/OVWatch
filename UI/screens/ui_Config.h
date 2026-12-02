@@ -14,6 +14,19 @@ extern "C" {
 extern void ui_Config_screen_init(void);
 extern void ui_Config_screen_destroy(void);
 extern lv_obj_t * ui_Config;
+extern lv_obj_t * ui_ConfigLabel0;
+extern lv_obj_t * ui_ConfigSwitch0;
+extern lv_obj_t * ui_ConfigLabel1;
+extern void ui_event_ConfigSwitch1(lv_event_t * e);
+extern lv_obj_t * ui_ConfigSwitch1;
+extern lv_obj_t * ui_ConfigDropdown0;
+extern lv_obj_t * ui_ConfigLabel2;
+extern lv_obj_t * ui_Slider1;
+extern lv_obj_t * ui_ConfigLabel3;
+extern lv_obj_t * ui_ConfigLabel4;
+extern lv_obj_t * ui_ConfigLabel5;
+extern lv_obj_t * ui_ConfigLabel6;
+extern lv_obj_t * ui_ConfigImgButton0;
 // CUSTOM VARIABLES
 
 #ifdef __cplusplus

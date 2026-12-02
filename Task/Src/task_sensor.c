@@ -48,19 +48,19 @@ static void TaskEnvironment(void *pvParameters)
 static void TaskBarometer(void *pvParameters)
 {
     TickType_t last_wake_tick = xTaskGetTickCount();
-    Barometer_Data_t barometer_data;
+    SPL06_Data_t spl06_data;
 
     (void)pvParameters;
     UiDebug_ReportError(14U); /* 气压任务启动 */
 
     for (;;)
     {
-        Sensor_Status_t read_result = Barometer_Read(&barometer_data);
+        Sensor_Status_t read_result = SPL06_Read(&spl06_data);
 
         if (read_result == SENSOR_OK)
         {
             if ((s_barometer_queue != NULL) &&
-                (xQueueOverwrite(s_barometer_queue, &barometer_data) == pdPASS))
+                (xQueueOverwrite(s_barometer_queue, &spl06_data) == pdPASS))
             {
                 UiDebug_ReportError(15U); /* 气压数据已发布 */
             }
@@ -129,7 +129,7 @@ bool TaskSensor_Create(uint8_t ready_flags)
 
     if (barometer_ready)
     {
-        s_barometer_queue = xQueueCreate(1U, sizeof(Barometer_Data_t));
+        s_barometer_queue = xQueueCreate(1U, sizeof(SPL06_Data_t));
         if (s_barometer_queue != NULL)
         {
             if (xTaskCreate(TaskBarometer, TASK_BAROMETER_NAME, TASK_BAROMETER_STACK_WORDS, NULL, TASK_BAROMETER_PRIORITY, &barometer_task) == pdPASS)
@@ -182,7 +182,7 @@ bool TaskSensor_ConsumeEnvironment(AHT_Data_t *data)
 }
 
 /** @brief 非阻塞消费最新气压数据 */
-bool TaskSensor_ConsumeBarometer(Barometer_Data_t *data)
+bool TaskSensor_ConsumeBarometer(SPL06_Data_t *data)
 {
     if ((data == NULL) || (s_barometer_queue == NULL))
     {

@@ -66,7 +66,7 @@ void ui_Environment_screen_init(void)
     lv_obj_set_height(ui_TemperatureLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_TemperatureLabel, 37);
     lv_obj_set_y(ui_TemperatureLabel, 245);
-    lv_label_set_text(ui_TemperatureLabel, "26℃");
+    lv_label_set_text(ui_TemperatureLabel, "--℃");
     lv_obj_set_style_text_color(ui_TemperatureLabel, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_TemperatureLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -79,7 +79,7 @@ void ui_Environment_screen_init(void)
     lv_obj_set_height(ui_HumidityLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_HumidityLabel, 167);
     lv_obj_set_y(ui_HumidityLabel, 245);
-    lv_label_set_text(ui_HumidityLabel, "50%");
+    lv_label_set_text(ui_HumidityLabel, "--%");
     lv_obj_set_style_text_color(ui_HumidityLabel, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_HumidityLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -110,7 +110,7 @@ void ui_Environment_screen_init(void)
     lv_obj_set_height(ui_BarometerLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_BarometerLabel, 87);
     lv_obj_set_y(ui_BarometerLabel, 245);
-    lv_label_set_text(ui_BarometerLabel, "1013hPa");
+    lv_label_set_text(ui_BarometerLabel, "--hPa");
     lv_obj_set_style_text_color(ui_BarometerLabel, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_BarometerLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);

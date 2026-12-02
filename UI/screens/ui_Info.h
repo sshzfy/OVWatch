@@ -14,7 +14,10 @@ extern "C" {
 extern void ui_Info_screen_init(void);
 extern void ui_Info_screen_destroy(void);
 extern lv_obj_t * ui_Info;
-extern lv_obj_t * ui_Panel2;
+extern lv_obj_t * ui_DeveloperLabel;
+extern lv_obj_t * ui_OSLabel;
+extern lv_obj_t * ui_GSLabel;
+extern lv_obj_t * ui_VersionLabel;
 // CUSTOM VARIABLES
 
 #ifdef __cplusplus

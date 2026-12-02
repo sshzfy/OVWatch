@@ -6,7 +6,27 @@
 #include "../ui.h"
 
 lv_obj_t * ui_Config = NULL;
+lv_obj_t * ui_ConfigLabel0 = NULL;
+lv_obj_t * ui_ConfigSwitch0 = NULL;
+lv_obj_t * ui_ConfigLabel1 = NULL;
+lv_obj_t * ui_ConfigSwitch1 = NULL;
+lv_obj_t * ui_ConfigDropdown0 = NULL;
+lv_obj_t * ui_ConfigLabel2 = NULL;
+lv_obj_t * ui_Slider1 = NULL;
+lv_obj_t * ui_ConfigLabel3 = NULL;
+lv_obj_t * ui_ConfigLabel4 = NULL;
+lv_obj_t * ui_ConfigLabel5 = NULL;
+lv_obj_t * ui_ConfigLabel6 = NULL;
+lv_obj_t * ui_ConfigImgButton0 = NULL;
 // event funtions
+void ui_event_ConfigSwitch1(lv_event_t * e)
+{
+    lv_event_code_t event_code = lv_event_get_code(e);
+
+    if(event_code == LV_EVENT_CLICKED) {
+        _ui_flag_modify(ui_ConfigDropdown0, LV_OBJ_FLAG_CLICKABLE, _UI_MODIFY_FLAG_TOGGLE);
+    }
+}
 
 // build funtions
 
@@ -17,6 +37,158 @@ void ui_Config_screen_init(void)
     lv_obj_set_style_bg_color(ui_Config, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Config, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
+    ui_ConfigLabel0 = lv_label_create(ui_Config);
+    lv_obj_set_width(ui_ConfigLabel0, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ConfigLabel0, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ConfigLabel0, 10);
+    lv_obj_set_y(ui_ConfigLabel0, 10);
+    lv_label_set_text(ui_ConfigLabel0, "抬腕亮屏");
+    lv_obj_set_style_text_color(ui_ConfigLabel0, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigLabel0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_ConfigLabel0, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigSwitch0 = lv_switch_create(ui_Config);
+    lv_obj_set_width(ui_ConfigSwitch0, 50);
+    lv_obj_set_height(ui_ConfigSwitch0, 25);
+    lv_obj_set_x(ui_ConfigSwitch0, 180);
+    lv_obj_set_y(ui_ConfigSwitch0, 5);
+    lv_obj_set_style_bg_color(ui_ConfigSwitch0, lv_color_hex(0x464444),
+                              (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_ConfigSwitch0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigLabel1 = lv_label_create(ui_Config);
+    lv_obj_set_width(ui_ConfigLabel1, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ConfigLabel1, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ConfigLabel1, 10);
+    lv_obj_set_y(ui_ConfigLabel1, 50);
+    lv_label_set_text(ui_ConfigLabel1, "屏幕常亮");
+    lv_obj_set_style_text_color(ui_ConfigLabel1, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigLabel1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_ConfigLabel1, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigSwitch1 = lv_switch_create(ui_Config);
+    lv_obj_set_width(ui_ConfigSwitch1, 50);
+    lv_obj_set_height(ui_ConfigSwitch1, 25);
+    lv_obj_set_x(ui_ConfigSwitch1, 179);
+    lv_obj_set_y(ui_ConfigSwitch1, 45);
+    lv_obj_set_style_bg_color(ui_ConfigSwitch1, lv_color_hex(0x464444),
+                              (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_ConfigSwitch1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigDropdown0 = lv_dropdown_create(ui_Config);
+    lv_dropdown_set_options(ui_ConfigDropdown0, "5s\n10s\n15s\n30s\n60s");
+    lv_obj_set_width(ui_ConfigDropdown0, 100);
+    lv_obj_set_height(ui_ConfigDropdown0, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ConfigDropdown0, 130);
+    lv_obj_set_y(ui_ConfigDropdown0, 85);
+    lv_obj_add_flag(ui_ConfigDropdown0, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
+    lv_obj_set_style_text_color(ui_ConfigDropdown0, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigDropdown0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_ConfigDropdown0, lv_color_hex(0x464444),
+                              (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_ConfigDropdown0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_ConfigDropdown0, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_text_color(ui_ConfigDropdown0, lv_color_hex(0x808080),
+                                (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigDropdown0, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(lv_dropdown_get_list(ui_ConfigDropdown0), lv_color_hex(0x464444),
+                              (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(lv_dropdown_get_list(ui_ConfigDropdown0), 255,
+                            (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(lv_dropdown_get_list(ui_ConfigDropdown0), lv_color_hex(0x484848),
+                              (lv_style_selector_t) LV_PART_SCROLLBAR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(lv_dropdown_get_list(ui_ConfigDropdown0), 255,
+                            (lv_style_selector_t) LV_PART_SCROLLBAR | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(lv_dropdown_get_list(ui_ConfigDropdown0), lv_color_hex(0x323232),
+                              (lv_style_selector_t) LV_PART_SELECTED | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(lv_dropdown_get_list(ui_ConfigDropdown0), 255,
+                            (lv_style_selector_t) LV_PART_SELECTED | LV_STATE_DEFAULT);
+
+    ui_ConfigLabel2 = lv_label_create(ui_Config);
+    lv_obj_set_width(ui_ConfigLabel2, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ConfigLabel2, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ConfigLabel2, 11);
+    lv_obj_set_y(ui_ConfigLabel2, 95);
+    lv_label_set_text(ui_ConfigLabel2, "亮屏时间");
+    lv_obj_set_style_text_color(ui_ConfigLabel2, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigLabel2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_ConfigLabel2, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_Slider1 = lv_slider_create(ui_Config);
+    lv_slider_set_value(ui_Slider1, 50, LV_ANIM_OFF);
+    if(lv_slider_get_mode(ui_Slider1) == LV_SLIDER_MODE_RANGE) lv_slider_set_left_value(ui_Slider1, 0, LV_ANIM_OFF);
+    lv_obj_set_width(ui_Slider1, 150);
+    lv_obj_set_height(ui_Slider1, 10);
+    lv_obj_set_x(ui_Slider1, 40);
+    lv_obj_set_y(ui_Slider1, 170);
+    lv_obj_set_style_bg_color(ui_Slider1, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_Slider1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(ui_Slider1, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_KNOB | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_Slider1, 255, (lv_style_selector_t)LV_PART_KNOB | LV_STATE_DEFAULT);
+
+    ui_ConfigLabel3 = lv_label_create(ui_Config);
+    lv_obj_set_width(ui_ConfigLabel3, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ConfigLabel3, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ConfigLabel3, 10);
+    lv_obj_set_y(ui_ConfigLabel3, 135);
+    lv_label_set_text(ui_ConfigLabel3, "屏幕亮度");
+    lv_obj_set_style_text_color(ui_ConfigLabel3, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigLabel3, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_ConfigLabel3, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_grad_dir(ui_ConfigLabel3, LV_GRAD_DIR_NONE, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigLabel4 = lv_label_create(ui_Config);
+    lv_obj_set_width(ui_ConfigLabel4, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ConfigLabel4, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ConfigLabel4, 10);
+    lv_obj_set_y(ui_ConfigLabel4, 168);
+    lv_label_set_text(ui_ConfigLabel4, "0%");
+    lv_obj_set_style_text_color(ui_ConfigLabel4, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigLabel4, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_ConfigLabel4, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigLabel5 = lv_label_create(ui_Config);
+    lv_obj_set_width(ui_ConfigLabel5, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ConfigLabel5, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ConfigLabel5, 200);
+    lv_obj_set_y(ui_ConfigLabel5, 168);
+    lv_label_set_text(ui_ConfigLabel5, "100%");
+    lv_obj_set_style_text_color(ui_ConfigLabel5, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigLabel5, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_ConfigLabel5, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigLabel6 = lv_label_create(ui_Config);
+    lv_obj_set_width(ui_ConfigLabel6, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ConfigLabel6, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ConfigLabel6, 10);
+    lv_obj_set_y(ui_ConfigLabel6, 228);
+    lv_label_set_text(ui_ConfigLabel6, "关机");
+    lv_obj_set_style_text_color(ui_ConfigLabel6, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_ConfigLabel6, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_ConfigLabel6, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigImgButton0 = lv_imgbtn_create(ui_Config);
+    lv_imgbtn_set_src(ui_ConfigImgButton0, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_power_off_png, NULL);
+    lv_obj_set_width(ui_ConfigImgButton0, 30);
+    lv_obj_set_height(ui_ConfigImgButton0, 30);
+    lv_obj_set_x(ui_ConfigImgButton0, 200);
+    lv_obj_set_y(ui_ConfigImgButton0, 220);
+
+    lv_obj_add_event_cb(ui_ConfigSwitch1, ui_event_ConfigSwitch1, LV_EVENT_ALL, NULL);
+
 }
 
 void ui_Config_screen_destroy(void)
@@ -25,5 +197,17 @@ void ui_Config_screen_destroy(void)
 
     // NULL screen variables
     ui_Config = NULL;
+    ui_ConfigLabel0 = NULL;
+    ui_ConfigSwitch0 = NULL;
+    ui_ConfigLabel1 = NULL;
+    ui_ConfigSwitch1 = NULL;
+    ui_ConfigDropdown0 = NULL;
+    ui_ConfigLabel2 = NULL;
+    ui_Slider1 = NULL;
+    ui_ConfigLabel3 = NULL;
+    ui_ConfigLabel4 = NULL;
+    ui_ConfigLabel5 = NULL;
+    ui_ConfigLabel6 = NULL;
+    ui_ConfigImgButton0 = NULL;
 
 }

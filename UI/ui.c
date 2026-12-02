@@ -46,7 +46,6 @@ void ui_destroy(void)
     ui_Setting_screen_destroy();
     ui_Timer_screen_destroy();
     ui_Calendar_screen_destroy();
-    ui_Bluetooth_screen_destroy();
     ui_Compass_screen_destroy();
     ui_Config_screen_destroy();
     ui_Info_screen_destroy();

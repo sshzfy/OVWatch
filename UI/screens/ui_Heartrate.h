@@ -14,10 +14,9 @@ extern "C" {
 extern void ui_Heartrate_screen_init(void);
 extern void ui_Heartrate_screen_destroy(void);
 extern lv_obj_t * ui_Heartrate;
-extern lv_obj_t * ui_HearrateImage;
+extern lv_obj_t * ui_HeartbeatImage;
+extern lv_obj_t * ui_HeartbeatLabel;
 extern lv_obj_t * ui_Label0;
-extern lv_obj_t * ui_Label1;
-extern lv_obj_t * ui_Heartratelabel;
 // CUSTOM VARIABLES
 
 #ifdef __cplusplus

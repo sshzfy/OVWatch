@@ -20,7 +20,7 @@ extern "C"
     bool TaskSensor_Create(uint8_t ready_flags);
     bool TaskSensor_ConsumeEnvironment(AHT_Data_t *data);
     bool TaskSensor_ConsumeMotion(MPU_RawData_t *data);
-    bool TaskSensor_ConsumeBarometer(Barometer_Data_t *data);
+    bool TaskSensor_ConsumeBarometer(SPL06_Data_t *data);
 
 #ifdef __cplusplus
 }

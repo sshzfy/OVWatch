@@ -6,10 +6,9 @@
 #include "../ui.h"
 
 lv_obj_t * ui_Heartrate = NULL;
-lv_obj_t * ui_HearrateImage = NULL;
+lv_obj_t * ui_HeartbeatImage = NULL;
+lv_obj_t * ui_HeartbeatLabel = NULL;
 lv_obj_t * ui_Label0 = NULL;
-lv_obj_t * ui_Label1 = NULL;
-lv_obj_t * ui_Heartratelabel = NULL;
 // event funtions
 
 // build funtions
@@ -21,49 +20,35 @@ void ui_Heartrate_screen_init(void)
     lv_obj_set_style_bg_color(ui_Heartrate, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Heartrate, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_HearrateImage = lv_img_create(ui_Heartrate);
-    lv_img_set_src(ui_HearrateImage, &ui_img_heartbeat_png);
-    lv_obj_set_width(ui_HearrateImage, 100);
-    lv_obj_set_height(ui_HearrateImage, 100);
-    lv_obj_set_x(ui_HearrateImage, 70);
-    lv_obj_set_y(ui_HearrateImage, 10);
-    lv_obj_add_flag(ui_HearrateImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_HearrateImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    ui_HeartbeatImage = lv_img_create(ui_Heartrate);
+    lv_img_set_src(ui_HeartbeatImage, &ui_img_heartbeat_png);
+    lv_obj_set_width(ui_HeartbeatImage, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_HeartbeatImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_HeartbeatImage, 80);
+    lv_obj_set_y(ui_HeartbeatImage, 40);
+    lv_obj_add_flag(ui_HeartbeatImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
+    lv_obj_clear_flag(ui_HeartbeatImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+
+    ui_HeartbeatLabel = lv_label_create(ui_Heartrate);
+    lv_obj_set_width(ui_HeartbeatLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_HeartbeatLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_HeartbeatLabel, 80);
+    lv_obj_set_y(ui_HeartbeatLabel, 170);
+    lv_label_set_text(ui_HeartbeatLabel, "120");
+    lv_obj_set_style_text_color(ui_HeartbeatLabel, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_HeartbeatLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_HeartbeatLabel, &ui_font_Cn48, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_Label0 = lv_label_create(ui_Heartrate);
-    lv_obj_set_width(ui_Label0, 64);
-    lv_obj_set_height(ui_Label0, 16);
+    lv_obj_set_width(ui_Label0, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_Label0, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_Label0, 170);
-    lv_obj_set_y(ui_Label0, 200);
+    lv_obj_set_y(ui_Label0, 230);
     lv_label_set_text(ui_Label0, "次/分钟");
     lv_obj_set_style_text_color(ui_Label0, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_Label0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_align(ui_Label0, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_Label0, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_Label1 = lv_label_create(ui_Heartrate);
-    lv_obj_set_width(ui_Label1, 80);
-    lv_obj_set_height(ui_Label1, 16);
-    lv_obj_set_x(ui_Label1, 80);
-    lv_obj_set_y(ui_Label1, 245);
-    lv_label_set_text(ui_Label1, "正在测量...");
-    lv_obj_set_style_text_color(ui_Label1, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_Label1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_align(ui_Label1, LV_TEXT_ALIGN_CENTER, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_Label1, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_Heartratelabel = lv_label_create(ui_Heartrate);
-    lv_obj_set_width(ui_Heartratelabel, 100);
-    lv_obj_set_height(ui_Heartratelabel, 50);
-    lv_obj_set_x(ui_Heartratelabel, 70);
-    lv_obj_set_y(ui_Heartratelabel, 130);
-    lv_label_set_text(ui_Heartratelabel, "120");
-    lv_obj_set_style_text_color(ui_Heartratelabel, lv_color_hex(0xFFFFFF),
-                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_Heartratelabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_align(ui_Heartratelabel, LV_TEXT_ALIGN_CENTER,
-                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_Heartratelabel, &ui_font_Cn48, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
 }
 
@@ -73,9 +58,8 @@ void ui_Heartrate_screen_destroy(void)
 
     // NULL screen variables
     ui_Heartrate = NULL;
-    ui_HearrateImage = NULL;
+    ui_HeartbeatImage = NULL;
+    ui_HeartbeatLabel = NULL;
     ui_Label0 = NULL;
-    ui_Label1 = NULL;
-    ui_Heartratelabel = NULL;
 
 }

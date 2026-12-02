@@ -336,7 +336,7 @@
               <MiscControls>--locale=english</MiscControls>
               <Define>USE_HAL_DRIVER,STM32F411xE</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../BSP/Inc;../Task/Inc;../UI;../UI/screens;../UserLib/FreeRTOS/include;../UserLib/FreeRTOS/portable;../UserLib/Lvgl;../UserLib/Lvgl/lvgl;../UserLib/Lvgl/lvgl/src/core;../UserLib/Lvgl/porting;../UserLib/eMPL</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../BSP/Inc;../Task/Inc;..\User\Inc\UI;..\User\Inc\HeartRate_Algorithm;../UI;../UI/screens;../UserLib/FreeRTOS/include;../UserLib/FreeRTOS/portable;../UserLib/Lvgl;../UserLib/Lvgl/lvgl;../UserLib/Lvgl/lvgl/src/core;../UserLib/Lvgl/porting;../UserLib/eMPL</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -708,6 +708,26 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>Application/User/App</GroupName>
+          <Files>
+            <File>
+              <FileName>heartrate_algorithm.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\HeartRate_Algorithm\heartrate_algorithm.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_navigation.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\UI\ui_navigation.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_sensor_view.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\UI\ui_sensor_view.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>Application/User/BSP</GroupName>
           <Files>
             <File>
@@ -724,6 +744,11 @@
               <FileName>delay.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\BSP\Src\delay.c</FilePath>
+            </File>
+            <File>
+              <FileName>heartrate.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\BSP\Src\heartrate.c</FilePath>
             </File>
             <File>
               <FileName>lcd.c</FileName>
@@ -806,16 +831,6 @@
               <FilePath>..\UI\ui_events.c</FilePath>
             </File>
             <File>
-              <FileName>ui_navigation.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\ui_navigation.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_sensor_view.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\ui_sensor_view.c</FilePath>
-            </File>
-            <File>
               <FileName>ui_helpers.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\ui_helpers.c</FilePath>
@@ -844,6 +859,11 @@
               <FileName>ui_comp_hook.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\components\ui_comp_hook.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_clock_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_clock_png.c</FilePath>
             </File>
             <File>
               <FileName>ui_img_barometer_png.c</FileName>
@@ -936,19 +956,24 @@
               <FilePath>..\UI\images\ui_img_face_png.c</FilePath>
             </File>
             <File>
+              <FileName>ui_img_power_off_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_power_off_png.c</FilePath>
+            </File>
+            <File>
               <FileName>ui_img_pointer_png.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\images\ui_img_pointer_png.c</FilePath>
             </File>
             <File>
-              <FileName>ui_Bluetooth.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\screens\ui_Bluetooth.c</FilePath>
-            </File>
-            <File>
               <FileName>ui_Calendar.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\screens\ui_Calendar.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_Clock.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\screens\ui_Clock.c</FilePath>
             </File>
             <File>
               <FileName>ui_Compass.c</FileName>

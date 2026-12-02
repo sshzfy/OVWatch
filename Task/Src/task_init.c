@@ -74,7 +74,7 @@ static void TaskInit(void *pvParameters)
     if (SensorI2C_Init() == SENSOR_OK)
     {
         Sensor_Status_t aht_result;
-        Sensor_Status_t barometer_result;
+        Sensor_Status_t spl06_result;
 
         aht_result = AHT_Init();
 
@@ -88,16 +88,16 @@ static void TaskInit(void *pvParameters)
             UiDebug_ReportError(50U + (uint32_t)aht_result);
         }
 
-        barometer_result = Barometer_Init();
+        spl06_result = SPL06_Init();
 
-        if (barometer_result == SENSOR_OK)
+        if (spl06_result == SENSOR_OK)
         {
             sensor_ready_flags |= TASK_SENSOR_BAROMETER_READY;
             UiDebug_ReportError(13U);
         }
         else
         {
-            UiDebug_ReportError(80U + (uint32_t)barometer_result);
+            UiDebug_ReportError(80U + (uint32_t)spl06_result);
         }
 
         if (MPU_DMP_Init() == SENSOR_OK)

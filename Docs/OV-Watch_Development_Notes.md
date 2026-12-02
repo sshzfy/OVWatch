@@ -16,6 +16,7 @@
 | 六轴 | MPU6050，软件 I2C（传感器共享总线） | PB13=SDA、PB14=SCL、PB12=INT |
 | 温湿度 | AHT21，同传感器共享总线 | PB13=SDA、PB14=SCL |
 | 气压 | SPL06-001，同传感器共享总线 | PB13=SDA、PB14=SCL |
+| 心率 | EM7028，同传感器共享总线 | PB13=SDA、PB14=SCL、PB12=INT、PB15=LED_EN（四颗外部绿光 LED） |
 | 调试 | USART1，115200 8N1 | PA9=TX、PA10=RX |
 | 电源/按键 | - | PA3=PWR_EN、PA4=WAKE、PA5=KEY1、PA8=BLE_EN、PB15=LED_EN |
 
@@ -25,7 +26,7 @@
 
 ```text
 Core/          CubeMX 生成，只改 USER CODE 区域
-BSP/           板级驱动：delay、lcd、soft_i2c、sensor_i2c、touch、mpu6050、aht21、barometer、wdog、ui_debug
+BSP/           板级驱动：delay、lcd、soft_i2c、sensor_i2c、touch、mpu6050、aht21、barometer、heartrate、wdog、ui_debug
 Task/          FreeRTOS 任务：task_init、task_input、task_display、task_sensor、config.h
 UI/            SquareLine 1.6.3 生成页面 + ui_navigation + ui_sensor_view
 UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
@@ -33,7 +34,7 @@ UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 
 - 显示任务独占 LVGL，所有 `lv_*` 只在 `TaskDisplay` 中调用。
 - 输入任务统一采样 CST816 等输入源，通过单槽队列把状态和手势交给显示任务。
-- MPU6050、AHT21 和 SPL06-001 共用一条软件 I2C 总线 `sensor_i2c`，用两层互斥锁保护。
+- MPU6050、AHT21、SPL06-001 和 EM7028 共用一条软件 I2C 总线 `sensor_i2c`，用两层互斥锁保护。
 
 ### 1.3 当前构建状态
 
@@ -60,17 +61,17 @@ Code=145336 RO-data=221236 RW-data=1036 ZI-data=83452
 
 ### 2.1.1 True Color Alpha 转 Indexed 8-bit
 
-- 转换脚本：`Docs/lvgl_tc_alpha_to_indexed8.py`，只使用 Python 标准库。
+- 转换脚本：`Docs/lvgl_tc_alpha_to_indexed8.py`，只使用 Python 标准库；完整中文说明见 [LVGL_TrueColorAlpha_to_Indexed8_Guide.md](LVGL_TrueColorAlpha_to_Indexed8_Guide.md)。
 - 当前脚本针对 LVGL 16 位色深、`LV_IMG_CF_TRUE_COLOR_ALPHA` 的 C 数组；每个像素为 `RGB565 低字节 + RGB565 高字节 + Alpha`。
 - 转换步骤：
   1. 从 `lv_img_dsc_t` 找到宽高、图片数组和格式；
   2. 将 RGB565 扩展为 RGB888，并保留 Alpha；
-  3. 统计 RGBA 唯一色，透明黑固定在索引 0；
+  3. 统计 RGBA 唯一色，存在透明黑时放到索引 0，否则索引 0 使用首个实际颜色；
   4. 生成 1024 字节 BGRA Palette 和每像素 1 字节的索引数据；
   5. 回读转换结果并逐像素比较，任何差异都会拒绝写入。
-- 脚本不做有损量化；RGBA 唯一色超过 256 时直接报错。
+- 脚本不做有损量化；RGBA 唯一色最多 256 种，超过时直接报错。
 - `LV_COLOR_16_SWAP=0` 使用默认参数，`LV_COLOR_16_SWAP=1` 时增加 `--swap`。
-- 一个 C 文件包含多个 `lv_img_dsc_t` 时，使用 `--symbol <名称>` 指定要转换的图片。
+- 一个 C 文件必须只包含一个 `lv_img_dsc_t`；多图片文件会被拒绝，避免转换时丢失其他图片。
 - 使用示例：
 
 ```powershell
@@ -215,12 +216,29 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 - 主机侧回归测试位于 `Tests/barometer/`，运行 `.\Tests\barometer\run_tests.ps1`；当前 `failures=0`。
 - 当前尚未接入 `TaskInit`、`TaskSensor` 和 UI，后续需要按独立传感器任务的方式接入。
 
-### 2.9 传感器驱动错误码约定
+### 2.9 EM7028 心率传感器
+
+- 驱动文件：`BSP/Src/heartrate.c`、`BSP/Inc/heartrate.h`；规格书位于 `Docs/心率/心率传感器_EM7028_英文规格书.PDF`。
+- 硬件连接：传感器使用公共软件 I2C，7 位地址 `0x24`；`PB13=SDA`、`PB14=SCL`、`PB12=INT`。芯片内部 LED1/LED2 引脚在原理图中未连接，实际四颗绿光 LED 由 `PB15/LED_EN` 经三极管驱动，高电平点亮。
+- 初始化流程：等待上电稳定 -> 软件复位 -> 校验 PID `0x36` -> 关闭 HRS1/HRS2 -> 关闭中断。初始化阶段不选择模式，也不写 `HRS1_CTRL`/`HRS2_CTRL`，结束后模式为 `HEARTRATE_MODE_NONE`。
+- 工作模式由 `HeartRate_Start(mode)` 在运行时选择，三种状态如下：
+  - `HEARTRATE_MODE_NONE`：HRS1/HRS2 全部关闭，外部 LED 关闭，最低功耗；`HeartRate_ReadData()` 返回 `SENSOR_ERR_NOT_READY`。
+  - `HEARTRATE_MODE_LOW_POWER`：HRS2 脉冲模式，1.6 s 周期、128 count 脉宽、全部像素、增益 1，外部 LED 保持关闭；读取 `0x20~0x27`。
+  - `HEARTRATE_MODE_HIGH_PRECISION`：HRS1 连续模式，增益 5、量程 8、25 ms、16 bit，`HRS1_CTRL = 0xE7`；自动打开外部四颗绿光 LED，读取 `0x28~0x2F`。
+- `HeartRate_Stop()` 会同时关闭 HRS1/HRS2 和外部 LED，并回到 `HEARTRATE_MODE_NONE`。切换模式时也会先关闭上一模式，避免两路同时工作。
+- `HeartRate_ReadData()` 根据当前模式读取对应的 8 字节数据，按低字节在前组合成四个 16 位原始通道值，并在返回结构体中标记数据来源模式。该接口输出的是 ADC 原始计数值，不是 BPM，也不会自行切换模式或改变 LED。
+- 本板原理图中 EM7028 内部 LED1/LED2 未连接，因此低功耗 HRS2 模式只关闭外部 LED、使用芯片自身脉冲时序，适合作为低功耗后台/环境检测；真正进行 PPG 心率主动测量时应使用 `HEARTRATE_MODE_HIGH_PRECISION`。
+- 典型调用顺序：`HeartRate_Init()` -> 平时 `HeartRate_Start(HEARTRATE_MODE_LOW_POWER)` -> 主动测量前 `HeartRate_Start(HEARTRATE_MODE_HIGH_PRECISION)` -> 测量结束 `HeartRate_Stop()`。重复调用 `HeartRate_Start()` 会自动切换模式并关闭上一模式。
+- 驱动对外接口：`HeartRate_Init()`、`HeartRate_Start()`、`HeartRate_Stop()`、`HeartRate_GetMode()`、`HeartRate_ReadData()`、`HeartRate_SetLedEnabled()` 和 `HeartRate_SoftReset()`；设备操作由 `s_heartrate_mutex` 串行化，I2C 总线锁仍由 `soft_i2c` 管理。
+- 主机侧测试位于 `Tests/heartrate/`，运行 `.\Tests\heartrate\run_tests.ps1`，覆盖初始化不选模式、两种模式启动/切换/停止、HRS1/HRS2 数据来源、LED 状态、复位和 I2C 错误路径。
+- 当前只完成底层驱动，尚未接入 `TaskInit`、`TaskSensor` 和 UI；BPM 峰值检测/滤波算法需要后续根据实测波形确定。
+
+### 2.10 传感器驱动错误码约定
 
 - 公共定义位于 `BSP/Inc/sensor_status.h`，统一返回类型为 `Sensor_Status_t`（底层为 `uint8_t`）。
 - `0` 固定表示成功，失败只使用正整数，不再使用负数错误码。
 - `1~15` 为跨驱动通用错误，`16+` 为驱动私有错误，避免不同驱动对同一个数字赋予不同含义。
-- 适用对象包括 `soft_i2c`、`sensor_i2c`、AHT21、SPL06-001、MPU6050，以及 CST816S 触摸驱动中的状态型接口；寄存器值、手指数等数据返回接口不套用该约定。
+- 适用对象包括 `soft_i2c`、`sensor_i2c`、AHT21、SPL06-001、EM7028、MPU6050，以及 CST816S 触摸驱动中的状态型接口；寄存器值、手指数等数据返回接口不套用该约定。
 - 调用方必须与 `SENSOR_OK` 比较，不应再写裸 `0`。
 
 | 返回值 | 枚举 | 含义 |
@@ -291,26 +309,6 @@ LVGL 指针输入设备在按压状态下，松手会进入 `indev_proc_release(
 3. `UserLib/Lvgl/lv_conf.h` 将 `LV_INDEV_DEF_READ_PERIOD` 从 30 ms 调整为 10 ms。
 
 Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取消按压。
-
-### 3.4 首页温湿度 Arc 不刷新并显示 E34
-
-**现象**
-
-环境页加入气压计后，AHT21 温湿度数据读取正常，但首页温湿度 Arc 一直不更新，Home 左上角显示 `E34`。
-
-**根因**
-
-- `E34 = 33 + 1`，其中 `1 = SENSOR_ERR_MUTEX`。`TaskEnvironment` 调用 `Barometer_Read()` 时，`Barometer_Init()` 从未执行，气压计设备锁为空，因此返回设备锁错误。
-- `TaskInit` 没有设置 `TASK_SENSOR_BAROMETER_READY`。
-- `TaskSensor_Create` 没有创建 `s_barometer_queue`，`TaskSensor_ConsumeBarometer()` 永远返回 `false`。
-- `TaskDisplay` 使用“AHT 与气压数据同时可消费”的 `&&` 条件，AHT 队列被取走后整次 UI 更新被跳过，导致首页 Arc 不刷新。
-
-**修改**
-
-- `TaskInit` 现在初始化 SPL06-001，并设置气压计就绪标志。
-- AHT21 和气压计各自使用独立任务、独立周期和独立最新值队列。
-- 显示任务分别消费温湿度与气压数据，分别刷新对应 UI 区域。
-- 气压错误码改为独立号段，避免与 AHT21 错误码重叠。
 
 ---
 

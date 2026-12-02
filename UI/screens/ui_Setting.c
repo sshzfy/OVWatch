@@ -4,19 +4,19 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
-#include "../ui_navigation.h"
+#include "../User//Inc/UI/ui_navigation.h"
 
 lv_obj_t * ui_Setting = NULL;
 lv_obj_t * ui_SlidingPanel = NULL;
-lv_obj_t * ui_BluetoothButton = NULL;
-lv_obj_t * ui_BluetoothImage = NULL;
-lv_obj_t * ui_BluetoothLabel = NULL;
-lv_obj_t * ui_StopwatchButton = NULL;
-lv_obj_t * ui_StopwatchImage = NULL;
-lv_obj_t * ui_StopwatchLabel = NULL;
+lv_obj_t * ui_ClockButton = NULL;
+lv_obj_t * ui_ClockImage = NULL;
+lv_obj_t * ui_ClockLabel = NULL;
 lv_obj_t * ui_CalendarButton = NULL;
 lv_obj_t * ui_CalendarImage = NULL;
 lv_obj_t * ui_CalendarLabel = NULL;
+lv_obj_t * ui_StopwatchButton = NULL;
+lv_obj_t * ui_StopwatchImage = NULL;
+lv_obj_t * ui_StopwatchLabel = NULL;
 lv_obj_t * ui_EnvirButton = NULL;
 lv_obj_t * ui_EnvirImage = NULL;
 lv_obj_t * ui_EnvirLabel = NULL;
@@ -33,12 +33,12 @@ lv_obj_t * ui_InfoButton = NULL;
 lv_obj_t * ui_InfoImage = NULL;
 lv_obj_t * ui_InfoLabel = NULL;
 // event funtions
-void ui_event_BluetoothButton(lv_event_t * e)
+void ui_event_ClockButton(lv_event_t * e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-        UiNavigation_GoTo(UI_PAGE_BLUETOOTH);
+        UiNavigation_GoTo(UI_PAGE_CLOCK);
     }
 }
 
@@ -118,39 +118,64 @@ void ui_Setting_screen_init(void)
     lv_obj_set_style_bg_opa(ui_SlidingPanel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_border_width(ui_SlidingPanel, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_BluetoothButton = lv_btn_create(ui_SlidingPanel);
-    lv_obj_set_width(ui_BluetoothButton, 200);
-    lv_obj_set_height(ui_BluetoothButton, 50);
-    lv_obj_add_flag(ui_BluetoothButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_BluetoothButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
-    lv_obj_set_style_bg_color(ui_BluetoothButton, lv_color_hex(0x464444),
+    ui_ClockButton = lv_btn_create(ui_SlidingPanel);
+    lv_obj_set_width(ui_ClockButton, 200);
+    lv_obj_set_height(ui_ClockButton, 50);
+    lv_obj_add_flag(ui_ClockButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
+    lv_obj_clear_flag(ui_ClockButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_set_style_bg_color(ui_ClockButton, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_ClockButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ClockImage = lv_img_create(ui_ClockButton);
+    lv_img_set_src(ui_ClockImage, &ui_img_clock_png);
+    lv_obj_set_width(ui_ClockImage, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ClockImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ClockImage, 0);
+    lv_obj_set_y(ui_ClockImage, 3);
+    lv_obj_add_flag(ui_ClockImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
+    lv_obj_clear_flag(ui_ClockImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+
+    ui_ClockLabel = lv_label_create(ui_ClockButton);
+    lv_obj_set_width(ui_ClockLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_ClockLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_ClockLabel, 40);
+    lv_obj_set_y(ui_ClockLabel, 10);
+    lv_label_set_text(ui_ClockLabel, "时钟");
+    lv_obj_set_style_text_font(ui_ClockLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_CalendarButton = lv_btn_create(ui_SlidingPanel);
+    lv_obj_set_width(ui_CalendarButton, 200);
+    lv_obj_set_height(ui_CalendarButton, 50);
+    lv_obj_set_x(ui_CalendarButton, 0);
+    lv_obj_set_y(ui_CalendarButton, 60);
+    lv_obj_add_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
+    lv_obj_clear_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_set_style_bg_color(ui_CalendarButton, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_BluetoothButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_CalendarButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_BluetoothImage = lv_img_create(ui_BluetoothButton);
-    lv_img_set_src(ui_BluetoothImage, &ui_img_bluetooth_png);
-    lv_obj_set_width(ui_BluetoothImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_BluetoothImage, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_BluetoothImage, 0);
-    lv_obj_set_y(ui_BluetoothImage, 3);
-    lv_obj_add_flag(ui_BluetoothImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_BluetoothImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    ui_CalendarImage = lv_img_create(ui_CalendarButton);
+    lv_img_set_src(ui_CalendarImage, &ui_img_calendar_png);
+    lv_obj_set_width(ui_CalendarImage, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_CalendarImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_CalendarImage, 0);
+    lv_obj_set_y(ui_CalendarImage, 3);
+    lv_obj_add_flag(ui_CalendarImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
+    lv_obj_clear_flag(ui_CalendarImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
 
-    ui_BluetoothLabel = lv_label_create(ui_BluetoothButton);
-    lv_obj_set_width(ui_BluetoothLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_BluetoothLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_BluetoothLabel, 40);
-    lv_obj_set_y(ui_BluetoothLabel, 10);
-    lv_label_set_text(ui_BluetoothLabel, "蓝牙");
-    lv_obj_set_style_text_align(ui_BluetoothLabel, LV_TEXT_ALIGN_LEFT,
-                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_BluetoothLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    ui_CalendarLabel = lv_label_create(ui_CalendarButton);
+    lv_obj_set_width(ui_CalendarLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_CalendarLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_CalendarLabel, 40);
+    lv_obj_set_y(ui_CalendarLabel, 10);
+    lv_label_set_text(ui_CalendarLabel, "日历");
+    lv_obj_set_style_text_font(ui_CalendarLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_StopwatchButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_StopwatchButton, 200);
     lv_obj_set_height(ui_StopwatchButton, 50);
     lv_obj_set_x(ui_StopwatchButton, 0);
-    lv_obj_set_y(ui_StopwatchButton, 60);
+    lv_obj_set_y(ui_StopwatchButton, 120);
     lv_obj_add_flag(ui_StopwatchButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
     lv_obj_clear_flag(ui_StopwatchButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
     lv_obj_set_style_bg_color(ui_StopwatchButton, lv_color_hex(0x464444),
@@ -175,34 +200,6 @@ void ui_Setting_screen_init(void)
     lv_obj_set_style_text_align(ui_StopwatchLabel, LV_TEXT_ALIGN_LEFT,
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_StopwatchLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_CalendarButton = lv_btn_create(ui_SlidingPanel);
-    lv_obj_set_width(ui_CalendarButton, 200);
-    lv_obj_set_height(ui_CalendarButton, 50);
-    lv_obj_set_x(ui_CalendarButton, 0);
-    lv_obj_set_y(ui_CalendarButton, 120);
-    lv_obj_add_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
-    lv_obj_set_style_bg_color(ui_CalendarButton, lv_color_hex(0x464444),
-                              (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_CalendarButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_CalendarImage = lv_img_create(ui_CalendarButton);
-    lv_img_set_src(ui_CalendarImage, &ui_img_calendar_png);
-    lv_obj_set_width(ui_CalendarImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_CalendarImage, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_CalendarImage, 0);
-    lv_obj_set_y(ui_CalendarImage, 3);
-    lv_obj_add_flag(ui_CalendarImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_CalendarImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
-
-    ui_CalendarLabel = lv_label_create(ui_CalendarButton);
-    lv_obj_set_width(ui_CalendarLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_CalendarLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_CalendarLabel, 40);
-    lv_obj_set_y(ui_CalendarLabel, 10);
-    lv_label_set_text(ui_CalendarLabel, "日历");
-    lv_obj_set_style_text_font(ui_CalendarLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_EnvirButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_EnvirButton, 200);
@@ -342,9 +339,9 @@ void ui_Setting_screen_init(void)
     lv_label_set_text(ui_InfoLabel, "详细信息");
     lv_obj_set_style_text_font(ui_InfoLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    lv_obj_add_event_cb(ui_BluetoothButton, ui_event_BluetoothButton, LV_EVENT_ALL, NULL);
-    lv_obj_add_event_cb(ui_StopwatchButton, ui_event_StopwatchButton, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_ClockButton, ui_event_ClockButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_CalendarButton, ui_event_CalendarButton, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_StopwatchButton, ui_event_StopwatchButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_EnvirButton, ui_event_EnvirButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_HealthButton, ui_event_HealthButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_CompassButton, ui_event_CompassButton, LV_EVENT_ALL, NULL);
@@ -360,15 +357,15 @@ void ui_Setting_screen_destroy(void)
     // NULL screen variables
     ui_Setting = NULL;
     ui_SlidingPanel = NULL;
-    ui_BluetoothButton = NULL;
-    ui_BluetoothImage = NULL;
-    ui_BluetoothLabel = NULL;
-    ui_StopwatchButton = NULL;
-    ui_StopwatchImage = NULL;
-    ui_StopwatchLabel = NULL;
+    ui_ClockButton = NULL;
+    ui_ClockImage = NULL;
+    ui_ClockLabel = NULL;
     ui_CalendarButton = NULL;
     ui_CalendarImage = NULL;
     ui_CalendarLabel = NULL;
+    ui_StopwatchButton = NULL;
+    ui_StopwatchImage = NULL;
+    ui_StopwatchLabel = NULL;
     ui_EnvirButton = NULL;
     ui_EnvirImage = NULL;
     ui_EnvirLabel = NULL;
