@@ -34,3 +34,13 @@ void StopCounting(lv_event_t * e)
 {
 	// Your code here
 }
+
+void ChangeClockSystem(lv_event_t * e)
+{
+	// Your code here
+}
+
+void ConfirmClock(lv_event_t * e)
+{
+	// Your code here
+}

@@ -1,8 +1,9 @@
-#include "ui_sensor_view.h"
+#include "ui_view.h"
 
 #include "lvgl/lvgl.h"
 #include "screens/ui_Environment.h"
 #include "screens/ui_Home.h"
+#include "rtc.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -27,6 +28,8 @@ static int32_t s_last_humidity = 0;               // 最新湿度值
 static int32_t s_last_barometer = 0;              // 最新气压值
 static lv_obj_t *s_last_home_screen = NULL;       // 最新首页指针
 static lv_obj_t *s_last_environment = NULL;       // 最新环境页指针
+
+const char *s_week_days[] = {"Mon.", "Tue.", "Wed.", "Thu.", "Fri.", "Sat.", "Sun."};
 
 /** @brief 对浮点数进行四舍五入取整 */
 static int32_t UiSensorView_RoundToInt(float value)
@@ -151,4 +154,20 @@ void UiSensorView_UpdateBarometer(float barometer_pressure_pa)
 
 void UiSensorView_UpdateHeartrate(float heartrate_bpm)
 {
+}
+
+void UiView_UpdateTime(void)
+{
+    if (ui_Home != NULL)
+    {
+        RTC_TimeTypeDef rtc_time;
+        RTC_DateTypeDef rtc_date;
+        HAL_RTC_GetTime(&hrtc, &rtc_time, RTC_FORMAT_BIN);
+        HAL_RTC_GetDate(&hrtc, &rtc_date, RTC_FORMAT_BIN);
+        lv_label_set_text_fmt(ui_DateLabel, "%02d-%02d-%02d %s", rtc_date.Year, rtc_date.Month, rtc_date.Date, s_week_days[rtc_date.WeekDay - 1]);
+        lv_label_set_text_fmt(ui_TimeLabel, "%02d:%02d", rtc_time.Hours, rtc_time.Minutes);
+
+        int32_t elapsed_time = (int32_t)((rtc_time.Hours * 60U) + (rtc_time.Minutes * 60U));
+        lv_bar_set_value(ui_ElapsedtimeBar, elapsed_time, LV_ANIM_OFF);
+    }
 }

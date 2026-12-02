@@ -77,6 +77,10 @@ void Error_Handler(void);
 #define USART_TX_GPIO_Port GPIOA
 #define USART_RX_Pin GPIO_PIN_10
 #define USART_RX_GPIO_Port GPIOA
+#define EEPROM_SDA_Pin GPIO_PIN_11
+#define EEPROM_SDA_GPIO_Port GPIOA
+#define EEPROM_SCL_Pin GPIO_PIN_12
+#define EEPROM_SCL_GPIO_Port GPIOA
 #define TOUCH_RST_Pin GPIO_PIN_15
 #define TOUCH_RST_GPIO_Port GPIOA
 #define TOUCH_SDA_Pin GPIO_PIN_4

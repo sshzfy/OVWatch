@@ -22,11 +22,11 @@ static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
     {
         {&ui_Home,        ui_Home_screen_init, ui_Home_screen_destroy,               "Home"},
         {&ui_Setting,     ui_Setting_screen_init, ui_Setting_screen_destroy,         "Setting"},    
-        {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, "Environment"},
-        {&ui_Heartrate,   ui_Heartrate_screen_init, ui_Heartrate_screen_destroy,     "Heartrate"},
-        {&ui_Timer,       ui_Timer_screen_init, ui_Timer_screen_destroy,             "Timer"},
         {&ui_Clock,       ui_Clock_screen_init, ui_Clock_screen_destroy,             "Clock"},
         {&ui_Calendar,    ui_Calendar_screen_init, ui_Calendar_screen_destroy,       "Calendar"},
+        {&ui_Timer,       ui_Timer_screen_init, ui_Timer_screen_destroy,             "Timer"},
+        {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, "Environment"},
+        {&ui_Heartrate,   ui_Heartrate_screen_init, ui_Heartrate_screen_destroy,     "Heartrate"},
         {&ui_Compass,     ui_Compass_screen_init, ui_Compass_screen_destroy,         "Compass"},
         {&ui_Config,      ui_Config_screen_init, ui_Config_screen_destroy,           "Config"},
         {&ui_Info,        ui_Info_screen_init, ui_Info_screen_destroy,               "Info"}};

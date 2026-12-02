@@ -1,5 +1,5 @@
-#ifndef __UI_SENSOR_VIEW_H__
-#define __UI_SENSOR_VIEW_H__
+#ifndef __UI_VIEW_H__
+#define __UI_VIEW_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -9,8 +9,10 @@ extern "C"
     void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent);
     void UiSensorView_UpdateBarometer(float barometer_pressure_pa);
 
+    void UiView_UpdateTime(void);
+
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* __UI_SENSOR_VIEW_H__ */
+#endif /* __UI_VIEW_H__ */

@@ -15,11 +15,11 @@ extern "C"
     {
         UI_PAGE_HOME = 0,    // 主屏幕
         UI_PAGE_SETTING,     // 功能菜单
-        UI_PAGE_ENVIRONMENT, // 温湿度页面
-        UI_PAGE_HEARTRATE,   // 心率页面
-        UI_PAGE_TIMER,       // 秒表页面
         UI_PAGE_CLOCK,       // 时钟页面
         UI_PAGE_CALENDAR,    // 日历页面
+        UI_PAGE_TIMER,       // 秒表页面
+        UI_PAGE_ENVIRONMENT, // 温湿度页面
+        UI_PAGE_HEARTRATE,   // 心率页面
         UI_PAGE_COMPASS,     // 指南针页面
         UI_PAGE_CONFIG,      // 配置页面
         UI_PAGE_INFO,        // 信息页面

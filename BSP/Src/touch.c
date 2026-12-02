@@ -24,7 +24,6 @@ static bool s_release_seen = false; // 是否已经检测到松手
 
 static SemaphoreHandle_t s_touch_mutex = NULL; // 触摸设备事务锁
 
-/** @brief 创建触摸设备锁和独立触摸总线锁。 */
 static uint8_t Touch_CreateMutex(void)
 {
     if ((s_touch_mutex == NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))

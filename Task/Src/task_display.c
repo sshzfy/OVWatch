@@ -8,7 +8,7 @@
 #include "ui.h"
 #include "ui_debug.h"
 #include "ui_navigation.h"
-#include "ui_sensor_view.h"
+#include "ui_view.h"
 
 #include "FreeRTOS.h"
 #include "task.h"
@@ -86,13 +86,15 @@ static void TaskDisplay(void *pvParameters)
             UiSensorView_UpdateTemperatureHumidity(environment_data.temperature, environment_data.humidity);
             UiDebug_ReportError(41U);
         }
-
         if (TaskSensor_ConsumeBarometer(&barometer_data) == true)
         {
             UiDebug_ReportError(42U);
             UiSensorView_UpdateBarometer(barometer_data.pressure_comp);
             UiDebug_ReportError(43U);
         }
+
+        /* 更新日期时间 */
+        UiView_UpdateTime();
 
         /* 诊断上报只由显示任务消费，避免其他任务直接操作 LVGL。 */
         UiDebug_Process();

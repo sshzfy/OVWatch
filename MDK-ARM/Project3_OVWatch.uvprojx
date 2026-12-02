@@ -336,7 +336,7 @@
               <MiscControls>--locale=english</MiscControls>
               <Define>USE_HAL_DRIVER,STM32F411xE</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../BSP/Inc;../Task/Inc;..\User\Inc\UI;..\User\Inc\HeartRate_Algorithm;../UI;../UI/screens;../UserLib/FreeRTOS/include;../UserLib/FreeRTOS/portable;../UserLib/Lvgl;../UserLib/Lvgl/lvgl;../UserLib/Lvgl/lvgl/src/core;../UserLib/Lvgl/porting;../UserLib/eMPL</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../BSP/Inc;../Task/Inc;../User/Inc/UI;../User/Inc/HeartRate_Algorithm;../UI;../UI/screens;../UserLib/FreeRTOS/include;../UserLib/FreeRTOS/portable;../UserLib/Lvgl;../UserLib/Lvgl/lvgl;../UserLib/Lvgl/lvgl/src/core;../UserLib/Lvgl/porting;../UserLib/eMPL</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -721,9 +721,9 @@
               <FilePath>..\User\Src\UI\ui_navigation.c</FilePath>
             </File>
             <File>
-              <FileName>ui_sensor_view.c</FileName>
+              <FileName>ui_view.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\User\Src\UI\ui_sensor_view.c</FilePath>
+              <FilePath>..\User\Src\UI\ui_view.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -739,6 +739,11 @@
               <FileName>barometer.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\BSP\Src\barometer.c</FilePath>
+            </File>
+            <File>
+              <FileName>bl24c02f.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\BSP\Src\bl24c02f.c</FilePath>
             </File>
             <File>
               <FileName>delay.c</FileName>
