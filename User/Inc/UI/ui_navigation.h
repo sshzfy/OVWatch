@@ -13,7 +13,7 @@ extern "C"
     /* ================ 页面编号 ================ */
     typedef enum
     {
-        UI_PAGE_HOME = 0,          // 主屏幕
+        UI_PAGE_HOME = 0U,         // 主屏幕
         UI_PAGE_SETTING,           // 功能菜单
         UI_PAGE_CLOCK,             // 时钟页面
         UI_PAGE_CALENDAR,          // 日历页面

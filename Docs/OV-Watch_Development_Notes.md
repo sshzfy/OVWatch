@@ -40,11 +40,11 @@ UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 ### 1.3 当前构建状态
 
 ```text
-0 Error(s), 22 Warning(s)
-Code=145336 RO-data=221236 RW-data=1036 ZI-data=83452
+0 Error(s), 24 Warning(s)
+Code=163464 RO-data=231452 RW-data=1232 ZI-data=87848
 ```
 
-当前工程完整编译通过；22 条警告全部来自 SquareLine `ui_helpers.c` 和 LVGL 上游源码，本次修改的 BSP、Task 与 eMPL 接入文件无警告。
+当前工程完整编译通过。24 条警告来自 LVGL 上游、heartrate 驱动以及尚未接入页面生命周期流程的 `UiNavigation_DestroyPage()`，本轮 LCD DMA 修改没有新增警告。
 
 ---
 
@@ -54,7 +54,8 @@ Code=145336 RO-data=221236 RW-data=1036 ZI-data=83452
 
 - ST7789 驱动在 `BSP/Src/lcd.c`，坐标统一在驱动内加 20 像素 Y 偏移。
 - LVGL 8.3.11，16 位色深，`LV_COLOR_16_SWAP=0`。
-- `lv_port_disp.c` 支持 16/32 位色深，当前使用 16 位路径。
+- lv_port_disp.c 支持 16/32 位色深，当前使用 16 位路径。
+- 当前显示链路使用双 10 行绘制缓冲和整区域异步 DMA，详见 2.12。
 - SquareLine 导出的页面在 `UI/`；19 张图片中 17 张为 `LV_IMG_CF_INDEXED_8BIT`，`face.png` 和 `setting.png` 保留 `LV_IMG_CF_TRUE_COLOR_ALPHA`。
 - 气压计图标 `barometer.png` 为 25×25，原始像素只有 162 种 RGBA 颜色，已无损转换为 8 位索引色（1024 字节 Palette + 625 字节索引）。
 - SquareLine 重新导出可能把该图片恢复为 True Color Alpha，并覆盖 `ui.h` 的声明；导出后需重新转换，并确认 `ui_img_barometer_png.c`、`ui.h`、`CMakeLists.txt` 和 `filelist.txt` 均保留。
@@ -320,6 +321,54 @@ y_calibrated = clamp(raw_y + offset_y, 0, 279)
 - 进入重新校准会立即清除旧 EEPROM 记录；校准中途断电或返回时，下次启动会再次要求校准。
 - 目标框只覆盖屏幕中心 ±48 px，原始坐标偏差超过约 60 px 时可能无法完成校准。
 
+### 2.12 LCD 双缓冲与 DMA 异步刷新
+
+**实现状态：**代码已实现并通过主机测试与 Keil 构建；实际屏幕效果仍需烧录后验证。
+
+**修改前的问题：**
+
+- LVGL 只有单个 `240 × 10` 绘制缓冲。
+- `lv_port_disp.c` 在 `flush_cb` 中逐行转换 RGB565，并逐行调用阻塞式 `Lcd_DrawPixels()`。
+- 每个 10 行区域会重复设置约 10 次 LCD 窗口，SPI 发送期间 LVGL 无法准备下一块。
+- `Lcd_DrawPixelsAsync()` 虽已存在，但 LVGL 刷新链路没有使用。
+
+**显示移植层：**
+
+- 改为两个 `240 × 10` LVGL 绘制缓冲，总内存 `240 × 10 × 2 × 2 = 9600` 字节。
+- `flush_cb` 对整个 `area` 做一次 RGB565 高低字节交换，再调用一次 `Lcd_DrawPixelsAsync()`。
+- DMA 完成前不调用 `lv_disp_flush_ready()`，避免 LVGL 复用仍被 DMA 读取的缓冲。
+- DMA 完成后，`Lcd_SetFlushCompleteCallback()` 注册的回调执行 `lv_disp_flush_ready()`。
+- 底层仍只有一个 SPI DMA 通道；若 LVGL 绘制下一块快于上一块 DMA，会先调用 `Lcd_WaitReady()` 等待。
+
+**LCD 驱动：**
+
+- 新增 LCD 总线互斥锁，保护窗口设置、命令发送和 DMA 启动。
+- 新增 DMA 完成二值信号量，支持 `Lcd_WaitReady(timeout_ms)` 等待异步传输结束。
+- DMA 完成和错误回调带 `bool success` 参数，能够区分成功与失败。
+- `Lcd_DrawPixelsAsync()` 若 DMA 忙碌返回 `LCD_ERR_BUSY`，并在启动失败时恢复 CS 和忙状态。
+- `Lcd_DrawPixels()`、`Lcd_FillColor()`、`Lcd_DisplayPower()` 在操作前等待 DMA 空闲，避免同步接口与异步 DMA 抢占 SPI 总线。
+- 新增 `LCD_ERR_MUTEX`，用于表达 LCD 事务锁不可用。
+- 命令和窗口设置仍使用阻塞 SPI；这些数据只有 1～5 字节，使用 DMA 的收益低于调度和时序开销。像素数据统一使用 DMA。
+
+**性能与资源：**
+
+- 当前 SPI1 时钟为 `100 MHz / 4 = 25 MHz`。
+- 一块 10 行区域约 4800 字节，理论传输时间约 1.5 ms。
+- 全屏 `240 × 280 × 2 = 134400` 字节，超过 STM32F411CEU6 内部 SRAM，因此不采用全屏双缓冲。
+- 当前 Keil 完整构建 `ZI-data = 87848` 字节。
+
+**当前限制：**
+
+- 当前硬件没有 TE/VSYNC 输入；双缓冲和 DMA 能减少条带感与 CPU 阻塞，但不能从物理层面完全消除扫描撕裂。
+- 如果烧录后仍有明显撕裂，下一步应确认是否能将 ST7789 TE 接到 MCU GPIO，并在 TE 边沿同步刷新。
+- RGB565 字节序在 LVGL 绘制缓冲内原地交换，因此必须保持 `LV_COLOR_16_SWAP=0`。
+
+**测试：**
+
+- `Tests/DisplayPort/test_display_port.c`：验证双缓冲、整区域一次异步 DMA、字节序转换和 flush_ready 时序。
+- `Tests/LcdDriver/test_lcd_driver.c`：验证 DMA 忙、等待、完成回调、错误回调和重复启动保护。
+- 当前结果：`all display port tests passed`、`all lcd driver tests passed`。
+
 ---
 
 ## 三、问题排查记录
@@ -416,6 +465,16 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 6. 校准模式下点击和滑动不会触发页面导航，校准结束后点击和滑动恢复正常；
 7. EEPROM 读取失败、CRC 错误或版本错误时使用零偏移，并再次进入校准；
 8. EEPROM 保存失败时本次运行偏移仍生效，重启后重新校准。
+
+### 4.4 LCD 双缓冲与 DMA 刷新
+
+1. 上电后 LCD 初始化正常，首屏无花屏、黑屏或 DMA 卡死；
+2. 页面切换和 Setting 列表滚动比修改前更平滑，没有明显横向条带；
+3. 连续快速切换页面时，不出现 `LCD_ERR_BUSY`、等待超时或页面只刷新一半；
+4. 触摸点击、滑动手势和显示刷新并行运行时没有明显卡顿；
+5. 运行动画、滚动和时钟刷新时，CPU 不再被逐行 SPI 发送长时间阻塞；
+6. 连续运行 30 分钟无 HardFault、无 DMA 错误死锁、无画面残留；
+7. 若仍有撕裂线，记录出现场景并确认是否需要增加 TE/VSYNC 同步。
 
 ---
 

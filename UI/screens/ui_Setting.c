@@ -6,95 +6,103 @@
 #include "../ui.h"
 #include "../User//Inc/UI/ui_navigation.h"
 
-lv_obj_t * ui_Setting = NULL;
-lv_obj_t * ui_SlidingPanel = NULL;
-lv_obj_t * ui_ClockButton = NULL;
-lv_obj_t * ui_ClockImage = NULL;
-lv_obj_t * ui_ClockLabel = NULL;
-lv_obj_t * ui_CalendarButton = NULL;
-lv_obj_t * ui_CalendarImage = NULL;
-lv_obj_t * ui_CalendarLabel = NULL;
-lv_obj_t * ui_StopwatchButton = NULL;
-lv_obj_t * ui_StopwatchImage = NULL;
-lv_obj_t * ui_StopwatchLabel = NULL;
-lv_obj_t * ui_EnvirButton = NULL;
-lv_obj_t * ui_EnvirImage = NULL;
-lv_obj_t * ui_EnvirLabel = NULL;
-lv_obj_t * ui_HealthButton = NULL;
-lv_obj_t * ui_HealthImage = NULL;
-lv_obj_t * ui_HealthLabel = NULL;
-lv_obj_t * ui_CompassButton = NULL;
-lv_obj_t * ui_CompassImage = NULL;
-lv_obj_t * ui_CompassLabel = NULL;
-lv_obj_t * ui_SettingButton = NULL;
-lv_obj_t * ui_SettingImage = NULL;
-lv_obj_t * ui_SettingLabel = NULL;
-lv_obj_t * ui_InfoButton = NULL;
-lv_obj_t * ui_InfoImage = NULL;
-lv_obj_t * ui_InfoLabel = NULL;
+lv_obj_t *ui_Setting = NULL;
+lv_obj_t *ui_SlidingPanel = NULL;
+lv_obj_t *ui_ClockButton = NULL;
+lv_obj_t *ui_ClockImage = NULL;
+lv_obj_t *ui_ClockLabel = NULL;
+lv_obj_t *ui_CalendarButton = NULL;
+lv_obj_t *ui_CalendarImage = NULL;
+lv_obj_t *ui_CalendarLabel = NULL;
+lv_obj_t *ui_StopwatchButton = NULL;
+lv_obj_t *ui_StopwatchImage = NULL;
+lv_obj_t *ui_StopwatchLabel = NULL;
+lv_obj_t *ui_EnvirButton = NULL;
+lv_obj_t *ui_EnvirImage = NULL;
+lv_obj_t *ui_EnvirLabel = NULL;
+lv_obj_t *ui_HealthButton = NULL;
+lv_obj_t *ui_HealthImage = NULL;
+lv_obj_t *ui_HealthLabel = NULL;
+lv_obj_t *ui_CompassButton = NULL;
+lv_obj_t *ui_CompassImage = NULL;
+lv_obj_t *ui_CompassLabel = NULL;
+lv_obj_t *ui_SettingButton = NULL;
+lv_obj_t *ui_SettingImage = NULL;
+lv_obj_t *ui_SettingLabel = NULL;
+lv_obj_t *ui_InfoButton = NULL;
+lv_obj_t *ui_InfoImage = NULL;
+lv_obj_t *ui_InfoLabel = NULL;
 // event funtions
-void ui_event_ClockButton(lv_event_t * e)
+void ui_event_ClockButton(lv_event_t *e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
-    if(event_code == LV_EVENT_CLICKED) {
+    if (event_code == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_CLOCK);
     }
 }
 
-void ui_event_StopwatchButton(lv_event_t * e)
+void ui_event_StopwatchButton(lv_event_t *e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
-    if(event_code == LV_EVENT_CLICKED) {
+    if (event_code == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_TIMER);
     }
 }
 
-void ui_event_CalendarButton(lv_event_t * e)
+void ui_event_CalendarButton(lv_event_t *e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
-    if(event_code == LV_EVENT_CLICKED) {
+    if (event_code == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_CALENDAR);
     }
 }
 
-void ui_event_EnvirButton(lv_event_t * e)
+void ui_event_EnvirButton(lv_event_t *e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
-    if(event_code == LV_EVENT_CLICKED) {
+    if (event_code == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
-void ui_event_HealthButton(lv_event_t * e)
+void ui_event_HealthButton(lv_event_t *e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
-    if(event_code == LV_EVENT_CLICKED) {
+    if (event_code == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_HEARTRATE);
     }
 }
 
-void ui_event_CompassButton(lv_event_t * e)
+void ui_event_CompassButton(lv_event_t *e)
 {
-    if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_COMPASS);
     }
 }
 
-void ui_event_SettingButton(lv_event_t * e)
+void ui_event_SettingButton(lv_event_t *e)
 {
-    if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_CONFIG);
     }
 }
 
-void ui_event_InfoButton(lv_event_t * e)
+void ui_event_InfoButton(lv_event_t *e)
 {
-    if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_INFO);
     }
 }
@@ -103,14 +111,14 @@ void ui_event_InfoButton(lv_event_t * e)
 void ui_Setting_screen_init(void)
 {
     ui_Setting = lv_obj_create(NULL);
-    lv_obj_clear_flag(ui_Setting, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_clear_flag(ui_Setting, LV_OBJ_FLAG_SCROLLABLE); /// Flags
     lv_obj_set_style_bg_color(ui_Setting, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Setting, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_SlidingPanel = lv_obj_create(ui_Setting);
     lv_obj_set_width(ui_SlidingPanel, 240);
     lv_obj_set_height(ui_SlidingPanel, 280);
-    lv_obj_clear_flag(ui_SlidingPanel, LV_OBJ_FLAG_SCROLL_ELASTIC | LV_OBJ_FLAG_SCROLL_MOMENTUM);      /// Flags
+    lv_obj_clear_flag(ui_SlidingPanel, LV_OBJ_FLAG_SCROLL_ELASTIC | LV_OBJ_FLAG_SCROLL_MOMENTUM); /// Flags
     lv_obj_set_scroll_dir(ui_SlidingPanel, LV_DIR_VER);
     lv_obj_set_style_bg_color(ui_SlidingPanel, lv_color_hex(0x000000),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -120,23 +128,23 @@ void ui_Setting_screen_init(void)
     ui_ClockButton = lv_btn_create(ui_SlidingPanel);
     lv_obj_set_width(ui_ClockButton, 200);
     lv_obj_set_height(ui_ClockButton, 50);
-    lv_obj_add_flag(ui_ClockButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_ClockButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_ClockButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_ClockButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_ClockButton, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_ClockButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_ClockImage = lv_img_create(ui_ClockButton);
     lv_img_set_src(ui_ClockImage, &ui_img_clock_png);
-    lv_obj_set_width(ui_ClockImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ClockImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_ClockImage, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ClockImage, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_ClockImage, 0);
     lv_obj_set_y(ui_ClockImage, 3);
-    lv_obj_add_flag(ui_ClockImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_ClockImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_ClockImage, LV_OBJ_FLAG_ADV_HITTEST);  /// Flags
+    lv_obj_clear_flag(ui_ClockImage, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
     ui_ClockLabel = lv_label_create(ui_ClockButton);
-    lv_obj_set_width(ui_ClockLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ClockLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_ClockLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ClockLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_ClockLabel, 40);
     lv_obj_set_y(ui_ClockLabel, 10);
     lv_label_set_text(ui_ClockLabel, "时钟");
@@ -147,24 +155,24 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_CalendarButton, 50);
     lv_obj_set_x(ui_CalendarButton, 0);
     lv_obj_set_y(ui_CalendarButton, 60);
-    lv_obj_add_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_CalendarButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_CalendarButton, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_CalendarButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_CalendarImage = lv_img_create(ui_CalendarButton);
     lv_img_set_src(ui_CalendarImage, &ui_img_calendar_png);
-    lv_obj_set_width(ui_CalendarImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_CalendarImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_CalendarImage, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_CalendarImage, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_CalendarImage, 0);
     lv_obj_set_y(ui_CalendarImage, 3);
-    lv_obj_add_flag(ui_CalendarImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_CalendarImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_CalendarImage, LV_OBJ_FLAG_ADV_HITTEST);  /// Flags
+    lv_obj_clear_flag(ui_CalendarImage, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
     ui_CalendarLabel = lv_label_create(ui_CalendarButton);
-    lv_obj_set_width(ui_CalendarLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_CalendarLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_CalendarLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_CalendarLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_CalendarLabel, 40);
     lv_obj_set_y(ui_CalendarLabel, 10);
     lv_label_set_text(ui_CalendarLabel, "日历");
@@ -175,24 +183,24 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_StopwatchButton, 50);
     lv_obj_set_x(ui_StopwatchButton, 0);
     lv_obj_set_y(ui_StopwatchButton, 120);
-    lv_obj_add_flag(ui_StopwatchButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_StopwatchButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_StopwatchButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_StopwatchButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_StopwatchButton, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_StopwatchButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_StopwatchImage = lv_img_create(ui_StopwatchButton);
     lv_img_set_src(ui_StopwatchImage, &ui_img_stopwatch_png);
-    lv_obj_set_width(ui_StopwatchImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_StopwatchImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_StopwatchImage, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_StopwatchImage, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_StopwatchImage, 0);
     lv_obj_set_y(ui_StopwatchImage, 3);
-    lv_obj_add_flag(ui_StopwatchImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_StopwatchImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_StopwatchImage, LV_OBJ_FLAG_ADV_HITTEST);  /// Flags
+    lv_obj_clear_flag(ui_StopwatchImage, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
     ui_StopwatchLabel = lv_label_create(ui_StopwatchButton);
-    lv_obj_set_width(ui_StopwatchLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_StopwatchLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_StopwatchLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_StopwatchLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_StopwatchLabel, 40);
     lv_obj_set_y(ui_StopwatchLabel, 10);
     lv_label_set_text(ui_StopwatchLabel, "秒表");
@@ -205,23 +213,23 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_EnvirButton, 50);
     lv_obj_set_x(ui_EnvirButton, 0);
     lv_obj_set_y(ui_EnvirButton, 180);
-    lv_obj_add_flag(ui_EnvirButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_EnvirButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_EnvirButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_EnvirButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_EnvirButton, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_EnvirButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_EnvirImage = lv_img_create(ui_EnvirButton);
     lv_img_set_src(ui_EnvirImage, &ui_img_environment_png);
-    lv_obj_set_width(ui_EnvirImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_EnvirImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_EnvirImage, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_EnvirImage, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_EnvirImage, 0);
     lv_obj_set_y(ui_EnvirImage, 3);
-    lv_obj_add_flag(ui_EnvirImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_EnvirImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_EnvirImage, LV_OBJ_FLAG_ADV_HITTEST);  /// Flags
+    lv_obj_clear_flag(ui_EnvirImage, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
     ui_EnvirLabel = lv_label_create(ui_EnvirButton);
-    lv_obj_set_width(ui_EnvirLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_EnvirLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_EnvirLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_EnvirLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_EnvirLabel, 40);
     lv_obj_set_y(ui_EnvirLabel, 10);
     lv_label_set_text(ui_EnvirLabel, "环境");
@@ -232,24 +240,24 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_HealthButton, 50);
     lv_obj_set_x(ui_HealthButton, 0);
     lv_obj_set_y(ui_HealthButton, 240);
-    lv_obj_add_flag(ui_HealthButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_HealthButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_HealthButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_HealthButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_HealthButton, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_HealthButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_HealthImage = lv_img_create(ui_HealthButton);
     lv_img_set_src(ui_HealthImage, &ui_img_health_png);
-    lv_obj_set_width(ui_HealthImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_HealthImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_HealthImage, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_HealthImage, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_HealthImage, 0);
     lv_obj_set_y(ui_HealthImage, 3);
-    lv_obj_add_flag(ui_HealthImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_HealthImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_HealthImage, LV_OBJ_FLAG_ADV_HITTEST);  /// Flags
+    lv_obj_clear_flag(ui_HealthImage, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
     ui_HealthLabel = lv_label_create(ui_HealthButton);
-    lv_obj_set_width(ui_HealthLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_HealthLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_HealthLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_HealthLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_HealthLabel, 40);
     lv_obj_set_y(ui_HealthLabel, 10);
     lv_label_set_text(ui_HealthLabel, "心率");
@@ -260,24 +268,24 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_CompassButton, 50);
     lv_obj_set_x(ui_CompassButton, 0);
     lv_obj_set_y(ui_CompassButton, 300);
-    lv_obj_add_flag(ui_CompassButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_CompassButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_CompassButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_CompassButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_CompassButton, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_CompassButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_CompassImage = lv_img_create(ui_CompassButton);
     lv_img_set_src(ui_CompassImage, &ui_img_compass_png);
-    lv_obj_set_width(ui_CompassImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_CompassImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_CompassImage, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_CompassImage, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_CompassImage, 0);
     lv_obj_set_y(ui_CompassImage, 3);
-    lv_obj_add_flag(ui_CompassImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_CompassImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_CompassImage, LV_OBJ_FLAG_ADV_HITTEST);  /// Flags
+    lv_obj_clear_flag(ui_CompassImage, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
     ui_CompassLabel = lv_label_create(ui_CompassButton);
-    lv_obj_set_width(ui_CompassLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_CompassLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_CompassLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_CompassLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_CompassLabel, 40);
     lv_obj_set_y(ui_CompassLabel, 10);
     lv_label_set_text(ui_CompassLabel, "指南针");
@@ -288,24 +296,24 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_SettingButton, 50);
     lv_obj_set_x(ui_SettingButton, 0);
     lv_obj_set_y(ui_SettingButton, 360);
-    lv_obj_add_flag(ui_SettingButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_SettingButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_SettingButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_SettingButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_SettingButton, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_SettingButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_SettingImage = lv_img_create(ui_SettingButton);
     lv_img_set_src(ui_SettingImage, &ui_img_setting_png);
-    lv_obj_set_width(ui_SettingImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_SettingImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_SettingImage, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_SettingImage, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_SettingImage, 0);
     lv_obj_set_y(ui_SettingImage, 3);
-    lv_obj_add_flag(ui_SettingImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_SettingImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_SettingImage, LV_OBJ_FLAG_ADV_HITTEST);  /// Flags
+    lv_obj_clear_flag(ui_SettingImage, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
     ui_SettingLabel = lv_label_create(ui_SettingButton);
-    lv_obj_set_width(ui_SettingLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_SettingLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_SettingLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_SettingLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_SettingLabel, 40);
     lv_obj_set_y(ui_SettingLabel, 10);
     lv_label_set_text(ui_SettingLabel, "设置");
@@ -316,23 +324,23 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_InfoButton, 50);
     lv_obj_set_x(ui_InfoButton, 0);
     lv_obj_set_y(ui_InfoButton, 420);
-    lv_obj_add_flag(ui_InfoButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_InfoButton, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_InfoButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_InfoButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_InfoButton, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_InfoButton, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_InfoImage = lv_img_create(ui_InfoButton);
     lv_img_set_src(ui_InfoImage, &ui_img_information_png);
-    lv_obj_set_width(ui_InfoImage, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_InfoImage, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_InfoImage, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_InfoImage, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_InfoImage, 0);
     lv_obj_set_y(ui_InfoImage, 3);
-    lv_obj_add_flag(ui_InfoImage, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
-    lv_obj_clear_flag(ui_InfoImage, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_InfoImage, LV_OBJ_FLAG_ADV_HITTEST);  /// Flags
+    lv_obj_clear_flag(ui_InfoImage, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
     ui_InfoLabel = lv_label_create(ui_InfoButton);
-    lv_obj_set_width(ui_InfoLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_InfoLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_InfoLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_InfoLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_InfoLabel, 40);
     lv_obj_set_y(ui_InfoLabel, 10);
     lv_label_set_text(ui_InfoLabel, "详细信息");
@@ -346,12 +354,12 @@ void ui_Setting_screen_init(void)
     lv_obj_add_event_cb(ui_CompassButton, ui_event_CompassButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_SettingButton, ui_event_SettingButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_InfoButton, ui_event_InfoButton, LV_EVENT_ALL, NULL);
-
 }
 
 void ui_Setting_screen_destroy(void)
 {
-    if(ui_Setting) lv_obj_del(ui_Setting);
+    if (ui_Setting)
+        lv_obj_del(ui_Setting);
 
     // NULL screen variables
     ui_Setting = NULL;
@@ -380,5 +388,4 @@ void ui_Setting_screen_destroy(void)
     ui_InfoButton = NULL;
     ui_InfoImage = NULL;
     ui_InfoLabel = NULL;
-
 }

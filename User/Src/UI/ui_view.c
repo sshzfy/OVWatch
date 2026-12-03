@@ -22,13 +22,14 @@
 #define UI_SENSOR_BAROMETER_MIN_HPA 300
 #define UI_SENSOR_BAROMETER_MAX_HPA 1100 // 气压范围：300-1100 hPa
 
-static bool s_temperature_humidity_valid = false; // 温湿度是否有效
-static bool s_barometer_valid = false;            // 气压是否有效
-static int32_t s_last_temperature = 0;            // 最新温度值
-static int32_t s_last_humidity = 0;               // 最新湿度值
-static int32_t s_last_barometer = 0;              // 最新气压值
-static lv_obj_t *s_last_home_screen = NULL;       // 最新首页指针
-static lv_obj_t *s_last_environment = NULL;       // 最新环境页指针
+static bool s_temperature_humidity_valid = false;                // 温湿度是否有效
+static bool s_barometer_valid = false;                           // 气压是否有效
+static int32_t s_last_temperature = 0;                           // 最新温度值
+static int32_t s_last_humidity = 0;                              // 最新湿度值
+static int32_t s_last_barometer = 0;                             // 最新气压值
+static lv_obj_t *s_last_home_screen = NULL;                      // 最新首页指针
+static lv_obj_t *s_last_environment_temperature_humidity = NULL; // 最新温湿度环境页指针
+static lv_obj_t *s_last_environment_barometer = NULL;            // 最新气压环境页指针
 
 static uint8_t s_last_time_hour = 0xFFU;   // 上次刷新的小时
 static uint8_t s_last_time_minute = 0xFFU; // 上次刷新的分钟
@@ -62,11 +63,17 @@ static int32_t UiSensorView_Clamp(int32_t value, int32_t min_value, int32_t max_
 /** @brief 刷新温湿度相关控件 */
 void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent)
 {
-    int32_t temperature = UiSensorView_Clamp(UiSensorView_RoundToInt(temperature_c), UI_SENSOR_TEMP_MIN_C, UI_SENSOR_TEMP_MAX_C);
-    int32_t humidity = UiSensorView_Clamp(UiSensorView_RoundToInt(humidity_percent), UI_SENSOR_HUMIDITY_MIN_PCT, UI_SENSOR_HUMIDITY_MAX_PCT);
-    bool values_changed = (s_temperature_humidity_valid == false) || (temperature != s_last_temperature) || (humidity != s_last_humidity); // 温湿度是否改变
-    bool home_page_changed = (ui_Home != NULL) && (ui_Home != s_last_home_screen);                                                         // 首页是否改变
-    bool environment_page_changed = (ui_Environment != NULL) && (ui_Environment != s_last_environment);                                    // 环境页是否改变
+    int32_t temperature = UiSensorView_Clamp(UiSensorView_RoundToInt(temperature_c),
+                                             UI_SENSOR_TEMP_MIN_C, UI_SENSOR_TEMP_MAX_C);
+    int32_t humidity = UiSensorView_Clamp(UiSensorView_RoundToInt(humidity_percent),
+                                          UI_SENSOR_HUMIDITY_MIN_PCT, UI_SENSOR_HUMIDITY_MAX_PCT);
+    bool values_changed = (s_temperature_humidity_valid == false) ||
+                          (temperature != s_last_temperature) ||
+                          (humidity != s_last_humidity);
+    bool home_page_changed = (ui_Home != NULL) &&
+                             (ui_Home != s_last_home_screen);
+    bool environment_page_changed = (ui_Environment != NULL) &&
+                                    (ui_Environment != s_last_environment_temperature_humidity);
 
     if (ui_Home == NULL)
     {
@@ -96,7 +103,7 @@ void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_
 
     if (ui_Environment == NULL)
     {
-        s_last_environment = NULL;
+        s_last_environment_temperature_humidity = NULL;
     }
 
     /* 更新环境页的温湿度 Bar 和文本 */
@@ -119,7 +126,7 @@ void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_
             lv_label_set_text_fmt(ui_HumidityLabel, "%d%%", (int)humidity);
         }
 
-        s_last_environment = ui_Environment;
+        s_last_environment_temperature_humidity = ui_Environment;
     }
 
     s_last_temperature = temperature;
@@ -130,13 +137,16 @@ void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_
 /** @brief 刷新气压相关控件 */
 void UiSensorView_UpdateBarometer(float barometer_pressure_pa)
 {
-    int32_t barometer = UiSensorView_Clamp(UiSensorView_RoundToInt(barometer_pressure_pa / UI_SENSOR_PA_PER_HPA), UI_SENSOR_BAROMETER_MIN_HPA, UI_SENSOR_BAROMETER_MAX_HPA);
-    bool values_changed = (s_barometer_valid == false) || (barometer != s_last_barometer);
-    bool environment_page_changed = (ui_Environment != NULL) && (ui_Environment != s_last_environment);
+    int32_t barometer = UiSensorView_Clamp(UiSensorView_RoundToInt(barometer_pressure_pa / UI_SENSOR_PA_PER_HPA),
+                                           UI_SENSOR_BAROMETER_MIN_HPA, UI_SENSOR_BAROMETER_MAX_HPA);
+    bool values_changed = (s_barometer_valid == false) ||
+                          (barometer != s_last_barometer);
+    bool environment_page_changed = (ui_Environment != NULL) &&
+                                    (ui_Environment != s_last_environment_barometer);
 
     if (ui_Environment == NULL)
     {
-        s_last_environment = NULL;
+        s_last_environment_barometer = NULL;
     }
 
     if ((ui_Environment != NULL) && (ui_BarometerBar != NULL) && (ui_BarometerLabel != NULL))
@@ -153,11 +163,45 @@ void UiSensorView_UpdateBarometer(float barometer_pressure_pa)
             lv_label_set_text_fmt(ui_BarometerLabel, "%d hPa", (int)barometer);
         }
 
-        s_last_environment = ui_Environment;
+        s_last_environment_barometer = ui_Environment;
     }
 
     s_last_barometer = barometer;
     s_barometer_valid = true;
+}
+
+/** @brief 进入环境页时立即使用最近一次缓存刷新温湿度和气压控件 */
+void UiSensorView_LoadEnvironmentPage(void)
+{
+    if (ui_Environment == NULL)
+    {
+        return;
+    }
+
+    if ((s_temperature_humidity_valid == true) &&
+        (ui_TemperatureBar != NULL) && (ui_HumidityBar != NULL) &&
+        (ui_TemperatureLabel != NULL) && (ui_HumidityLabel != NULL))
+    {
+        lv_bar_set_range(ui_TemperatureBar, UI_SENSOR_TEMP_MIN_C, UI_SENSOR_TEMP_MAX_C);
+        lv_bar_set_start_value(ui_TemperatureBar, UI_SENSOR_TEMP_MIN_C, LV_ANIM_OFF);
+        lv_bar_set_range(ui_HumidityBar, UI_SENSOR_HUMIDITY_MIN_PCT, UI_SENSOR_HUMIDITY_MAX_PCT);
+        lv_bar_set_start_value(ui_HumidityBar, UI_SENSOR_HUMIDITY_MIN_PCT, LV_ANIM_OFF);
+
+        lv_bar_set_value(ui_TemperatureBar, s_last_temperature, LV_ANIM_OFF);
+        lv_bar_set_value(ui_HumidityBar, s_last_humidity, LV_ANIM_OFF);
+        lv_label_set_text_fmt(ui_TemperatureLabel, "%d℃", (int)s_last_temperature);
+        lv_label_set_text_fmt(ui_HumidityLabel, "%d%%", (int)s_last_humidity);
+        s_last_environment_temperature_humidity = ui_Environment;
+    }
+
+    if ((s_barometer_valid == true) && (ui_BarometerBar != NULL) && (ui_BarometerLabel != NULL))
+    {
+        lv_bar_set_range(ui_BarometerBar, UI_SENSOR_BAROMETER_MIN_HPA, UI_SENSOR_BAROMETER_MAX_HPA);
+        lv_bar_set_start_value(ui_BarometerBar, UI_SENSOR_BAROMETER_MIN_HPA, LV_ANIM_OFF);
+        lv_bar_set_value(ui_BarometerBar, s_last_barometer, LV_ANIM_OFF);
+        lv_label_set_text_fmt(ui_BarometerLabel, "%d hPa", (int)s_last_barometer);
+        s_last_environment_barometer = ui_Environment;
+    }
 }
 
 void UiSensorView_UpdateHeartrate(float heartrate_bpm)

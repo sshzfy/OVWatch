@@ -12,6 +12,7 @@ extern "C"
     void UiSensorView_UpdateBarometer(float barometer_pressure_pa);
 
     void UiView_UpdateTime(void);
+    void UiSensorView_LoadEnvironmentPage(void);
     void UiView_LoadClockEditor(void);
 
 #ifdef __cplusplus

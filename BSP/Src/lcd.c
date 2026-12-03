@@ -5,16 +5,17 @@
 #include "tim.h"
 
 #include "FreeRTOS.h"
+#include "semphr.h"
 #include "task.h"
 
-/* 范围验证 */
+/** @brief 验证绘制窗口是否在 LCD 屏幕范围内 */
 static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
 {
     return (x1 <= x2) && (y1 <= y2) &&
            (x2 < LCD_PANEL_WIDTH) && (y2 < LCD_PANEL_HEIGHT);
 }
 
-/* 设置绘制窗口 */
+/** @brief 设置绘制窗口 */
 static inline bool Lcd_SetWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, LcdWindow_t *window)
 {
     if ((window == 0) || !Lcd_RangeIsValid(x1, y1, x2, y2))
@@ -29,7 +30,7 @@ static inline bool Lcd_SetWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t
     return true;
 }
 
-/* 颜色数据打包为 MSB 格式 */
+/** @brief 颜色数据打包为 MSB 格式 */
 static inline void Lcd_ColorPackSpi(uint16_t color, uint8_t bytes[2])
 {
     bytes[0] = (uint8_t)(color >> 8);    // 高字节
@@ -53,16 +54,79 @@ static inline void Lcd_ColorPackSpi(uint16_t color, uint8_t bytes[2])
 #define LCD_SPI_IDLE_WAIT_LOOPS 100000U // 等待 SPI 闲状态的循环次数
 #define LCD_DMA_MAX_BYTES 65535U        // DMA 最大传输字节数
 
-static __align(4) uint8_t s_line_buffer[LCD_WIDTH * 2U]; // LCD 行缓冲区，用于存储要发送的数据
-static volatile bool s_dma_busy = false;                 // DMA 是否正在传输数据
-static void (*s_flush_complete_cb)(void) = NULL;         // DMA 传输完成回调函数指针
-static uint8_t s_backlight_on_percent = 10U;             // LCD 背光亮度百分比
+static __align(4) uint8_t s_line_buffer[LCD_WIDTH * 2U];       // LCD 行缓冲区，用于存储要发送的数据
+static volatile bool s_dma_busy = false;                       // DMA 是否正在传输数据
+static Lcd_FlushCompleteCallback_t s_flush_complete_cb = NULL; // DMA 传输完成回调函数指针
+static SemaphoreHandle_t s_lcd_mutex = NULL;                   // LCD 总线事务锁
+static SemaphoreHandle_t s_dma_done_sem = NULL;                // DMA 完成通知
+static uint8_t s_backlight_on_percent = 100U;                  // LCD 背光亮度百分比
 
-/**
- * @brief 通过 SPI 发送数据
- * @param data 要发送的数据指针
- * @param length 要发送的数据长度
- * @return true 发送成功，false 发送失败
+/** @brief 创建 LCD 事务锁和 DMA 完成通知 */
+static uint8_t Lcd_CreateSyncObjects(void)
+{
+    if (s_lcd_mutex == NULL)
+    {
+        s_lcd_mutex = xSemaphoreCreateMutex();
+    }
+    if (s_dma_done_sem == NULL)
+    {
+        s_dma_done_sem = xSemaphoreCreateBinary();
+    }
+
+    return ((s_lcd_mutex != NULL) && (s_dma_done_sem != NULL)) ? 1U : 0U;
+}
+
+static uint8_t Lcd_Lock(void)
+{
+    if (s_lcd_mutex == NULL)
+    {
+        return 0U;
+    }
+
+    return (xSemaphoreTake(s_lcd_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
+}
+
+static void Lcd_Unlock(void)
+{
+    if (s_lcd_mutex != NULL)
+    {
+        (void)xSemaphoreGive(s_lcd_mutex);
+    }
+}
+
+/** @brief 等待上一次异步 DMA 完成
+ *  @param timeout_ms 最长等待时间，单位毫秒
+ *  @return true 表示总线已空闲，false 表示等待超时或同步对象不可用
+ */
+bool Lcd_WaitReady(uint32_t timeout_ms)
+{
+    if (!s_dma_busy)
+    {
+        return true;
+    }
+    if (s_dma_done_sem == NULL)
+    {
+        return false;
+    }
+
+    return xSemaphoreTake(s_dma_done_sem, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
+}
+
+/** @brief 清除可能残留的 DMA 完成通知 */
+static void Lcd_DrainDmaDone(void)
+{
+    if (s_dma_done_sem != NULL)
+    {
+        while (xSemaphoreTake(s_dma_done_sem, 0U) == pdTRUE)
+        {
+        }
+    }
+}
+
+/** @brief 通过 SPI 发送数据
+ *  @param data 要发送的数据指针
+ *  @param length 要发送的数据长度
+ *  @return true 发送成功，false 发送失败
  */
 static bool Lcd_SpiSend(const uint8_t *data, uint16_t length)
 {
@@ -74,12 +138,11 @@ static bool Lcd_SpiSend(const uint8_t *data, uint16_t length)
     return HAL_SPI_Transmit(&hspi1, (uint8_t *)data, length, LCD_SPI_TIMEOUT_MS) == HAL_OK;
 }
 
-/**
- * @brief 通过 SPI 发送命令和数据
- * @param command 要发送的命令
- * @param data 要发送的数据指针
- * @param length 要发送的数据长度
- * @return true 发送成功，false 发送失败
+/** @brief 通过 SPI 发送命令和数据
+ *  @param command 要发送的命令
+ *  @param data 要发送的数据指针
+ *  @param length 要发送的数据长度
+ *  @return true 发送成功，false 发送失败
  */
 static bool Lcd_WriteCmdData(uint8_t command, const uint8_t *data, uint16_t length)
 {
@@ -97,11 +160,10 @@ static bool Lcd_WriteCmdData(uint8_t command, const uint8_t *data, uint16_t leng
     return ret;
 }
 
-/**
- * @brief 开始一次像素传输：保持 CS 为低，写入地址窗口并进入写显存模式
- * @param x1 起始 X 坐标，y1 起始 Y 坐标
- *        x2 结束 X 坐标，y2 结束 Y 坐标
- * @return true 准备成功，false 参数错误或发送失败
+/** @brief 开始一次像素传输：保持 CS 为低，写入地址窗口并进入写显存模式
+ *  @param x1 起始 X 坐标，y1 起始 Y 坐标
+ *  @param x2 结束 X 坐标，y2 结束 Y 坐标
+ *  @return true 准备成功，false 参数错误或发送失败
  */
 static bool Lcd_BeginPixelTransfer(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
 {
@@ -183,9 +245,8 @@ static Lcd_Status_t Lcd_EndPixelTransfer(bool ok)
     return ok ? LCD_OK : LCD_ERR_TIMEOUT;
 }
 
-/**
- * @brief 延时指定毫秒数
- * @param delay_ms 延时时间，单位毫毫秒
+/** @brief 延时指定毫秒数
+ *  @param delay_ms 延时时间，单位毫毫秒
  */
 static void Lcd_DelayMs(uint32_t delay_ms)
 {
@@ -206,6 +267,11 @@ Lcd_Status_t Lcd_Init(void)
     static const uint8_t gamma_neg[] = {
         0xD0U, 0x04U, 0x0CU, 0x11U, 0x13U, 0x2CU, 0x3FU,
         0x44U, 0x51U, 0x2FU, 0x1FU, 0x1FU, 0x20U, 0x23U};
+
+    if (Lcd_CreateSyncObjects() == 0U)
+    {
+        return LCD_ERR_MUTEX;
+    }
 
     if (HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_3) != HAL_OK)
     {
@@ -265,6 +331,16 @@ Lcd_Status_t Lcd_Init(void)
  */
 void Lcd_DisplayPower(bool on)
 {
+    if (Lcd_Lock() == 0U)
+    {
+        return;
+    }
+    if (!Lcd_WaitReady(LCD_SPI_TIMEOUT_MS))
+    {
+        Lcd_Unlock();
+        return;
+    }
+
     if (on)
     {
         (void)Lcd_WriteCmdData(0x29U, NULL, 0U);
@@ -275,6 +351,8 @@ void Lcd_DisplayPower(bool on)
         Lcd_SetBacklightPercent(0U);
         (void)Lcd_WriteCmdData(0x28U, NULL, 0U);
     }
+
+    Lcd_Unlock();
 }
 
 /** @brief 填充指定区域为指定颜色
@@ -289,36 +367,53 @@ Lcd_Status_t Lcd_FillColor(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, u
     uint16_t height;
     uint16_t idx;
     uint8_t color_bytes[2];
+    Lcd_Status_t ret = LCD_OK;
 
     if (!Lcd_RangeIsValid(x1, y1, x2, y2))
     {
         return LCD_ERR_PARAM;
+    }
+    if (Lcd_Lock() == 0U)
+    {
+        return LCD_ERR_MUTEX;
+    }
+    if (!Lcd_WaitReady(LCD_SPI_TIMEOUT_MS))
+    {
+        Lcd_Unlock();
+        return LCD_ERR_TIMEOUT;
     }
 
     width = (uint16_t)(x2 - x1 + 1U);
     height = (uint16_t)(y2 - y1 + 1U);
     Lcd_ColorPackSpi(color, color_bytes);
 
+    /* 填充 DMA 缓冲区 */
     for (idx = 0U; idx < width; idx++)
     {
-        s_line_buffer[idx * 2U] = color_bytes[0];      // 高字节
-        s_line_buffer[idx * 2U + 1U] = color_bytes[1]; // 低字节
+        s_line_buffer[idx * 2U] = color_bytes[0];
+        s_line_buffer[idx * 2U + 1U] = color_bytes[1];
     }
 
     if (!Lcd_BeginPixelTransfer(x1, y1, x2, y2))
     {
-        return LCD_ERR_PARAM;
+        ret = LCD_ERR_PARAM;
+        goto exit;
     }
 
     for (idx = 0U; idx < height; idx++)
     {
         if (!Lcd_SpiSend(s_line_buffer, (uint16_t)(width * 2U)))
         {
-            return Lcd_EndPixelTransfer(false);
+            ret = Lcd_EndPixelTransfer(false);
+            goto exit;
         }
     }
 
-    return Lcd_EndPixelTransfer(true);
+    ret = Lcd_EndPixelTransfer(true);
+
+exit:
+    Lcd_Unlock();
+    return ret;
 }
 
 /** @brief 绘制指定区域的像素
@@ -329,27 +424,31 @@ Lcd_Status_t Lcd_FillColor(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, u
  */
 Lcd_Status_t Lcd_DrawPixels(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, const uint8_t *pixels)
 {
-
     uint32_t remaining;
-    uint32_t offset = 0U; // 当前偏移量
+    uint32_t offset = 0U;
+    Lcd_Status_t ret = LCD_OK;
 
-    if (pixels == 0)
+    if ((pixels == NULL) || !Lcd_RangeIsValid(x1, y1, x2, y2))
     {
         return LCD_ERR_PARAM;
     }
-
-    if (!Lcd_RangeIsValid(x1, y1, x2, y2))
+    if (Lcd_Lock() == 0U)
     {
-        return LCD_ERR_PARAM;
+        return LCD_ERR_MUTEX;
+    }
+    if (!Lcd_WaitReady(LCD_SPI_TIMEOUT_MS))
+    {
+        Lcd_Unlock();
+        return LCD_ERR_TIMEOUT;
     }
 
     if (!Lcd_BeginPixelTransfer(x1, y1, x2, y2))
     {
-        return LCD_ERR_PARAM;
+        ret = LCD_ERR_PARAM;
+        goto exit;
     }
 
-    remaining = ((uint32_t)(x2 - x1 + 1U) *
-                 (uint32_t)(y2 - y1 + 1U) * 2U); // 总像素数 * 2 字节
+    remaining = ((uint32_t)(x2 - x1 + 1U) * (uint32_t)(y2 - y1 + 1U) * 2U);
 
     while (remaining > 0U)
     {
@@ -357,14 +456,19 @@ Lcd_Status_t Lcd_DrawPixels(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, 
 
         if (!Lcd_SpiSend(pixels + offset, (uint16_t)chunk))
         {
-            return Lcd_EndPixelTransfer(false);
+            ret = Lcd_EndPixelTransfer(false);
+            goto exit;
         }
 
         offset += chunk;
         remaining -= chunk;
     }
 
-    return Lcd_EndPixelTransfer(true);
+    ret = Lcd_EndPixelTransfer(true);
+
+exit:
+    Lcd_Unlock();
+    return ret;
 }
 
 /** @brief 异步绘制指定区域的像素
@@ -377,39 +481,47 @@ Lcd_Status_t Lcd_DrawPixels(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, 
 Lcd_Status_t Lcd_DrawPixelsAsync(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, const uint8_t *pixels)
 {
     uint32_t byte_count;
+    Lcd_Status_t ret = LCD_OK;
 
-    if ((pixels == 0) || s_dma_busy)
-    {
-        return (pixels == 0) ? LCD_ERR_PARAM : LCD_ERR_BUSY;
-    }
-
-    if (!Lcd_RangeIsValid(x1, y1, x2, y2))
+    if ((pixels == NULL) || !Lcd_RangeIsValid(x1, y1, x2, y2))
     {
         return LCD_ERR_PARAM;
     }
+    if (Lcd_Lock() == 0U)
+    {
+        return LCD_ERR_MUTEX;
+    }
+    if (s_dma_busy)
+    {
+        ret = LCD_ERR_BUSY;
+        goto exit;
+    }
 
-    byte_count = ((uint32_t)(x2 - x1 + 1U) *
-                  (uint32_t)(y2 - y1 + 1U) * 2U); // 总像素数 * 2 字节
+    byte_count = ((uint32_t)(x2 - x1 + 1U) * (uint32_t)(y2 - y1 + 1U) * 2U);
     if (byte_count > LCD_DMA_MAX_BYTES)
     {
-        return LCD_ERR_PARAM;
+        ret = LCD_ERR_PARAM;
+        goto exit;
     }
-
     if (!Lcd_BeginPixelTransfer(x1, y1, x2, y2))
     {
-        return LCD_ERR_PARAM;
+        ret = LCD_ERR_PARAM;
+        goto exit;
     }
 
-    s_dma_busy = true; // DMA 正在传输
-    if (HAL_SPI_Transmit_DMA(&hspi1, (uint8_t *)pixels,
-                             (uint16_t)byte_count) != HAL_OK)
+    Lcd_DrainDmaDone();
+    s_dma_busy = true;
+    if (HAL_SPI_Transmit_DMA(&hspi1, (uint8_t *)pixels, (uint16_t)byte_count) != HAL_OK)
     {
         s_dma_busy = false;
         LCD_CS_HIGH();
-        return LCD_ERR_DMA;
+        ret = LCD_ERR_DMA;
+        goto exit;
     }
 
-    return LCD_OK;
+exit:
+    Lcd_Unlock();
+    return ret;
 }
 
 /** @brief 检查 LCD 是否正在传输数据 */
@@ -419,7 +531,7 @@ bool Lcd_IsBusy(void)
 }
 
 /** @brief 设置 LCD 刷新完成回调函数 */
-void Lcd_SetFlushCompleteCallback(void (*callback)(void))
+void Lcd_SetFlushCompleteCallback(Lcd_FlushCompleteCallback_t callback)
 {
     s_flush_complete_cb = callback;
 }
@@ -444,57 +556,30 @@ void Lcd_SetBacklightPercent(uint8_t percent)
     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
 }
 
-/** @brief 绘制测试图案 */
-void Lcd_DrawTestPattern(void)
+/** @brief 在 DMA 中断中结束一次 LCD 事务
+ *  @param success true 表示 DMA 传输成功，false 表示 DMA 传输失败
+ */
+static void Lcd_CompleteDmaFromIsr(bool success)
 {
-    uint16_t x;
-    uint16_t y;
-    uint16_t colors[5] = {COLOR_RED, COLOR_GREEN, COLOR_BLUE, COLOR_WHITE, COLOR_YELLOW};
+    BaseType_t higher_priority_task_woken = pdFALSE;
 
-    /* 闪烁测试 */
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_RED);
-    Lcd_DelayMs(250U);
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_GREEN);
-    Lcd_DelayMs(250U);
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_BLUE);
-    Lcd_DelayMs(250U);
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_WHITE);
-    Lcd_DelayMs(250U);
-
-    (void)Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_BLACK);
-
-    for (uint8_t i = 0U; i < 5U; i++)
+    if (success)
     {
-        uint16_t x1 = (uint16_t)(i * 48U);
-        uint16_t x2 = (uint16_t)(x1 + 47U);
-        (void)Lcd_FillColor(x1, 0U, x2, 59U, colors[i]);
+        Lcd_WaitSpiIdle();
+    }
+    LCD_CS_HIGH();
+    s_dma_busy = false;
+
+    if (s_dma_done_sem != NULL)
+    {
+        (void)xSemaphoreGiveFromISR(s_dma_done_sem, &higher_priority_task_woken);
+    }
+    if (s_flush_complete_cb != NULL)
+    {
+        s_flush_complete_cb(success);
     }
 
-    (void)Lcd_FillColor(0U, 60U, LCD_WIDTH - 1U, 62U, COLOR_WHITE);
-    (void)Lcd_FillColor(0U, LCD_HEIGHT - 3U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_WHITE);
-    (void)Lcd_FillColor(0U, 60U, 2U, LCD_HEIGHT - 1U, COLOR_WHITE);
-    (void)Lcd_FillColor(LCD_WIDTH - 3U, 60U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_WHITE);
-
-    for (y = 72U; y < 204U; y = (uint16_t)(y + 24U))
-    {
-        for (x = 12U; x < 228U; x = (uint16_t)(x + 24U))
-        {
-            uint16_t color = ((((x / 24U) + (y / 24U)) & 1U) != 0U) ? COLOR_GRAY : COLOR_BLACK;
-            (void)Lcd_FillColor(x, y, (uint16_t)(x + 15U),
-                                (uint16_t)(y + 15U), color);
-        }
-    }
-
-    (void)Lcd_FillColor(4U, 4U, 13U, 13U, COLOR_BLACK);
-    (void)Lcd_FillColor(LCD_WIDTH - 14U, 4U, LCD_WIDTH - 5U, 13U, COLOR_BLACK);
-    (void)Lcd_FillColor(4U, LCD_HEIGHT - 14U, 13U, LCD_HEIGHT - 5U, COLOR_BLACK);
-    (void)Lcd_FillColor(LCD_WIDTH - 14U, LCD_HEIGHT - 14U, LCD_WIDTH - 5U, LCD_HEIGHT - 5U, COLOR_BLACK);
-
-    (void)Lcd_FillColor(0U, 205U, LCD_WIDTH - 1U, 218U, COLOR_BLACK);
-    (void)Lcd_FillColor(0U, 222U, 59U, 235U, COLOR_RED);
-    (void)Lcd_FillColor(60U, 222U, 119U, 235U, COLOR_GREEN);
-    (void)Lcd_FillColor(120U, 222U, 179U, 235U, COLOR_BLUE);
-    (void)Lcd_FillColor(180U, 222U, 239U, 235U, COLOR_WHITE);
+    portYIELD_FROM_ISR(higher_priority_task_woken);
 }
 
 /** @brief SPI 传输完成回调函数 */
@@ -505,14 +590,7 @@ void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi)
         return;
     }
 
-    Lcd_WaitSpiIdle();
-    LCD_CS_HIGH();
-    s_dma_busy = false;
-
-    if (s_flush_complete_cb != NULL)
-    {
-        s_flush_complete_cb();
-    }
+    Lcd_CompleteDmaFromIsr(true);
 }
 
 /** @brief SPI 错误回调函数 */
@@ -523,11 +601,5 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi)
         return;
     }
 
-    LCD_CS_HIGH();
-    s_dma_busy = false;
-
-    if (s_flush_complete_cb != NULL)
-    {
-        s_flush_complete_cb();
-    }
+    Lcd_CompleteDmaFromIsr(false);
 }

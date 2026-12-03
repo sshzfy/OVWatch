@@ -6,45 +6,48 @@
 #include "../ui.h"
 #include "../User//Inc/UI/ui_navigation.h"
 
-lv_obj_t * ui_Home = NULL;
-lv_obj_t * ui_BatteryBar = NULL;
-lv_obj_t * ui_DateLabel = NULL;
-lv_obj_t * ui_TimeLabel = NULL;
-lv_obj_t * ui_ElapsedtimeBar = NULL;
-lv_obj_t * ui_ElapsedtimeLabel = NULL;
-lv_obj_t * ui_TemperatureArc = NULL;
-lv_obj_t * ui_TemperatureImgButton = NULL;
-lv_obj_t * ui_TemperatureLabel0 = NULL;
-lv_obj_t * ui_HumidityArc = NULL;
-lv_obj_t * ui_HumidityImgButton = NULL;
-lv_obj_t * ui_HumidityLabel0 = NULL;
-lv_obj_t * ui_HeartrateArc = NULL;
-lv_obj_t * ui_HeartrateImgButton = NULL;
-lv_obj_t * ui_HeartrateLabel0 = NULL;
+lv_obj_t *ui_Home = NULL;
+lv_obj_t *ui_BatteryBar = NULL;
+lv_obj_t *ui_DateLabel = NULL;
+lv_obj_t *ui_TimeLabel = NULL;
+lv_obj_t *ui_ElapsedtimeBar = NULL;
+lv_obj_t *ui_ElapsedtimeLabel = NULL;
+lv_obj_t *ui_TemperatureArc = NULL;
+lv_obj_t *ui_TemperatureImgButton = NULL;
+lv_obj_t *ui_TemperatureLabel0 = NULL;
+lv_obj_t *ui_HumidityArc = NULL;
+lv_obj_t *ui_HumidityImgButton = NULL;
+lv_obj_t *ui_HumidityLabel0 = NULL;
+lv_obj_t *ui_HeartrateArc = NULL;
+lv_obj_t *ui_HeartrateImgButton = NULL;
+lv_obj_t *ui_HeartrateLabel0 = NULL;
 // event funtions
-void ui_event_TemperatureImgButton(lv_event_t * e)
+void ui_event_TemperatureImgButton(lv_event_t *e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
-    if(event_code == LV_EVENT_CLICKED) {
+    if (event_code == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
-void ui_event_HumidityImgButton(lv_event_t * e)
+void ui_event_HumidityImgButton(lv_event_t *e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
-    if(event_code == LV_EVENT_CLICKED) {
+    if (event_code == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
-void ui_event_HeartrateImgButton(lv_event_t * e)
+void ui_event_HeartrateImgButton(lv_event_t *e)
 {
     lv_event_code_t event_code = lv_event_get_code(e);
 
-    if(event_code == LV_EVENT_CLICKED) {
+    if (event_code == LV_EVENT_CLICKED)
+    {
         UiNavigation_GoTo(UI_PAGE_HEARTRATE);
     }
 }
@@ -54,7 +57,7 @@ void ui_event_HeartrateImgButton(lv_event_t * e)
 void ui_Home_screen_init(void)
 {
     ui_Home = lv_obj_create(NULL);
-    lv_obj_clear_flag(ui_Home, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_clear_flag(ui_Home, LV_OBJ_FLAG_SCROLLABLE); /// Flags
     lv_obj_set_style_bg_color(ui_Home, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Home, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
@@ -73,8 +76,8 @@ void ui_Home_screen_init(void)
     lv_obj_set_style_bg_opa(ui_BatteryBar, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
 
     ui_DateLabel = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_DateLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_DateLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_DateLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_DateLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_DateLabel, 110);
     lv_obj_set_y(ui_DateLabel, 30);
     lv_label_set_text(ui_DateLabel, "12-30   Turs.");
@@ -83,8 +86,8 @@ void ui_Home_screen_init(void)
     lv_obj_set_style_text_align(ui_DateLabel, LV_TEXT_ALIGN_RIGHT, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_TimeLabel = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_TimeLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_TimeLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_TimeLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_TimeLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_TimeLabel, 100);
     lv_obj_set_y(ui_TimeLabel, 50);
     lv_label_set_text(ui_TimeLabel, "23:59");
@@ -110,8 +113,8 @@ void ui_Home_screen_init(void)
     lv_obj_set_style_bg_opa(ui_ElapsedtimeBar, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
 
     ui_ElapsedtimeLabel = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_ElapsedtimeLabel, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ElapsedtimeLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_ElapsedtimeLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ElapsedtimeLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_ElapsedtimeLabel, 115);
     lv_obj_set_y(ui_ElapsedtimeLabel, 110);
     lv_label_set_text(ui_ElapsedtimeLabel, "今日已过");
@@ -125,7 +128,7 @@ void ui_Home_screen_init(void)
     lv_obj_set_height(ui_TemperatureArc, 50);
     lv_obj_set_x(ui_TemperatureArc, 15);
     lv_obj_set_y(ui_TemperatureArc, 210);
-    lv_obj_clear_flag(ui_TemperatureArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
+    lv_obj_clear_flag(ui_TemperatureArc, LV_OBJ_FLAG_CLICKABLE); /// Flags
     lv_arc_set_value(ui_TemperatureArc, 50);
     lv_obj_set_style_arc_color(ui_TemperatureArc, lv_color_hex(0x464444),
                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -148,8 +151,8 @@ void ui_Home_screen_init(void)
     lv_obj_set_align(ui_TemperatureImgButton, LV_ALIGN_CENTER);
 
     ui_TemperatureLabel0 = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_TemperatureLabel0, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_TemperatureLabel0, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_TemperatureLabel0, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_TemperatureLabel0, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_TemperatureLabel0, 25);
     lv_obj_set_y(ui_TemperatureLabel0, 260);
     lv_label_set_text(ui_TemperatureLabel0, "--℃");
@@ -163,7 +166,7 @@ void ui_Home_screen_init(void)
     lv_obj_set_height(ui_HumidityArc, 50);
     lv_obj_set_x(ui_HumidityArc, 95);
     lv_obj_set_y(ui_HumidityArc, 210);
-    lv_obj_clear_flag(ui_HumidityArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
+    lv_obj_clear_flag(ui_HumidityArc, LV_OBJ_FLAG_CLICKABLE); /// Flags
     lv_arc_set_value(ui_HumidityArc, 50);
     lv_obj_set_style_arc_color(ui_HumidityArc, lv_color_hex(0x464444),
                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -185,8 +188,8 @@ void ui_Home_screen_init(void)
     lv_obj_set_align(ui_HumidityImgButton, LV_ALIGN_CENTER);
 
     ui_HumidityLabel0 = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_HumidityLabel0, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_HumidityLabel0, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_HumidityLabel0, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_HumidityLabel0, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_HumidityLabel0, 105);
     lv_obj_set_y(ui_HumidityLabel0, 260);
     lv_label_set_text(ui_HumidityLabel0, "--%");
@@ -200,7 +203,7 @@ void ui_Home_screen_init(void)
     lv_obj_set_height(ui_HeartrateArc, 50);
     lv_obj_set_x(ui_HeartrateArc, 175);
     lv_obj_set_y(ui_HeartrateArc, 210);
-    lv_obj_clear_flag(ui_HeartrateArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
+    lv_obj_clear_flag(ui_HeartrateArc, LV_OBJ_FLAG_CLICKABLE); /// Flags
     lv_arc_set_value(ui_HeartrateArc, 90);
     lv_obj_set_style_arc_color(ui_HeartrateArc, lv_color_hex(0x464444),
                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -223,8 +226,8 @@ void ui_Home_screen_init(void)
     lv_obj_set_align(ui_HeartrateImgButton, LV_ALIGN_CENTER);
 
     ui_HeartrateLabel0 = lv_label_create(ui_Home);
-    lv_obj_set_width(ui_HeartrateLabel0, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_HeartrateLabel0, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_HeartrateLabel0, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_HeartrateLabel0, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_HeartrateLabel0, 185);
     lv_obj_set_y(ui_HeartrateLabel0, 260);
     lv_label_set_text(ui_HeartrateLabel0, "---");
@@ -236,12 +239,12 @@ void ui_Home_screen_init(void)
     lv_obj_add_event_cb(ui_TemperatureImgButton, ui_event_TemperatureImgButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_HumidityImgButton, ui_event_HumidityImgButton, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(ui_HeartrateImgButton, ui_event_HeartrateImgButton, LV_EVENT_ALL, NULL);
-
 }
 
 void ui_Home_screen_destroy(void)
 {
-    if(ui_Home) lv_obj_del(ui_Home);
+    if (ui_Home)
+        lv_obj_del(ui_Home);
 
     // NULL screen variables
     ui_Home = NULL;
@@ -259,5 +262,4 @@ void ui_Home_screen_destroy(void)
     ui_HeartrateArc = NULL;
     ui_HeartrateImgButton = NULL;
     ui_HeartrateLabel0 = NULL;
-
 }

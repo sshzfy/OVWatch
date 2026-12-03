@@ -22,15 +22,15 @@ typedef struct
 static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
     {
         {&ui_Home,        ui_Home_screen_init, ui_Home_screen_destroy,               "Home"},
-        {&ui_Setting,     ui_Setting_screen_init, ui_Setting_screen_destroy,         "Setting"},    
+        {&ui_Setting,     ui_Setting_screen_init, ui_Setting_screen_destroy,         "Setting"},
         {&ui_Clock,       ui_Clock_screen_init, ui_Clock_screen_destroy,             "Clock"},
         {&ui_Calendar,    ui_Calendar_screen_init, ui_Calendar_screen_destroy,       "Calendar"},
-        {&ui_Timer,       ui_Timer_screen_init, ui_Timer_screen_destroy,             "Timer"},
+        {&ui_Timer,       ui_Timer_screen_init, ui_Timer_screen_destroy,             "Timer"},    
         {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, "Environment"},
         {&ui_Heartrate,   ui_Heartrate_screen_init, ui_Heartrate_screen_destroy,     "Heartrate"},
         {&ui_Compass,     ui_Compass_screen_init, ui_Compass_screen_destroy,         "Compass"},
         {&ui_Config,      ui_Config_screen_init, ui_Config_screen_destroy,           "Config"},
-        {&ui_Info,        ui_Info_screen_init, ui_Info_screen_destroy,               "Info"},
+        {&ui_Info,        ui_Info_screen_init, ui_Info_screen_destroy,               "Info"}, 
         {&ui_TouchCal,    UiTouchCal_screen_init, UiTouchCal_screen_destroy,         "TouchCal"}};
 
 static UiPage_t s_current_page = UI_PAGE_HOME;          // 当前显示的页面
@@ -38,10 +38,46 @@ static UiPage_t s_history[UI_NAVIGATION_HISTORY_DEPTH]; // 返回路径栈
 static uint8_t s_history_depth = 0U;                    // 当前栈深度
 static bool s_initialized = false;                      // 导航层是否已经初始化
 
+typedef enum
+{
+    UI_NAV_FORWARD = 0,
+    UI_NAV_BACK
+} UiNavigation_Direction_t; // 页面切换方向
+
+/** @brief 根据来源页、目标页和导航方向选择切页动画。 */
+static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t to_page,
+                                                    UiNavigation_Direction_t direction)
+{
+    if ((from_page == UI_PAGE_SETTING) && (to_page == UI_PAGE_HOME))
+    {
+        return LV_SCR_LOAD_ANIM_OVER_BOTTOM;
+    }
+
+    if (direction == UI_NAV_BACK)
+    {
+        if ((from_page != UI_PAGE_HOME) && (to_page == UI_PAGE_SETTING))
+        {
+            return LV_SCR_LOAD_ANIM_OVER_RIGHT;
+        }
+    }
+    else
+    {
+        if ((from_page == UI_PAGE_HOME) && (to_page == UI_PAGE_SETTING))
+        {
+            return LV_SCR_LOAD_ANIM_OVER_TOP;
+        }
+        if ((from_page == UI_PAGE_SETTING) && (to_page != UI_PAGE_HOME))
+        {
+            return LV_SCR_LOAD_ANIM_OVER_LEFT;
+        }
+    }
+
+    return LV_SCR_LOAD_ANIM_FADE_ON;
+}
 /** @brief LVGL 当前显示。
  *  @param page 要显示的页面索引
  */
-static void UiNavigation_LoadPage(UiPage_t page)
+static void UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
 {
     const UiNavigation_PageDef_t *page_def; // 页面定义指针
 
@@ -57,7 +93,7 @@ static void UiNavigation_LoadPage(UiPage_t page)
     {
         page_def->init();
     }
-    
+
     if (*page_def->screen == NULL)
     {
         return; /* 页面初始化失败，不切换 */
@@ -67,14 +103,37 @@ static void UiNavigation_LoadPage(UiPage_t page)
     {
         UiView_LoadClockEditor();
     }
+    else if (page == UI_PAGE_ENVIRONMENT)
+    {
+        UiSensorView_LoadEnvironmentPage();
+    }
 
-    /* 如果当前页面不是目标页面，才切换动画 */
+    /* 如果当前页面不是目标页面，才切换页面 */
     if (lv_scr_act() != *page_def->screen)
     {
-        lv_scr_load_anim(*page_def->screen, LV_SCR_LOAD_ANIM_FADE_ON, UI_NAVIGATION_ANIM_MS, 0U, false);
+        lv_scr_load_anim(*page_def->screen, animation, UI_NAVIGATION_ANIM_MS, 0U, false);
     }
 
     s_current_page = page; // 更新当前页面
+}
+
+static void UiNavigation_DestroyPage(UiPage_t page)
+{
+    const UiNavigation_PageDef_t *page_def; // 页面定义指针
+
+    if (page >= UI_PAGE_COUNT)
+    {
+        return;
+    }
+
+    page_def = &s_pages[page];
+
+    /* 如果页面已经初始化了，才调用销毁函数 */
+    if (*page_def->screen != NULL)
+    {
+        page_def->destroy();
+        *page_def->screen = NULL;
+    }
 }
 
 /** @brief 将当前页面压入返回栈；栈满时丢弃最旧记录。
@@ -109,8 +168,8 @@ void UiNavigation_GoTo(UiPage_t page)
         return;
     }
 
-    UiNavigation_PushHistory(s_current_page); /* 压入当前页面到返回栈，记录返回路径 */
-    UiNavigation_LoadPage(page);              /* 加载目标页面 */
+    UiNavigation_PushHistory(s_current_page);                                                     /* 压入当前页面到返回栈，记录返回路径 */
+    UiNavigation_LoadPage(page, UiNavigation_GetAnimation(s_current_page, page, UI_NAV_FORWARD)); /* 加载目标页面 */
 }
 
 /** @brief 返回上一页；没有历史记录时回到首页。 */
@@ -132,7 +191,7 @@ void UiNavigation_Back(void)
 
     s_history_depth--;
     previous_page = s_history[s_history_depth];
-    UiNavigation_LoadPage(previous_page);
+    UiNavigation_LoadPage(previous_page, UiNavigation_GetAnimation(s_current_page, previous_page, UI_NAV_BACK));
 }
 
 /** @brief 回到首页，同时清空返回栈。 */
@@ -146,7 +205,7 @@ void UiNavigation_GoToHome(void)
     s_history_depth = 0U;
     if (s_current_page != UI_PAGE_HOME)
     {
-        UiNavigation_LoadPage(UI_PAGE_HOME);
+        UiNavigation_LoadPage(UI_PAGE_HOME, UiNavigation_GetAnimation(s_current_page, UI_PAGE_HOME, UI_NAV_BACK));
     }
 }
 

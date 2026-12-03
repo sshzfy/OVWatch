@@ -336,7 +336,7 @@
               <MiscControls>--locale=english</MiscControls>
               <Define>USE_HAL_DRIVER,STM32F411xE</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../BSP/Inc;../Task/Inc;../User/Inc/UI;../User/Inc/HeartRate_Algorithm;../UI;../UI/screens;../UserLib/FreeRTOS/include;../UserLib/FreeRTOS/portable;../UserLib/Lvgl;../UserLib/Lvgl/lvgl;../UserLib/Lvgl/lvgl/src/core;../UserLib/Lvgl/porting;../UserLib/eMPL</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../BSP/Inc;../Task/Inc;../User/Inc/UI;..\User\Inc\App;../UI;../UI/screens;../UserLib/FreeRTOS/include;../UserLib/FreeRTOS/portable;../UserLib/Lvgl;../UserLib/Lvgl/lvgl;../UserLib/Lvgl/lvgl/src/core;../UserLib/Lvgl/porting;../UserLib/eMPL</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -711,11 +711,6 @@
           <GroupName>Application/User/App</GroupName>
           <Files>
             <File>
-              <FileName>heartrate_algorithm.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\User\Src\HeartRate_Algorithm\heartrate_algorithm.c</FilePath>
-            </File>
-            <File>
               <FileName>ui_navigation.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\Src\UI\ui_navigation.c</FilePath>
@@ -724,6 +719,11 @@
               <FileName>ui_view.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\Src\UI\ui_view.c</FilePath>
+            </File>
+            <File>
+              <FileName>timer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\App\timer.c</FilePath>
             </File>
           </Files>
         </Group>
