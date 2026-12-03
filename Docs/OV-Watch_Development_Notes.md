@@ -17,6 +17,7 @@
 | 温湿度 | AHT21，同传感器共享总线 | PB13=SDA、PB14=SCL |
 | 气压 | SPL06-001，同传感器共享总线 | PB13=SDA、PB14=SCL |
 | 心率 | EM7028，同传感器共享总线 | PB13=SDA、PB14=SCL、PB12=INT、PB15=LED_EN（四颗外部绿光 LED） |
+| EEPROM | BL24C02F，独立软件 I2C | PA11=SDA、PA12=SCL |
 | 调试 | USART1，115200 8N1 | PA9=TX、PA10=RX |
 | 电源/按键 | - | PA3=PWR_EN、PA4=WAKE、PA5=KEY1、PA8=BLE_EN、PB15=LED_EN |
 
@@ -26,7 +27,7 @@
 
 ```text
 Core/          CubeMX 生成，只改 USER CODE 区域
-BSP/           板级驱动：delay、lcd、soft_i2c、sensor_i2c、touch、mpu6050、aht21、barometer、heartrate、wdog、ui_debug
+BSP/           板级驱动：delay、lcd、soft_i2c、sensor_i2c、touch、bl24c02f、mpu6050、aht21、barometer、heartrate、wdog、ui_debug
 Task/          FreeRTOS 任务：task_init、task_input、task_display、task_sensor、config.h
 UI/            SquareLine 1.6.3 生成页面 + ui_navigation + ui_sensor_view
 UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
@@ -90,7 +91,7 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 ### 2.2 UI 导航
 
 - 导航集中在 `UI/ui_navigation.c/.h`，页面点击和手势都走导航接口。
-- 当前 10 个页面：Home、Setting、Environment、Heartrate、Timer、Calendar、Bluetooth、Compass、Config、Info。
+- 当前 11 个页面：Home、Setting、Clock、Calendar、Timer、Environment、Heartrate、Compass、Config、Info、TouchCal。
 - 页面懒加载：首次进入时创建，之后保留在 LVGL 内存池。
 - 导航规则：
   - Home 上滑 / 右滑 -> Setting；
@@ -104,7 +105,7 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 | 任务 | 优先级 | 栈 | 周期 | 职责 |
 |---|---:|---:|---:|---|
 | TaskInit | 4 | 512 words | 启动一次 | 板级硬件初始化、创建其他任务、删除自身 |
-| TaskDisplay | 2 | 2048 words | 5~30 ms | LVGL、页面导航 |
+| TaskDisplay | 2 | 2048 words | 5~30 ms | LVGL、页面导航、加载并启动触摸校准 |
 | TaskInput | 1 | 512 words | 10 ms | CST816 等输入源采样、手势门控、发布状态 |
 | TaskEnvironment | 1 | 256 words | 1000 ms（待定） | AHT21 温湿度读取并发布最新值 |
 | TaskBarometer | 1 | 256 words | 1000 ms（可独立调整） | SPL06-001 气压读取并发布最新值 |
@@ -254,6 +255,71 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 | 8 | `SENSOR_ERR_TIMEOUT` | 器件状态等待超时 |
 | 16+ | `MPU_ERR_*` | MPU6050 初始化或 FIFO 读阶段错误 |
 
+### 2.11 触摸校准
+
+当前实现采用“单区域 5 次点击 + 固定 X/Y 偏移”的极简校准。它适合修正整屏方向一致的装配偏移，不处理缩放、旋转、轴交换和非线性误差。
+
+**实现结构：**
+
+- 校准逻辑集中在 `BSP/Src/touch.c` 和 `BSP/Inc/touch.h`，不单独创建校准模块。
+- `TaskInit()` 调用 `BL24C02F_Init()`，EEPROM 初始化失败时不阻塞启动，校准模块使用零偏移兜底。
+- `TaskDisplay()` 在初始化 LVGL 后调用 `Touch_CalLoad()`；无有效记录时自动进入校准页面。
+- `UI/screens/ui_TouchCal.c` 提供全屏校准页面，显示 96 x 96 px 目标框、中央红点、提示文字和 `x/5` 进度。
+- `UI/screens/ui_Config.c` 增加“触摸校准”按钮，用于已校准设备重新校准。
+- 校准期间 `TaskDisplay()` 忽略滑动手势导航，防止校准点击被识别为页面切换。
+
+**校准流程：**
+
+1. `UiTouchCal_Start()` 调用 `Touch_CalBegin()`；该函数先向 EEPROM `0x00` 写入 16 字节零记录，清除旧参数，然后进入校准模式。
+2. 校准期间 `Touch_Read()` 返回 CST816 原始坐标，不做偏移转换；正常模式下才应用已保存偏移。
+3. 整个校准屏幕接收 `LV_EVENT_CLICKED`，点击坐标通过 `lv_event_get_indev()` 和 `lv_indev_get_point()` 获取。
+4. `Touch_CalAddPoint()` 只接受目标框内的原始坐标。目标框中心为屏幕中心 `(120,140)`，半宽/半高为 48 px，即 X 范围 `72..168`、Y 范围 `92..188`。
+5. 框外点击不累加，进度保持不变。
+6. 第 5 次有效点击后计算 5 次原始坐标的整数平均值，并求：
+
+```text
+offset_x = 120 - average_raw_x
+offset_y = 140 - average_raw_y
+```
+
+7. 偏移限制为 `-60..60`。超限时清空本次累计并回到 `0/5`。
+8. 有效结果先更新 RAM 偏移，再写入 BL24C02F 并回读比较；完成约 300 ms 后调用 `Touch_CalEnd()` 并返回上一页面。
+
+**正常触摸转换：**
+
+```text
+x_calibrated = clamp(raw_x + offset_x, 0, 239)
+y_calibrated = clamp(raw_y + offset_y, 0, 279)
+```
+
+偏移在 `Touch_Read()` 返回前应用，因此 `TaskInput`、`lv_port_indev` 和页面导航不需要额外处理校准参数。
+
+**BL24C02F 记录：**
+
+记录固定占用 `0x00..0x0F` 共 16 字节，当前版本号为 1：
+
+| 偏移 | 长度 | 内容 |
+| --- | --- | --- |
+| 0x00 | 4 | 魔数 `TCAL` |
+| 0x04 | 1 | 版本号 `1` |
+| 0x05 | 1 | 标志位，当前为 0 |
+| 0x06 | 2 | `offset_x`，有符号 16 位小端 |
+| 0x08 | 2 | `offset_y`，有符号 16 位小端 |
+| 0x0A | 2 | 保留 |
+| 0x0C | 2 | CRC16 |
+| 0x0E | 2 | 保留 |
+
+- CRC 使用 CRC-16/CCITT-FALSE：多项式 `0x1021`、初值 `0xFFFF`、不反射、不异或。
+- CRC 覆盖 `0x00..0x0B`，保存后立即回读并比较全部 16 字节。
+- 读取失败、魔数错误、版本错误、CRC 错误或偏移超限时使用零偏移，并在下次启动继续进入校准。
+- 保存失败时本次运行仍保留 RAM 中的新偏移，但重启后无法加载，需要重新校准。
+
+**当前限制：**
+
+- 只修正固定平移，不能修正屏幕边缘误差随位置变化的情况。
+- 进入重新校准会立即清除旧 EEPROM 记录；校准中途断电或返回时，下次启动会再次要求校准。
+- 目标框只覆盖屏幕中心 ±48 px，原始坐标偏差超过约 60 px 时可能无法完成校准。
+
 ---
 
 ## 三、问题排查记录
@@ -340,6 +406,17 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 7. MPU6050、AHT21、SPL06-001 反复交替读取不丢数据、不死锁；
 8. 连续运行 2 小时无 HardFault、无 I2C 卡死。
 
+### 4.3 触摸校准
+
+1. 首次启动无有效记录时自动进入校准页面，有有效记录时直接进入首页；
+2. 目标框内点击 5 次后进度从 `0/5` 递增到 `5/5`，框外点击不改变进度；
+3. 5 次点击平均后得到 X/Y 偏移，偏移在 `-60..60` 范围内；
+4. 校准完成后 BL24C02F 记录回读一致，断电重启自动加载偏移；
+5. 配置页“触摸校准”按钮可以重新进入校准，并返回配置页；
+6. 校准模式下点击和滑动不会触发页面导航，校准结束后点击和滑动恢复正常；
+7. EEPROM 读取失败、CRC 错误或版本错误时使用零偏移，并再次进入校准；
+8. EEPROM 保存失败时本次运行偏移仍生效，重启后重新校准。
+
 ---
 
 ## 五、后续计划
@@ -350,5 +427,6 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 4. **RTC 时间显示**：主页时间与日期。
 5. **电池与电源状态**：电压采集、电量估算、低电量提示。
 6. **蓝牙 / 心率算法**：后期按需接入。
+7. **触摸校准增强**：当前已实现单区域 5 次平均的固定偏移校准；后续如边缘误差明显，可评估多点仿射校准。
 
 > 运动功能接入时，建议新增独立任务，不要直接在 `TaskDisplay` 中读传感器；数据通过队列或快照传给显示任务，保持 LVGL 单线程访问。

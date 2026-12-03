@@ -4,43 +4,116 @@
 // Project name: Watch_Screen
 
 #include "ui.h"
+#include "rtc.h"
+#include "ui_navigation.h"
+#include "ui_time_math.h"
+#include "ui_view.h"
 
-void GotoSettingScreen(lv_event_t * e)
+void GotoSettingScreen(lv_event_t *e)
 {
 	// Your code here
 }
 
-void GotoHomeScreen(lv_event_t * e)
+void GotoHomeScreen(lv_event_t *e)
 {
 	// Your code here
 }
 
-void MarkOnce(lv_event_t * e)
+void MarkOnce(lv_event_t *e)
 {
 	// Your code here
 }
 
-void StartCounting(lv_event_t * e)
+void StartCounting(lv_event_t *e)
 {
 	// Your code here
 }
 
-void RestCount(lv_event_t * e)
+void RestCount(lv_event_t *e)
 {
 	// Your code here
 }
 
-void StopCounting(lv_event_t * e)
+void StopCounting(lv_event_t *e)
 {
 	// Your code here
 }
 
-void ChangeClockSystem(lv_event_t * e)
+void ChangeClockSystem(lv_event_t *e)
 {
-	// Your code here
-}
+	(void)e;
 
-void ConfirmClock(lv_event_t * e)
+	if (ui_Switch1 != NULL)
+	{
+		UiView_SetClockFormat(lv_obj_has_state(ui_Switch1, LV_STATE_CHECKED));
+	}
+}
+void ConfirmClock(lv_event_t *e)
 {
-	// Your code here
+	RTC_TimeTypeDef current_time = {0};
+	RTC_DateTypeDef current_date = {0};
+	RTC_TimeTypeDef set_time = {0};
+	uint16_t hours;
+	uint16_t minutes;
+	uint16_t seconds;
+
+	(void)e;
+
+	if ((ui_Switch1 == NULL) || (ui_Hour24Roller == NULL) || (ui_Hour12Roller == NULL) ||
+	    (ui_MinRoller == NULL) || (ui_SecRoller == NULL))
+	{
+		return;
+	}
+
+	minutes = lv_roller_get_selected(ui_MinRoller);
+	seconds = lv_roller_get_selected(ui_SecRoller);
+
+	if (lv_obj_has_state(ui_Switch1, LV_STATE_CHECKED))
+	{
+		hours = lv_roller_get_selected(ui_Hour24Roller);
+	}
+	else
+	{
+		uint8_t hour12 = UiTime_RollerIndexToHour12(lv_roller_get_selected(ui_Hour12Roller));
+		bool is_pm;
+
+		/* 保持当前 AM/PM 半日，不做默认制式变更。 */
+		if (HAL_RTC_GetTime(&hrtc, &current_time, RTC_FORMAT_BIN) != HAL_OK)
+		{
+			if (ui_ConfirmLabel != NULL)
+			{
+				lv_label_set_text(ui_ConfirmLabel, "保存失败");
+			}
+			return;
+		}
+		(void)HAL_RTC_GetDate(&hrtc, &current_date, RTC_FORMAT_BIN);
+		is_pm = (current_time.Hours >= 12U);
+		hours = UiTime_To24Hour(hour12, is_pm);
+	}
+
+	if (!UiTime_IsValid24((uint8_t)hours, (uint8_t)minutes, (uint8_t)seconds))
+	{
+		if (ui_ConfirmLabel != NULL)
+		{
+			lv_label_set_text(ui_ConfirmLabel, "时间无效");
+		}
+		return;
+	}
+
+	set_time.Hours = (uint8_t)hours;
+	set_time.Minutes = (uint8_t)minutes;
+	set_time.Seconds = (uint8_t)seconds;
+	set_time.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
+	set_time.StoreOperation = RTC_STOREOPERATION_RESET;
+
+	if (HAL_RTC_SetTime(&hrtc, &set_time, RTC_FORMAT_BIN) != HAL_OK)
+	{
+		if (ui_ConfirmLabel != NULL)
+		{
+			lv_label_set_text(ui_ConfirmLabel, "保存失败");
+		}
+		return;
+	}
+
+	UiNavigation_Back();
 }

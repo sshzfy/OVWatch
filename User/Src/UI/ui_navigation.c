@@ -1,6 +1,7 @@
 #include "ui_navigation.h"
 
 #include "ui.h"
+#include "ui_view.h"
 
 #include "lvgl/lvgl.h"
 
@@ -60,6 +61,11 @@ static void UiNavigation_LoadPage(UiPage_t page)
     if (*page_def->screen == NULL)
     {
         return; /* 页面初始化失败，不切换 */
+    }
+
+    if (page == UI_PAGE_CLOCK)
+    {
+        UiView_LoadClockEditor();
     }
 
     /* 如果当前页面不是目标页面，才切换动画 */

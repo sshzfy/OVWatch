@@ -3,7 +3,9 @@
 #include "lvgl/lvgl.h"
 #include "screens/ui_Environment.h"
 #include "screens/ui_Home.h"
+#include "screens/ui_Clock.h"
 #include "rtc.h"
+#include "ui_time_math.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -28,6 +30,13 @@ static int32_t s_last_humidity = 0;               // 最新湿度值
 static int32_t s_last_barometer = 0;              // 最新气压值
 static lv_obj_t *s_last_home_screen = NULL;       // 最新首页指针
 static lv_obj_t *s_last_environment = NULL;       // 最新环境页指针
+
+static bool s_use_24h = false;             // 默认 12 小时制，与 Clock 开关默认关闭一致
+static uint8_t s_last_time_hour = 0xFFU;   // 上次刷新的小时
+static uint8_t s_last_time_minute = 0xFFU; // 上次刷新的分钟
+static uint8_t s_last_date_year = 0xFFU;   // 上次刷新的年份
+static uint8_t s_last_date_month = 0xFFU;  // 上次刷新的月份
+static uint8_t s_last_date_day = 0xFFU;    // 上次刷新的日期
 
 const char *s_week_days[] = {"Mon.", "Tue.", "Wed.", "Thu.", "Fri.", "Sat.", "Sun."};
 
@@ -66,8 +75,9 @@ void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_
         s_last_home_screen = NULL;
     }
 
-    /* 更新首页温湿度 Arc */
-    if ((ui_TemperatureArc != NULL) && (ui_HumidityArc != NULL))
+    /* 更新首页温湿度 Arc 和文本 */
+    if ((ui_TemperatureArc != NULL) && (ui_HumidityArc != NULL) &&
+        (ui_TemperatureLabel0 != NULL) && (ui_HumidityLabel0 != NULL))
     {
         if (home_page_changed == true)
         {
@@ -158,16 +168,96 @@ void UiSensorView_UpdateHeartrate(float heartrate_bpm)
 
 void UiView_UpdateTime(void)
 {
-    if (ui_Home != NULL)
-    {
-        RTC_TimeTypeDef rtc_time;
-        RTC_DateTypeDef rtc_date;
-        HAL_RTC_GetTime(&hrtc, &rtc_time, RTC_FORMAT_BIN);
-        HAL_RTC_GetDate(&hrtc, &rtc_date, RTC_FORMAT_BIN);
-        lv_label_set_text_fmt(ui_DateLabel, "%02d-%02d-%02d %s", rtc_date.Year, rtc_date.Month, rtc_date.Date, s_week_days[rtc_date.WeekDay - 1]);
-        lv_label_set_text_fmt(ui_TimeLabel, "%02d:%02d", rtc_time.Hours, rtc_time.Minutes);
+    RTC_TimeTypeDef rtc_time = {0};
+    RTC_DateTypeDef rtc_date = {0};
+    int32_t elapsed_time;
 
-        int32_t elapsed_time = (int32_t)((rtc_time.Hours * 60U) + (rtc_time.Minutes * 60U));
+    if ((ui_Home == NULL) || (ui_TimeLabel == NULL) || (ui_DateLabel == NULL) || (ui_ElapsedtimeBar == NULL))
+    {
+        return;
+    }
+
+    if (HAL_RTC_GetTime(&hrtc, &rtc_time, RTC_FORMAT_BIN) != HAL_OK)
+    {
+        return;
+    }
+    if (HAL_RTC_GetDate(&hrtc, &rtc_date, RTC_FORMAT_BIN) != HAL_OK)
+    {
+        return;
+    }
+
+    if ((rtc_date.Year != s_last_date_year) ||
+        (rtc_date.Month != s_last_date_month) ||
+        (rtc_date.Date != s_last_date_day))
+    {
+        if ((rtc_date.WeekDay >= 1U) && (rtc_date.WeekDay <= 7U))
+        {
+            lv_label_set_text_fmt(ui_DateLabel, "%02d-%02d-%02d %s",
+                                  rtc_date.Year, rtc_date.Month, rtc_date.Date,
+                                  s_week_days[rtc_date.WeekDay - 1U]);
+        }
+        s_last_date_year = rtc_date.Year;
+        s_last_date_month = rtc_date.Month;
+        s_last_date_day = rtc_date.Date;
+    }
+
+    if ((rtc_time.Hours != s_last_time_hour) || (rtc_time.Minutes != s_last_time_minute))
+    {
+        uint8_t display_hour = s_use_24h ? rtc_time.Hours : UiTime_To12Hour(rtc_time.Hours);
+        lv_label_set_text_fmt(ui_TimeLabel, "%02d:%02d", display_hour, rtc_time.Minutes);
+        s_last_time_hour = rtc_time.Hours;
+        s_last_time_minute = rtc_time.Minutes;
+
+        elapsed_time = (int32_t)((rtc_time.Hours * 60U) + rtc_time.Minutes);
         lv_bar_set_value(ui_ElapsedtimeBar, elapsed_time, LV_ANIM_OFF);
+    }
+}
+
+/** @brief 切换主页时间显示制式；默认保持 12 小时制。 */
+void UiView_SetClockFormat(bool use_24h)
+{
+    if (s_use_24h == use_24h)
+    {
+        return;
+    }
+
+    s_use_24h = use_24h;
+    s_last_time_hour = 0xFFU;
+    s_last_time_minute = 0xFFU;
+    UiView_UpdateTime();
+}
+/** @brief 进入 Clock 页面时把当前 RTC 时间装载到滚筒，仅执行一次。 */
+void UiView_LoadClockEditor(void)
+{
+    RTC_TimeTypeDef rtc_time = {0};
+    RTC_DateTypeDef rtc_date = {0};
+    uint8_t hour12_index;
+
+    if ((ui_Switch1 == NULL) || (ui_Hour24Roller == NULL) || (ui_Hour12Roller == NULL) ||
+        (ui_MinRoller == NULL) || (ui_SecRoller == NULL))
+    {
+        return;
+    }
+    if (HAL_RTC_GetTime(&hrtc, &rtc_time, RTC_FORMAT_BIN) != HAL_OK)
+    {
+        return;
+    }
+    (void)HAL_RTC_GetDate(&hrtc, &rtc_date, RTC_FORMAT_BIN);
+
+    s_use_24h = lv_obj_has_state(ui_Switch1, LV_STATE_CHECKED);
+
+    /* 12 小时滚筒使用 12, 01..11，索引 0 表示 12 点。 */
+    lv_roller_set_options(ui_Hour12Roller,
+                          "12\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11",
+                          LV_ROLLER_MODE_NORMAL);
+    lv_roller_set_selected(ui_Hour24Roller, rtc_time.Hours, LV_ANIM_OFF);
+    hour12_index = UiTime_Hour24ToRollerIndex(rtc_time.Hours);
+    lv_roller_set_selected(ui_Hour12Roller, hour12_index, LV_ANIM_OFF);
+    lv_roller_set_selected(ui_MinRoller, rtc_time.Minutes, LV_ANIM_OFF);
+    lv_roller_set_selected(ui_SecRoller, rtc_time.Seconds, LV_ANIM_OFF);
+
+    if (ui_ConfirmLabel != NULL)
+    {
+        lv_label_set_text(ui_ConfirmLabel, "确认");
     }
 }

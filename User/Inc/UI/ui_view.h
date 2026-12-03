@@ -1,6 +1,8 @@
 #ifndef __UI_VIEW_H__
 #define __UI_VIEW_H__
 
+#include <stdbool.h>
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -10,6 +12,8 @@ extern "C"
     void UiSensorView_UpdateBarometer(float barometer_pressure_pa);
 
     void UiView_UpdateTime(void);
+    void UiView_LoadClockEditor(void);
+    void UiView_SetClockFormat(bool use_24h);
 
 #ifdef __cplusplus
 }
