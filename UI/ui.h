@@ -7,7 +7,8 @@
 #define _WATCH_SCREEN_UI_H
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
 #include "lvgl/lvgl.h"
@@ -15,8 +16,7 @@ extern "C" {
 #include "ui_helpers.h"
 #include "ui_events.h"
 
-
-///////////////////// SCREENS ////////////////////
+    ///////////////////// SCREENS ////////////////////
 
 #include "screens/ui_Home.h"
 #include "screens/ui_Environment.h"
@@ -30,44 +30,42 @@ extern "C" {
 #include "screens/ui_Heartrate.h"
 #include "ui_TouchCal.h"
 
-///////////////////// VARIABLES ////////////////////
+    ///////////////////// VARIABLES ////////////////////
 
+    // EVENTS
 
-// EVENTS
+    extern lv_obj_t *ui____initial_actions0;
 
-extern lv_obj_t * ui____initial_actions0;
+    // IMAGES AND IMAGE SETS
+    LV_IMG_DECLARE(ui_img_temperature_png); // assets/temperature.png
+    LV_IMG_DECLARE(ui_img_humidity_png);    // assets/humidity.png
+    LV_IMG_DECLARE(ui_img_heartrate_png);   // assets/heartrate.png
+    LV_IMG_DECLARE(ui_img_barometer_png);   // assets/barometer.png
+    LV_IMG_DECLARE(ui_img_clock_png);       // assets/clock.png
+    LV_IMG_DECLARE(ui_img_calendar_png);    // assets/calendar.png
+    LV_IMG_DECLARE(ui_img_stopwatch_png);   // assets/stopwatch.png
+    LV_IMG_DECLARE(ui_img_environment_png); // assets/environment.png
+    LV_IMG_DECLARE(ui_img_health_png);      // assets/health.png
+    LV_IMG_DECLARE(ui_img_compass_png);     // assets/compass.png
+    LV_IMG_DECLARE(ui_img_setting_png);     // assets/setting.png
+    LV_IMG_DECLARE(ui_img_information_png); // assets/Information.png
+    LV_IMG_DECLARE(ui_img_flag_png);        // assets/flag.png
+    LV_IMG_DECLARE(ui_img_start_png);       // assets/start.png
+    LV_IMG_DECLARE(ui_img_restart_png);     // assets/restart.png
+    LV_IMG_DECLARE(ui_img_pause_png);       // assets/pause.png
+    LV_IMG_DECLARE(ui_img_face_png);        // assets/face.png
+    LV_IMG_DECLARE(ui_img_pointer_png);     // assets/pointer.png
+    LV_IMG_DECLARE(ui_img_heartbeat_png);   // assets/heartbeat.png
 
-// IMAGES AND IMAGE SETS
-LV_IMG_DECLARE(ui_img_temperature_png);    // assets/temperature.png
-LV_IMG_DECLARE(ui_img_humidity_png);    // assets/humidity.png
-LV_IMG_DECLARE(ui_img_heartrate_png);    // assets/heartrate.png
-LV_IMG_DECLARE(ui_img_barometer_png);    // assets/barometer.png
-LV_IMG_DECLARE(ui_img_clock_png);    // assets/clock.png
-LV_IMG_DECLARE(ui_img_calendar_png);    // assets/calendar.png
-LV_IMG_DECLARE(ui_img_stopwatch_png);    // assets/stopwatch.png
-LV_IMG_DECLARE(ui_img_environment_png);    // assets/environment.png
-LV_IMG_DECLARE(ui_img_health_png);    // assets/health.png
-LV_IMG_DECLARE(ui_img_compass_png);    // assets/compass.png
-LV_IMG_DECLARE(ui_img_setting_png);    // assets/setting.png
-LV_IMG_DECLARE(ui_img_information_png);    // assets/Information.png
-LV_IMG_DECLARE(ui_img_flag_png);    // assets/flag.png
-LV_IMG_DECLARE(ui_img_start_png);    // assets/start.png
-LV_IMG_DECLARE(ui_img_restart_png);    // assets/restart.png
-LV_IMG_DECLARE(ui_img_pause_png);    // assets/pause.png
-LV_IMG_DECLARE(ui_img_face_png);    // assets/face.png
-LV_IMG_DECLARE(ui_img_pointer_png);    // assets/pointer.png
-LV_IMG_DECLARE(ui_img_power_off_png);    // assets/power_off.png
-LV_IMG_DECLARE(ui_img_heartbeat_png);    // assets/heartbeat.png
+    // FONTS
+    LV_FONT_DECLARE(ui_font_Cn12);
+    LV_FONT_DECLARE(ui_font_Cn16);
+    LV_FONT_DECLARE(ui_font_Cn32);
+    LV_FONT_DECLARE(ui_font_Cn48);
 
-// FONTS
-LV_FONT_DECLARE(ui_font_Cn12);
-LV_FONT_DECLARE(ui_font_Cn16);
-LV_FONT_DECLARE(ui_font_Cn32);
-LV_FONT_DECLARE(ui_font_Cn48);
-
-// UI INIT
-void ui_init(void);
-void ui_destroy(void);
+    // UI INIT
+    void ui_init(void);
+    void ui_destroy(void);
 
 #ifdef __cplusplus
 } /*extern "C"*/

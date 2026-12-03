@@ -13,7 +13,6 @@ extern "C"
 
     void UiView_UpdateTime(void);
     void UiView_LoadClockEditor(void);
-    void UiView_SetClockFormat(bool use_24h);
 
 #ifdef __cplusplus
 }

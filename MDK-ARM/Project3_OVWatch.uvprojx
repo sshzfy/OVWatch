@@ -951,11 +951,6 @@
               <FilePath>..\UI\images\ui_img_pointer_png.c</FilePath>
             </File>
             <File>
-              <FileName>ui_img_power_off_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_power_off_png.c</FilePath>
-            </File>
-            <File>
               <FileName>ui_img_restart_png.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\images\ui_img_restart_png.c</FilePath>

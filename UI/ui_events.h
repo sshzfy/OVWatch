@@ -14,7 +14,6 @@ void MarkOnce(lv_event_t * e);
 void StartCounting(lv_event_t * e);
 void RestCount(lv_event_t * e);
 void StopCounting(lv_event_t * e);
-void ChangeClockSystem(lv_event_t * e);
 void ConfirmClock(lv_event_t * e);
 
 #ifdef __cplusplus

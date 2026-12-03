@@ -14,10 +14,7 @@ extern "C" {
 extern void ui_Clock_screen_init(void);
 extern void ui_Clock_screen_destroy(void);
 extern lv_obj_t * ui_Clock;
-extern void ui_event_Switch1(lv_event_t * e);
-extern lv_obj_t * ui_Switch1;
 extern lv_obj_t * ui_Hour24Roller;
-extern lv_obj_t * ui_Hour12Roller;
 extern lv_obj_t * ui_MinRoller;
 extern lv_obj_t * ui_SecRoller;
 extern lv_obj_t * ui_ColonLabel1;
