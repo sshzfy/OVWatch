@@ -93,15 +93,15 @@ static Sensor_Status_t HeartRate_ReadRegister(Soft_I2C_t *i2c, uint8_t reg_addr,
 /** @brief 在 CONFIGURE 中只保留一种 HRS 模式，并回读确认 */
 static Sensor_Status_t HRSx_Set(Soft_I2C_t *i2c, bool hrs1_enabled, bool hrs2_enabled)
 {
-    Sensor_Status_t result;
+    Sensor_Status_t ret;
     uint8_t configure_value = 0U;
     uint8_t readback_value = 0U;
     uint8_t expected_mode;
 
-    result = HeartRate_ReadRegister(i2c, EM7028_REG_CONFIGURE, &configure_value);
-    if (result != SENSOR_OK)
+    ret = HeartRate_ReadRegister(i2c, EM7028_REG_CONFIGURE, &configure_value);
+    if (ret != SENSOR_OK)
     {
-        return result;
+        return ret;
     }
 
     configure_value &= (uint8_t)~EM7028_CFG_HRS_MODE_MASK; // 清除 HRS 模式位位
@@ -121,15 +121,15 @@ static Sensor_Status_t HRSx_Set(Soft_I2C_t *i2c, bool hrs1_enabled, bool hrs2_en
     }
 
     /* 写入配置寄存器并回读确认模式 */
-    result = HeartRate_WriteRegister(i2c, EM7028_REG_CONFIGURE, configure_value);
-    if (result != SENSOR_OK)
+    ret = HeartRate_WriteRegister(i2c, EM7028_REG_CONFIGURE, configure_value);
+    if (ret != SENSOR_OK)
     {
-        return result;
+        return ret;
     }
-    result = HeartRate_ReadRegister(i2c, EM7028_REG_CONFIGURE, &readback_value);
-    if (result != SENSOR_OK)
+    ret = HeartRate_ReadRegister(i2c, EM7028_REG_CONFIGURE, &readback_value);
+    if (ret != SENSOR_OK)
     {
-        return result;
+        return ret;
     }
     if ((readback_value & EM7028_CFG_HRS_MODE_MASK) != expected_mode)
     {
@@ -142,19 +142,19 @@ static Sensor_Status_t HRSx_Set(Soft_I2C_t *i2c, bool hrs1_enabled, bool hrs2_en
 /** @brief 关闭 HRS1/HRS2 和外部 LED */
 static Sensor_Status_t HRSx_LED_Disable(Soft_I2C_t *i2c)
 {
-    Sensor_Status_t result;
+    Sensor_Status_t ret;
 
     HeartRate_LedApply(false);
     s_mode = HEARTRATE_MODE_NONE;
-    result = HRSx_Set(i2c, false, false);
+    ret = HRSx_Set(i2c, false, false);
 
-    return result;
+    return ret;
 }
 
 /** @brief 初始化 EM7028，但不选择 HRS1 或 HRS2 */
 Sensor_Status_t HeartRate_Init(void)
 {
-    Sensor_Status_t result = SENSOR_OK;
+    Sensor_Status_t ret = SENSOR_OK;
     Soft_I2C_t *i2c = SensorI2C_Get();
     uint8_t product_id = 0U;
 
@@ -173,40 +173,40 @@ Sensor_Status_t HeartRate_Init(void)
 
     /* 等待电源稳定并软复位，清除芯片中可能残留的模式配置 */
     vTaskDelay(pdMS_TO_TICKS(HEART_RATE_POWER_ON_DELAY_MS));
-    result = HeartRate_WriteRegister(i2c, EM7028_REG_SOFT_RESET, EM7028_SOFT_RESET_VALUE);
-    if (result != SENSOR_OK)
+    ret = HeartRate_WriteRegister(i2c, EM7028_REG_SOFT_RESET, EM7028_SOFT_RESET_VALUE);
+    if (ret != SENSOR_OK)
     {
         goto exit;
     }
     vTaskDelay(pdMS_TO_TICKS(HEART_RATE_RESET_DELAY_MS));
 
     /* 验证产品 ID */
-    result = HeartRate_ReadRegister(i2c, EM7028_REG_PID, &product_id);
-    if (result != SENSOR_OK)
+    ret = HeartRate_ReadRegister(i2c, EM7028_REG_PID, &product_id);
+    if (ret != SENSOR_OK)
     {
         goto exit;
     }
     if (product_id != EM7028_PRODUCT_ID_VALUE)
     {
-        result = SENSOR_ERR_ID;
+        ret = SENSOR_ERR_ID;
         goto exit;
     }
 
     /* 关闭两路测量 */
-    result = HRSx_Set(i2c, false, false);
-    if (result != SENSOR_OK)
+    ret = HRSx_Set(i2c, false, false);
+    if (ret != SENSOR_OK)
     {
         goto exit;
     }
 
     /* 关闭中断，不使用中断模式 */
-    result = HeartRate_WriteRegister(i2c, EM7028_REG_INT_CTRL, 0U);
-    if (result != SENSOR_OK)
+    ret = HeartRate_WriteRegister(i2c, EM7028_REG_INT_CTRL, 0U);
+    if (ret != SENSOR_OK)
     {
         goto exit;
     }
-    result = HeartRate_WriteRegister(i2c, EM7028_REG_INTERRUPT, 0U);
-    if (result != SENSOR_OK)
+    ret = HeartRate_WriteRegister(i2c, EM7028_REG_INTERRUPT, 0U);
+    if (ret != SENSOR_OK)
     {
         goto exit;
     }
@@ -214,7 +214,7 @@ Sensor_Status_t HeartRate_Init(void)
     s_initialized = true;
 
 exit:
-    if (result != SENSOR_OK)
+    if (ret != SENSOR_OK)
     {
         HeartRate_LedApply(false);
         s_mode = HEARTRATE_MODE_NONE;
@@ -222,13 +222,13 @@ exit:
     }
 
     HeartRate_Unlock();
-    return result;
+    return ret;
 }
 
 /** @brief 选择并启动低功耗 HRS2 或高精度 HRS1 模式 */
 Sensor_Status_t HeartRate_Start(HeartRate_Mode_t mode)
 {
-    Sensor_Status_t result;
+    Sensor_Status_t ret;
     Soft_I2C_t *i2c = SensorI2C_Get();
     uint8_t readback_value = 0U;
 
@@ -246,13 +246,13 @@ Sensor_Status_t HeartRate_Start(HeartRate_Mode_t mode)
     }
     if (s_initialized == false)
     {
-        result = SENSOR_ERR_NOT_INITIALIZED;
+        ret = SENSOR_ERR_NOT_INITIALIZED;
         goto exit;
     }
 
     /* 切换模式前先关闭两路测量，防止 HRS1/HRS2 同时工作 */
-    result = HRSx_LED_Disable(i2c);
-    if (result != SENSOR_OK)
+    ret = HRSx_LED_Disable(i2c);
+    if (ret != SENSOR_OK)
     {
         goto exit;
     }
@@ -260,30 +260,30 @@ Sensor_Status_t HeartRate_Start(HeartRate_Mode_t mode)
     /* 配置高精度 HRS1 模式 */
     if (mode == HEARTRATE_MODE_HIGH_PRECISION)
     {
-        result = HeartRate_WriteRegister(i2c, EM7028_REG_HRS1_CTRL, EM7028_HRS1_CONFIG_HIGH_PRECISION);
-        if (result != SENSOR_OK)
+        ret = HeartRate_WriteRegister(i2c, EM7028_REG_HRS1_CTRL, EM7028_HRS1_CONFIG_HIGH_PRECISION);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
 
-        result = HeartRate_ReadRegister(i2c, EM7028_REG_HRS1_CTRL, &readback_value);
-        if (result != SENSOR_OK)
+        ret = HeartRate_ReadRegister(i2c, EM7028_REG_HRS1_CTRL, &readback_value);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
         if (readback_value != EM7028_HRS1_CONFIG_HIGH_PRECISION)
         {
-            result = SENSOR_ERR_READBACK;
+            ret = SENSOR_ERR_READBACK;
             goto exit;
         }
 
-        result = HeartRate_WriteRegister(i2c, EM7028_REG_INT_CTRL, 0U);
-        if (result != SENSOR_OK)
+        ret = HeartRate_WriteRegister(i2c, EM7028_REG_INT_CTRL, 0U);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
-        result = HeartRate_WriteRegister(i2c, EM7028_REG_INTERRUPT, 0U);
-        if (result != SENSOR_OK)
+        ret = HeartRate_WriteRegister(i2c, EM7028_REG_INTERRUPT, 0U);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
@@ -292,8 +292,8 @@ Sensor_Status_t HeartRate_Start(HeartRate_Mode_t mode)
         HeartRate_LedApply(true);
         vTaskDelay(pdMS_TO_TICKS(HEART_RATE_LED_SETTLE_MS));
 
-        result = HRSx_Set(i2c, true, false);
-        if (result != SENSOR_OK)
+        ret = HRSx_Set(i2c, true, false);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
@@ -302,48 +302,48 @@ Sensor_Status_t HeartRate_Start(HeartRate_Mode_t mode)
     /* 配置低功耗 HRS2 模式 */
     else
     {
-        result = HeartRate_WriteRegister(i2c, EM7028_REG_HRS2_OFFSET, 0U);
-        if (result != SENSOR_OK)
+        ret = HeartRate_WriteRegister(i2c, EM7028_REG_HRS2_OFFSET, 0U);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
-        result = HeartRate_WriteRegister(i2c, EM7028_REG_HRS2_GAIN_CTRL, EM7028_HRS2_GAIN_CONFIG_LOW_POWER);
-        if (result != SENSOR_OK)
+        ret = HeartRate_WriteRegister(i2c, EM7028_REG_HRS2_GAIN_CTRL, EM7028_HRS2_GAIN_CONFIG_LOW_POWER);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
-        result = HeartRate_WriteRegister(i2c, EM7028_REG_HRS2_CTRL, EM7028_HRS2_CONFIG_LOW_POWER);
-        if (result != SENSOR_OK)
+        ret = HeartRate_WriteRegister(i2c, EM7028_REG_HRS2_CTRL, EM7028_HRS2_CONFIG_LOW_POWER);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
 
-        result = HeartRate_ReadRegister(i2c, EM7028_REG_HRS2_CTRL, &readback_value);
-        if (result != SENSOR_OK)
+        ret = HeartRate_ReadRegister(i2c, EM7028_REG_HRS2_CTRL, &readback_value);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
         if (readback_value != EM7028_HRS2_CONFIG_LOW_POWER)
         {
-            result = SENSOR_ERR_I2C;
+            ret = SENSOR_ERR_I2C;
             goto exit;
         }
 
-        result = HeartRate_WriteRegister(i2c, EM7028_REG_INT_CTRL, EM7028_HRS2_CURRENT_2_5MA);
-        if (result != SENSOR_OK)
+        ret = HeartRate_WriteRegister(i2c, EM7028_REG_INT_CTRL, EM7028_HRS2_CURRENT_2_5MA);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
-        result = HeartRate_WriteRegister(i2c, EM7028_REG_INTERRUPT, 0U);
-        if (result != SENSOR_OK)
+        ret = HeartRate_WriteRegister(i2c, EM7028_REG_INTERRUPT, 0U);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
 
         /* 低功耗模式不打开外部 LED，依靠 HRS2 自身脉冲时序 */
         HeartRate_LedApply(false);
-        result = HRSx_Set(i2c, false, true);
-        if (result != SENSOR_OK)
+        ret = HRSx_Set(i2c, false, true);
+        if (ret != SENSOR_OK)
         {
             goto exit;
         }
@@ -353,7 +353,7 @@ Sensor_Status_t HeartRate_Start(HeartRate_Mode_t mode)
     s_mode = mode;
 
 exit:
-    if (result != SENSOR_OK)
+    if (ret != SENSOR_OK)
     {
         HeartRate_LedApply(false);
         s_mode = HEARTRATE_MODE_NONE;
@@ -361,13 +361,13 @@ exit:
     }
 
     HeartRate_Unlock();
-    return result;
+    return ret;
 }
 
 /** @brief 关闭两路测量和外部 LED */
 Sensor_Status_t HeartRate_Stop(void)
 {
-    Sensor_Status_t result;
+    Sensor_Status_t ret;
     Soft_I2C_t *i2c = SensorI2C_Get();
 
     if ((i2c == NULL) || (i2c->mutex == NULL))
@@ -383,15 +383,15 @@ Sensor_Status_t HeartRate_Stop(void)
     {
         HeartRate_LedApply(false);
         s_mode = HEARTRATE_MODE_NONE;
-        result = SENSOR_ERR_NOT_INITIALIZED;
+        ret = SENSOR_ERR_NOT_INITIALIZED;
     }
     else
     {
-        result = HRSx_LED_Disable(i2c);
+        ret = HRSx_LED_Disable(i2c);
     }
 
     HeartRate_Unlock();
-    return result;
+    return ret;
 }
 
 /** @brief 返回当前工作模式 */
@@ -414,7 +414,7 @@ HeartRate_Mode_t HeartRate_GetMode(void)
 /** @brief 读取当前模式下的四个原始通道，寄存器按低字节在前排列 */
 Sensor_Status_t HeartRate_ReadData(HeartRate_Data_t *data)
 {
-    Sensor_Status_t result;
+    Sensor_Status_t ret;
     Soft_I2C_t *i2c = SensorI2C_Get();
     HeartRate_Data_t sample = {0};
     uint8_t raw[EM7028_HRS_DATA_BYTES] = {0};
@@ -436,14 +436,14 @@ Sensor_Status_t HeartRate_ReadData(HeartRate_Data_t *data)
 
     if (s_initialized == false)
     {
-        result = SENSOR_ERR_NOT_INITIALIZED;
+        ret = SENSOR_ERR_NOT_INITIALIZED;
         goto exit;
     }
 
     current_mode = s_mode;
     if (current_mode == HEARTRATE_MODE_NONE)
     {
-        result = SENSOR_ERR_NOT_READY;
+        ret = SENSOR_ERR_NOT_READY;
         goto exit;
     }
 
@@ -454,7 +454,7 @@ Sensor_Status_t HeartRate_ReadData(HeartRate_Data_t *data)
     if (Soft_I2C_ReceiveBytes(i2c, EM7028_ADDR, data_start_register, raw,
                               (uint8_t)sizeof(raw)) != SENSOR_OK)
     {
-        result = SENSOR_ERR_I2C;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
 
@@ -464,17 +464,17 @@ Sensor_Status_t HeartRate_ReadData(HeartRate_Data_t *data)
     sample.data2 = (uint16_t)(((uint16_t)raw[5] << 8) | raw[4]);
     sample.data3 = (uint16_t)(((uint16_t)raw[7] << 8) | raw[6]);
     *data = sample;
-    result = SENSOR_OK;
+    ret = SENSOR_OK;
 
 exit:
     HeartRate_Unlock();
-    return result;
+    return ret;
 }
 
 /** @brief 手动控制外部绿光 LED；高精度启动/停止会自动管理该引脚 */
 Sensor_Status_t HeartRate_LedEnabled(bool enabled)
 {
-    Sensor_Status_t result;
+    Sensor_Status_t ret;
 
     if ((HeartRate_CreateMutex() == 0U))
     {
@@ -487,11 +487,11 @@ Sensor_Status_t HeartRate_LedEnabled(bool enabled)
 
     if (s_initialized == false)
     {
-        result = SENSOR_ERR_NOT_INITIALIZED;
+        ret = SENSOR_ERR_NOT_INITIALIZED;
     }
     else if (s_led_enabled == enabled)
     {
-        result = SENSOR_OK;
+        ret = SENSOR_OK;
     }
     else
     {
@@ -500,17 +500,17 @@ Sensor_Status_t HeartRate_LedEnabled(bool enabled)
         {
             vTaskDelay(pdMS_TO_TICKS(HEART_RATE_LED_SETTLE_MS));
         }
-        result = SENSOR_OK;
+        ret = SENSOR_OK;
     }
 
     HeartRate_Unlock();
-    return result;
+    return ret;
 }
 
 /** @brief 软件复位 EM7028；复位后必须重新初始化 */
 Sensor_Status_t HeartRate_SoftReset(void)
 {
-    Sensor_Status_t result;
+    Sensor_Status_t ret;
     Soft_I2C_t *i2c = SensorI2C_Get();
 
     if ((i2c == NULL) || (i2c->mutex == NULL) || (HeartRate_CreateMutex() == 0U))
@@ -525,12 +525,12 @@ Sensor_Status_t HeartRate_SoftReset(void)
     s_initialized = false;
     s_mode = HEARTRATE_MODE_NONE;
     HeartRate_LedApply(false);
-    result = HeartRate_WriteRegister(i2c, EM7028_REG_SOFT_RESET, EM7028_SOFT_RESET_VALUE);
-    if (result == SENSOR_OK)
+    ret = HeartRate_WriteRegister(i2c, EM7028_REG_SOFT_RESET, EM7028_SOFT_RESET_VALUE);
+    if (ret == SENSOR_OK)
     {
         vTaskDelay(pdMS_TO_TICKS(HEART_RATE_RESET_DELAY_MS));
     }
 
     HeartRate_Unlock();
-    return result;
+    return ret;
 }

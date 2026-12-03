@@ -1,10 +1,14 @@
 #include "touch.h"
 
 #include "soft_i2c.h"
+#include "bl24c02f.h"
+#include "lcd.h"
 
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "task.h"
+
+#include <string.h>
 
 static Soft_I2C_t s_touch_i2c =
     {
@@ -23,6 +27,20 @@ static bool s_gesture_armed = true; // 是否允许发布新的滑动手势
 static bool s_release_seen = false; // 是否已经检测到松手
 
 static SemaphoreHandle_t s_touch_mutex = NULL; // 触摸设备事务锁
+
+/* ================ 触摸校准 ================ */
+typedef struct
+{
+    int16_t offset_x;
+    int16_t offset_y;
+    uint32_t sum_x;
+    uint32_t sum_y;
+    uint8_t tap_count;
+    bool active; // 是否正在进行校准
+} TouchCalState_t;
+
+static const uint8_t s_touch_cal_magic[4] = {'T', 'C', 'A', 'L'}; // 校准数据魔数
+static TouchCalState_t s_touch_cal;                               // 校准状态
 
 static uint8_t Touch_CreateMutex(void)
 {
@@ -52,6 +70,267 @@ static void Touch_Unlock(void)
     {
         (void)xSemaphoreGive(s_touch_mutex);
     }
+}
+
+static bool Touch_CalValidOffset(int16_t offset_x, int16_t offset_y)
+{
+    return (offset_x >= -TOUCH_CAL_MAX_OFFSET) && (offset_x <= TOUCH_CAL_MAX_OFFSET) &&
+           (offset_y >= -TOUCH_CAL_MAX_OFFSET) && (offset_y <= TOUCH_CAL_MAX_OFFSET);
+}
+
+static uint16_t Touch_CalCrc16(const uint8_t *data, uint16_t length)
+{
+    uint16_t crc = 0xFFFFU;
+
+    for (uint16_t i = 0U; i < length; i++)
+    {
+        crc ^= (uint16_t)data[i] << 8;
+        for (uint8_t bit = 0U; bit < 8U; bit++)
+        {
+            if ((crc & 0x8000U) != 0U)
+            {
+                crc = (uint16_t)((crc << 1) ^ 0x1021U);
+            }
+            else
+            {
+                crc = (uint16_t)(crc << 1);
+            }
+        }
+    }
+
+    return crc;
+}
+
+static void Touch_CalWriteU16(uint8_t *data, uint16_t value)
+{
+    data[0] = (uint8_t)(value & 0xFFU);
+    data[1] = (uint8_t)(value >> 8);
+}
+
+static uint16_t Touch_CalReadU16(const uint8_t *data)
+{
+    return (uint16_t)((uint16_t)data[0] | ((uint16_t)data[1] << 8));
+}
+
+static void Touch_CalBuildRecord(uint8_t record[TOUCH_CAL_RECORD_SIZE], int16_t offset_x, int16_t offset_y)
+{
+    uint16_t crc;
+
+    (void)memset(record, 0, TOUCH_CAL_RECORD_SIZE);
+    (void)memcpy(&record[0], s_touch_cal_magic, sizeof(s_touch_cal_magic));
+    record[4] = TOUCH_CAL_VERSION;
+    record[5] = 0U;
+    Touch_CalWriteU16(&record[6], (uint16_t)offset_x);
+    Touch_CalWriteU16(&record[8], (uint16_t)offset_y);
+    crc = Touch_CalCrc16(record, 12U);
+    Touch_CalWriteU16(&record[12], crc);
+}
+
+static bool Touch_CalParseRecord(const uint8_t record[TOUCH_CAL_RECORD_SIZE], int16_t *offset_x, int16_t *offset_y)
+{
+    uint16_t crc_expected;
+    uint16_t crc_actual;
+    uint16_t raw_x;
+    uint16_t raw_y;
+    int16_t parsed_x;
+    int16_t parsed_y;
+
+    if (memcmp(&record[0], s_touch_cal_magic, sizeof(s_touch_cal_magic)) != 0)
+    {
+        return false;
+    }
+    if (record[4] != TOUCH_CAL_VERSION)
+    {
+        return false;
+    }
+
+    crc_expected = Touch_CalReadU16(&record[12]);
+    crc_actual = Touch_CalCrc16(record, 12U);
+    if (crc_expected != crc_actual)
+    {
+        return false;
+    }
+
+    raw_x = Touch_CalReadU16(&record[6]);
+    raw_y = Touch_CalReadU16(&record[8]);
+    parsed_x = (raw_x <= 0x7FFFU) ? (int16_t)raw_x : (int16_t)((int32_t)raw_x - 65536);
+    parsed_y = (raw_y <= 0x7FFFU) ? (int16_t)raw_y : (int16_t)((int32_t)raw_y - 65536);
+    if (!Touch_CalValidOffset(parsed_x, parsed_y))
+    {
+        return false;
+    }
+
+    *offset_x = parsed_x;
+    *offset_y = parsed_y;
+    return true;
+}
+
+static bool Touch_CalSaveRecord(int16_t offset_x, int16_t offset_y)
+{
+    uint8_t record[TOUCH_CAL_RECORD_SIZE];
+    uint8_t readback[TOUCH_CAL_RECORD_SIZE];
+
+    Touch_CalBuildRecord(record, offset_x, offset_y);
+    if (BL24C02F_Program(TOUCH_CAL_RECORD_ADDR, record, sizeof(record)) != SENSOR_OK)
+    {
+        return false;
+    }
+    if (BL24C02F_Read(TOUCH_CAL_RECORD_ADDR, readback, sizeof(readback)) != SENSOR_OK)
+    {
+        return false;
+    }
+
+    return memcmp(record, readback, sizeof(record)) == 0;
+}
+
+static void Touch_CalClearStorage(void)
+{
+    uint8_t blank[TOUCH_CAL_RECORD_SIZE] = {0};
+
+    s_touch_cal.offset_x = 0;
+    s_touch_cal.offset_y = 0;
+    s_touch_cal.sum_x = 0U;
+    s_touch_cal.sum_y = 0U;
+    s_touch_cal.tap_count = 0U;
+    s_touch_cal.active = false;
+
+    (void)BL24C02F_Program(TOUCH_CAL_RECORD_ADDR, blank, sizeof(blank));
+}
+
+/** @brief 从 BL24C02F 加载触摸校准偏移。 */
+bool Touch_CalLoad(void)
+{
+    uint8_t record[TOUCH_CAL_RECORD_SIZE];
+    int16_t offset_x;
+    int16_t offset_y;
+
+    s_touch_cal.offset_x = 0;
+    s_touch_cal.offset_y = 0;
+
+    if (BL24C02F_Read(TOUCH_CAL_RECORD_ADDR, record, sizeof(record)) != SENSOR_OK)
+    {
+        return false;
+    }
+    if (!Touch_CalParseRecord(record, &offset_x, &offset_y))
+    {
+        return false;
+    }
+
+    s_touch_cal.offset_x = offset_x;
+    s_touch_cal.offset_y = offset_y;
+    return true;
+}
+
+/** @brief 开始收集 5 个校准点击。 */
+void Touch_CalBegin(void)
+{
+    Touch_CalClearStorage();
+    s_touch_cal.sum_x = 0U;
+    s_touch_cal.sum_y = 0U;
+    s_touch_cal.tap_count = 0U;
+    s_touch_cal.active = true;
+}
+
+/** @brief 结束校准模式，保留已经得到的偏移。 */
+void Touch_CalEnd(void)
+{
+    s_touch_cal.sum_x = 0U;
+    s_touch_cal.sum_y = 0U;
+    s_touch_cal.tap_count = 0U;
+    s_touch_cal.active = false;
+}
+
+/** @brief 记录一次点击；第 5 次点击后计算、保存并返回结果。 */
+uint8_t Touch_CalAddPoint(uint16_t raw_x, uint16_t raw_y)
+{
+    uint32_t average_x;
+    uint32_t average_y;
+    int16_t offset_x;
+    int16_t offset_y;
+
+    if ((s_touch_cal.active == false) ||
+        (s_touch_cal.tap_count >= TOUCH_CAL_TAP_COUNT))
+    {
+        return s_touch_cal.tap_count;
+    }
+
+    /* 点击区域必须在目标框内 */
+    if (((int32_t)raw_x < ((int32_t)(LCD_WIDTH / 2U) - (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
+        ((int32_t)raw_x > ((int32_t)(LCD_WIDTH / 2U) + (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
+        ((int32_t)raw_y < ((int32_t)(LCD_HEIGHT / 2U) - (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
+        ((int32_t)raw_y > ((int32_t)(LCD_HEIGHT / 2U) + (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)))
+    {
+        return s_touch_cal.tap_count;
+    }
+
+    s_touch_cal.sum_x += raw_x;
+    s_touch_cal.sum_y += raw_y;
+    s_touch_cal.tap_count++;
+
+    if (s_touch_cal.tap_count < TOUCH_CAL_TAP_COUNT)
+    {
+        return s_touch_cal.tap_count;
+    }
+
+    average_x = s_touch_cal.sum_x / TOUCH_CAL_TAP_COUNT;
+    average_y = s_touch_cal.sum_y / TOUCH_CAL_TAP_COUNT;
+    offset_x = (int16_t)((int32_t)(LCD_WIDTH / 2U) - (int32_t)average_x);
+    offset_y = (int16_t)((int32_t)(LCD_HEIGHT / 2U) - (int32_t)average_y);
+
+    if (!Touch_CalValidOffset(offset_x, offset_y))
+    {
+        s_touch_cal.sum_x = 0U;
+        s_touch_cal.sum_y = 0U;
+        s_touch_cal.tap_count = 0U;
+        return 0U;
+    }
+
+    s_touch_cal.offset_x = offset_x;
+    s_touch_cal.offset_y = offset_y;
+
+    (void)Touch_CalSaveRecord(offset_x, offset_y);
+    return s_touch_cal.tap_count;
+}
+
+bool Touch_CalIsActive(void)
+{
+    return s_touch_cal.active;
+}
+
+/** @brief 对原始坐标应用校准偏移并限制在屏幕范围内。 */
+static void Touch_CalApply(uint16_t raw_x, uint16_t raw_y, uint16_t *x, uint16_t *y)
+{
+    int32_t calibrated_x;
+    int32_t calibrated_y;
+
+    if ((x == NULL) || (y == NULL))
+    {
+        return;
+    }
+
+    calibrated_x = (int32_t)raw_x + s_touch_cal.offset_x;
+    calibrated_y = (int32_t)raw_y + s_touch_cal.offset_y;
+
+    if (calibrated_x < 0)
+    {
+        calibrated_x = 0;
+    }
+    else if (calibrated_x >= (int32_t)LCD_WIDTH)
+    {
+        calibrated_x = (int32_t)LCD_WIDTH - 1;
+    }
+
+    if (calibrated_y < 0)
+    {
+        calibrated_y = 0;
+    }
+    else if (calibrated_y >= (int32_t)LCD_HEIGHT)
+    {
+        calibrated_y = (int32_t)LCD_HEIGHT - 1;
+    }
+
+    *x = (uint16_t)calibrated_x;
+    *y = (uint16_t)calibrated_y;
 }
 
 /** @brief 判断是否为滑动手势 */
@@ -219,6 +498,10 @@ Sensor_Status_t Touch_Read(CST816_Info_t *touch_info)
     uint8_t touch_registers[6] = {0};
     uint8_t raw_gesture_value;
     GestureID_t raw_gesture_id;
+    uint16_t raw_x;
+    uint16_t raw_y;
+    uint16_t calibrated_x;
+    uint16_t calibrated_y;
 
     if (touch_info == NULL)
     {
@@ -266,9 +549,22 @@ Sensor_Status_t Touch_Read(CST816_Info_t *touch_info)
     s_finger_count = touch_registers[1];
     s_gesture = Touch_FilterGesture(raw_gesture_id, s_finger_count);
 
-    /* 点击位置 */
-    touch_info->X_Pos = (unsigned int)(((uint16_t)(touch_registers[2] & 0x0FU) << 8) | touch_registers[3]);
-    touch_info->Y_Pos = (unsigned int)(((uint16_t)(touch_registers[4] & 0x0FU) << 8) | touch_registers[5]);
+    /* 校准期间返回原始坐标，正常输入直接应用偏移。 */
+    raw_x = (uint16_t)(((uint16_t)(touch_registers[2] & 0x0FU) << 8) | touch_registers[3]);
+    raw_y = (uint16_t)(((uint16_t)(touch_registers[4] & 0x0FU) << 8) | touch_registers[5]);
+
+    if (s_touch_cal.active == true)
+    {
+        calibrated_x = raw_x;
+        calibrated_y = raw_y;
+    }
+    else
+    {
+        Touch_CalApply(raw_x, raw_y, &calibrated_x, &calibrated_y);
+    }
+
+    touch_info->X_Pos = (unsigned int)calibrated_x;
+    touch_info->Y_Pos = (unsigned int)calibrated_y;
 
     goto exit;
 

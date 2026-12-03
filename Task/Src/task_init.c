@@ -2,6 +2,7 @@
 #include "config.h"
 #include "aht21.h"
 #include "barometer.h"
+#include "bl24c02f.h"
 #include "delay.h"
 #include "lcd.h"
 #include "main.h"
@@ -69,6 +70,9 @@ static void TaskInit(void *pvParameters)
     {
         Error_Handler();
     }
+
+    /* EEPROM 用于保存触摸校准参数；失败时由校准模块使用零偏移兜底。 */
+    (void)BL24C02F_Init();
 
     /* 初始化温湿度、气压和运动传感器 */
     if (SensorI2C_Init() == SENSOR_OK)

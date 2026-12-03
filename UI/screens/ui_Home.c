@@ -4,7 +4,7 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
-#include "../User/Inc/UI/ui_navigation.h"
+#include "../User//Inc/UI/ui_navigation.h"
 
 lv_obj_t * ui_Home = NULL;
 lv_obj_t * ui_BatteryBar = NULL;
@@ -27,7 +27,7 @@ void ui_event_TemperatureImgButton(lv_event_t * e)
     lv_event_code_t event_code = lv_event_get_code(e);
 
     if(event_code == LV_EVENT_CLICKED) {
-       UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
+        UiNavigation_GoTo(UI_PAGE_ENVIRONMENT);
     }
 }
 
@@ -123,7 +123,7 @@ void ui_Home_screen_init(void)
     ui_TemperatureArc = lv_arc_create(ui_Home);
     lv_obj_set_width(ui_TemperatureArc, 50);
     lv_obj_set_height(ui_TemperatureArc, 50);
-    lv_obj_set_x(ui_TemperatureArc, 5);
+    lv_obj_set_x(ui_TemperatureArc, 15);
     lv_obj_set_y(ui_TemperatureArc, 210);
     lv_obj_clear_flag(ui_TemperatureArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
     lv_arc_set_value(ui_TemperatureArc, 50);
@@ -150,9 +150,9 @@ void ui_Home_screen_init(void)
     ui_TemperatureLabel0 = lv_label_create(ui_Home);
     lv_obj_set_width(ui_TemperatureLabel0, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_TemperatureLabel0, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_TemperatureLabel0, 15);
+    lv_obj_set_x(ui_TemperatureLabel0, 25);
     lv_obj_set_y(ui_TemperatureLabel0, 260);
-    lv_label_set_text(ui_TemperatureLabel0, "26℃");
+    lv_label_set_text(ui_TemperatureLabel0, "--℃");
     lv_obj_set_style_text_color(ui_TemperatureLabel0, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_TemperatureLabel0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -189,7 +189,7 @@ void ui_Home_screen_init(void)
     lv_obj_set_height(ui_HumidityLabel0, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_HumidityLabel0, 105);
     lv_obj_set_y(ui_HumidityLabel0, 260);
-    lv_label_set_text(ui_HumidityLabel0, "50%");
+    lv_label_set_text(ui_HumidityLabel0, "--%");
     lv_obj_set_style_text_color(ui_HumidityLabel0, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_HumidityLabel0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -198,7 +198,7 @@ void ui_Home_screen_init(void)
     ui_HeartrateArc = lv_arc_create(ui_Home);
     lv_obj_set_width(ui_HeartrateArc, 50);
     lv_obj_set_height(ui_HeartrateArc, 50);
-    lv_obj_set_x(ui_HeartrateArc, 185);
+    lv_obj_set_x(ui_HeartrateArc, 175);
     lv_obj_set_y(ui_HeartrateArc, 210);
     lv_obj_clear_flag(ui_HeartrateArc, LV_OBJ_FLAG_CLICKABLE);      /// Flags
     lv_arc_set_value(ui_HeartrateArc, 90);
@@ -225,9 +225,9 @@ void ui_Home_screen_init(void)
     ui_HeartrateLabel0 = lv_label_create(ui_Home);
     lv_obj_set_width(ui_HeartrateLabel0, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_HeartrateLabel0, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_HeartrateLabel0, 195);
+    lv_obj_set_x(ui_HeartrateLabel0, 185);
     lv_obj_set_y(ui_HeartrateLabel0, 260);
-    lv_label_set_text(ui_HeartrateLabel0, "120");
+    lv_label_set_text(ui_HeartrateLabel0, "---");
     lv_obj_set_style_text_color(ui_HeartrateLabel0, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_HeartrateLabel0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);

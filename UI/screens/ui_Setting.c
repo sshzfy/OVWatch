@@ -98,7 +98,6 @@ void ui_event_InfoButton(lv_event_t * e)
         UiNavigation_GoTo(UI_PAGE_INFO);
     }
 }
-
 // build funtions
 
 void ui_Setting_screen_init(void)
@@ -253,7 +252,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_HealthLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_HealthLabel, 40);
     lv_obj_set_y(ui_HealthLabel, 10);
-    lv_label_set_text(ui_HealthLabel, "健康");
+    lv_label_set_text(ui_HealthLabel, "心率");
     lv_obj_set_style_text_font(ui_HealthLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_CompassButton = lv_btn_create(ui_SlidingPanel);

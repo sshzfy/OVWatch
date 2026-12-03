@@ -841,6 +841,16 @@
               <FilePath>..\UI\ui_helpers.c</FilePath>
             </File>
             <File>
+              <FileName>ui_comp_hook.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\components\ui_comp_hook.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Application/User/Fonts</GroupName>
+          <Files>
+            <File>
               <FileName>ui_font_Cn12.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\fonts\ui_font_Cn12.c</FilePath>
@@ -860,40 +870,15 @@
               <FileType>1</FileType>
               <FilePath>..\UI\fonts\ui_font_Cn48.c</FilePath>
             </File>
-            <File>
-              <FileName>ui_comp_hook.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\components\ui_comp_hook.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_clock_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_clock_png.c</FilePath>
-            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Application/User/Img</GroupName>
+          <Files>
             <File>
               <FileName>ui_img_barometer_png.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\images\ui_img_barometer_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_temperature_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_temperature_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_humidity_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_humidity_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_heartrate_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_heartrate_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_heartbeat_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_heartbeat_png.c</FilePath>
             </File>
             <File>
               <FileName>ui_img_bluetooth_png.c</FileName>
@@ -901,24 +886,14 @@
               <FilePath>..\UI\images\ui_img_bluetooth_png.c</FilePath>
             </File>
             <File>
-              <FileName>ui_img_stopwatch_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_stopwatch_png.c</FilePath>
-            </File>
-            <File>
               <FileName>ui_img_calendar_png.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\images\ui_img_calendar_png.c</FilePath>
             </File>
             <File>
-              <FileName>ui_img_environment_png.c</FileName>
+              <FileName>ui_img_clock_png.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_environment_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_health_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_health_png.c</FilePath>
+              <FilePath>..\UI\images\ui_img_clock_png.c</FilePath>
             </File>
             <File>
               <FileName>ui_img_compass_png.c</FileName>
@@ -926,34 +901,9 @@
               <FilePath>..\UI\images\ui_img_compass_png.c</FilePath>
             </File>
             <File>
-              <FileName>ui_img_setting_png.c</FileName>
+              <FileName>ui_img_environment_png.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_setting_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_information_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_information_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_flag_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_flag_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_start_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_start_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_restart_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_restart_png.c</FilePath>
-            </File>
-            <File>
-              <FileName>ui_img_pause_png.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_pause_png.c</FilePath>
+              <FilePath>..\UI\images\ui_img_environment_png.c</FilePath>
             </File>
             <File>
               <FileName>ui_img_face_png.c</FileName>
@@ -961,15 +911,80 @@
               <FilePath>..\UI\images\ui_img_face_png.c</FilePath>
             </File>
             <File>
-              <FileName>ui_img_power_off_png.c</FileName>
+              <FileName>ui_img_flag_png.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\UI\images\ui_img_power_off_png.c</FilePath>
+              <FilePath>..\UI\images\ui_img_flag_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_health_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_health_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_heartbeat_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_heartbeat_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_heartrate_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_heartrate_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_humidity_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_humidity_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_information_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_information_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_pause_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_pause_png.c</FilePath>
             </File>
             <File>
               <FileName>ui_img_pointer_png.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\images\ui_img_pointer_png.c</FilePath>
             </File>
+            <File>
+              <FileName>ui_img_power_off_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_power_off_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_restart_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_restart_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_setting_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_setting_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_start_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_start_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_stopwatch_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_stopwatch_png.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_img_temperature_png.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\images\ui_img_temperature_png.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Application/User/Screens</GroupName>
+          <Files>
             <File>
               <FileName>ui_Calendar.c</FileName>
               <FileType>1</FileType>
@@ -1019,6 +1034,11 @@
               <FileName>ui_Timer.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\UI\screens\ui_Timer.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_TouchCal.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\screens\ui_TouchCal.c</FilePath>
             </File>
           </Files>
         </Group>

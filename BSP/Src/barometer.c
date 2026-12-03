@@ -149,7 +149,7 @@ static Sensor_Status_t SPL06_WriteRegister(uint8_t reg_addr, uint8_t value)
 
 Sensor_Status_t SPL06_Init(void)
 {
-    Sensor_Status_t result = SENSOR_OK;
+    Sensor_Status_t ret = SENSOR_OK;
     Soft_I2C_t *i2c = SensorI2C_Get();
     uint8_t id = 0U;
     uint8_t coef_data[18] = {0};
@@ -171,8 +171,8 @@ Sensor_Status_t SPL06_Init(void)
     s_initialized = false;
 
     /* 等自检和校准系数加载完成，手册最大值约为 40 ms */
-    result = SPL06_WaitForStatus(SPL06_INIT_READY_MASK, SPL06_READY_TIMEOUT_MS);
-    if (result != SENSOR_OK)
+    ret = SPL06_WaitForStatus(SPL06_INIT_READY_MASK, SPL06_READY_TIMEOUT_MS);
+    if (ret != SENSOR_OK)
     {
         goto exit;
     }
@@ -180,19 +180,19 @@ Sensor_Status_t SPL06_Init(void)
     /** @brief 检查产品 ID */
     if (Soft_I2C_ReceiveBytes(i2c, SPL06_ADDR, SPL06_ID_REG, &id, 1U) != SENSOR_OK)
     {
-        result = SENSOR_ERR_I2C;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
     if ((id & SPL06_PRODUCT_ID_MASK) != SPL06_PRODUCT_ID_VALUE)
     {
-        result = SENSOR_ERR_ID;
+        ret = SENSOR_ERR_ID;
         goto exit;
     }
 
     /* 读取校准系数 */
     if (Soft_I2C_ReceiveBytes(i2c, SPL06_ADDR, SPL06_COEF, coef_data, (uint8_t)sizeof(coef_data)) != SENSOR_OK)
     {
-        result = SENSOR_ERR_I2C;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
     SPL06_ParseCoefficients(coef_data);
@@ -200,27 +200,27 @@ Sensor_Status_t SPL06_Init(void)
     /* 重新初始化时先进入待机，再完整写入配置 */
     if (Soft_I2C_SendBytes(i2c, SPL06_ADDR, SPL06_MEAS_CFG, &standby_cfg, 1U) != SENSOR_OK)
     {
-        result = SENSOR_ERR_I2C;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
     if (SPL06_WriteRegister(SPL06_CFG_REG, SPL06_CFG_VALUE) != SENSOR_OK)
     {
-        result = SENSOR_ERR_I2C;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
     if (Soft_I2C_SendBytes(i2c, SPL06_ADDR, SPL06_PRS_CFG, &pressure_config, 1U) != SENSOR_OK)
     {
-        result = SENSOR_ERR_I2C;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
     if (Soft_I2C_SendBytes(i2c, SPL06_ADDR, SPL06_TEMP_CFG, &temperature_config, 1U) != SENSOR_OK)
     {
-        result = SENSOR_ERR_I2C;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
     if (Soft_I2C_SendBytes(i2c, SPL06_ADDR, SPL06_MEAS_CFG, &meas_config, 1U) != SENSOR_OK)
     {
-        result = SENSOR_ERR_I2C;
+        ret = SENSOR_ERR_I2C;
         goto exit;
     }
 
@@ -228,7 +228,7 @@ Sensor_Status_t SPL06_Init(void)
 
 exit:
     SPL06_Unlock();
-    return result;
+    return ret;
 }
 
 /** @brief 读取原始数据 */
@@ -284,7 +284,7 @@ static void SPL06_CompDataLocked(void)
 
 Sensor_Status_t SPL06_Read(SPL06_Data_t *data)
 {
-    Sensor_Status_t result;
+    Sensor_Status_t ret;
 
     if (data == NULL)
     {
@@ -295,8 +295,8 @@ Sensor_Status_t SPL06_Read(SPL06_Data_t *data)
         return SENSOR_ERR_MUTEX;
     }
 
-    result = SPL06_ReadRawDataLocked();
-    if (result == SENSOR_OK)
+    ret = SPL06_ReadRawDataLocked();
+    if (ret == SENSOR_OK)
     {
         SPL06_CompDataLocked();
         *data = spl06_data;
@@ -304,5 +304,5 @@ Sensor_Status_t SPL06_Read(SPL06_Data_t *data)
 
     SPL06_Unlock();
 
-    return result;
+    return ret;
 }

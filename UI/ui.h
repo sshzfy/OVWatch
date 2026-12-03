@@ -28,6 +28,7 @@ extern "C" {
 #include "screens/ui_Info.h"
 #include "screens/ui_Clock.h"
 #include "screens/ui_Heartrate.h"
+#include "ui_TouchCal.h"
 
 ///////////////////// VARIABLES ////////////////////
 

@@ -83,6 +83,21 @@ extern "C"
     	EnTest = 0x80,   // 中断引脚测试，使能后自动周期性发出低脉冲。
     } IrqCtl_t;
 
+    /* ================ 触摸校准 ================ */
+    #define TOUCH_CAL_MAX_OFFSET 			  60
+    #define TOUCH_CAL_TAP_COUNT 			  5U
+    #define TOUCH_CAL_TARGET_HALF_SIZE        48U
+    #define TOUCH_CAL_RECORD_ADDR             0x00U
+    #define TOUCH_CAL_RECORD_SIZE             16U
+    #define TOUCH_CAL_VERSION                 1U
+
+    bool Touch_CalLoad(void);
+    void Touch_CalBegin(void);
+    void Touch_CalEnd(void);
+    uint8_t Touch_CalAddPoint(uint16_t raw_x, uint16_t raw_y);
+    bool Touch_CalIsActive(void);
+
+
 	Sensor_Status_t Touch_Init(void);
 	void Touch_Reset(void);
 	Sensor_Status_t Touch_Read(CST816_Info_t *touch_info);

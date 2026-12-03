@@ -74,7 +74,7 @@ void ui_Timer_screen_init(void)
     lv_imgbtn_set_src(ui_FlagImgButton, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_flag_png, NULL);
     lv_obj_set_width(ui_FlagImgButton, 50);
     lv_obj_set_height(ui_FlagImgButton, 50);
-    lv_obj_set_x(ui_FlagImgButton, 10);
+    lv_obj_set_x(ui_FlagImgButton, 15);
     lv_obj_set_y(ui_FlagImgButton, 220);
 
     ui_StartImgButton = lv_imgbtn_create(ui_Timer);
@@ -88,14 +88,15 @@ void ui_Timer_screen_init(void)
     lv_imgbtn_set_src(ui_ResetImgButton, LV_IMGBTN_STATE_RELEASED, NULL, &ui_img_restart_png, NULL);
     lv_obj_set_width(ui_ResetImgButton, 50);
     lv_obj_set_height(ui_ResetImgButton, 50);
-    lv_obj_set_x(ui_ResetImgButton, 180);
+    lv_obj_set_x(ui_ResetImgButton, 175);
     lv_obj_set_y(ui_ResetImgButton, 220);
 
     ui_TimerLabel = lv_label_create(ui_Timer);
     lv_obj_set_width(ui_TimerLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_TimerLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_TimerLabel, 18);
-    lv_obj_set_y(ui_TimerLabel, 20);
+    lv_obj_set_x(ui_TimerLabel, 0);
+    lv_obj_set_y(ui_TimerLabel, -100);
+    lv_obj_set_align(ui_TimerLabel, LV_ALIGN_CENTER);
     lv_label_set_text(ui_TimerLabel, "99:59:59:999");
     lv_obj_set_style_text_color(ui_TimerLabel, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -105,7 +106,7 @@ void ui_Timer_screen_init(void)
     ui_CntLabel = lv_label_create(ui_Timer);
     lv_obj_set_width(ui_CntLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_CntLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_CntLabel, 0);
+    lv_obj_set_x(ui_CntLabel, 15);
     lv_obj_set_y(ui_CntLabel, 90);
     lv_label_set_text(ui_CntLabel, "计次");
     lv_obj_set_style_text_color(ui_CntLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -115,7 +116,7 @@ void ui_Timer_screen_init(void)
     ui_SignletimeLabel = lv_label_create(ui_Timer);
     lv_obj_set_width(ui_SignletimeLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_SignletimeLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_SignletimeLabel, 50);
+    lv_obj_set_x(ui_SignletimeLabel, 65);
     lv_obj_set_y(ui_SignletimeLabel, 90);
     lv_label_set_text(ui_SignletimeLabel, "单次时间");
     lv_obj_set_style_text_color(ui_SignletimeLabel, lv_color_hex(0xFFFFFF),
@@ -126,7 +127,7 @@ void ui_Timer_screen_init(void)
     ui_AlltimeLabel = lv_label_create(ui_Timer);
     lv_obj_set_width(ui_AlltimeLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_AlltimeLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_AlltimeLabel, 140);
+    lv_obj_set_x(ui_AlltimeLabel, 155);
     lv_obj_set_y(ui_AlltimeLabel, 90);
     lv_label_set_text(ui_AlltimeLabel, "总时间");
     lv_obj_set_style_text_color(ui_AlltimeLabel, lv_color_hex(0xFFFFFF),

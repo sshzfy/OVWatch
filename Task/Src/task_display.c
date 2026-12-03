@@ -5,6 +5,8 @@
 #include "lv_port_indev.h"
 #include "task_input.h"
 #include "task_sensor.h"
+#include "touch.h"
+#include "ui_TouchCal.h"
 #include "ui.h"
 #include "ui_debug.h"
 #include "ui_navigation.h"
@@ -42,6 +44,7 @@ static void TaskDisplay(void *pvParameters)
     GestureID_t gesture_id;
     AHT_Data_t environment_data;
     SPL06_Data_t barometer_data;
+    bool cal_loaded;
 
     (void)pvParameters;
 
@@ -50,10 +53,15 @@ static void TaskDisplay(void *pvParameters)
     lv_port_disp_init();
     ui_init();
     UiNavigation_Init();
+    cal_loaded = Touch_CalLoad();
     /* 首页初始化完成后立即刷新，减少上电黑屏时间 */
     lv_refr_now(NULL);
     /* 注册 LVGL 输入设备 */
     lv_port_indev_init();
+    if (cal_loaded == false)
+    {
+        (void)UiTouchCal_Start();
+    }
 
     last_tick_count = xTaskGetTickCount();
 
@@ -69,7 +77,7 @@ static void TaskDisplay(void *pvParameters)
 
         /* 先消费手势并判断是否切换页面，切换页面前取消按压状态（避免点击事件） */
         gesture_id = TaskInput_ConsumeGesture();
-        if (gesture_id != NOGESTURE)
+        if ((gesture_id != NOGESTURE) && (Touch_CalIsActive() == false))
         {
             if (UiNavigation_GestureChangesPage(gesture_id) == true)
             {

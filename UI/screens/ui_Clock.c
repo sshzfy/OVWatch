@@ -62,7 +62,7 @@ void ui_Clock_screen_init(void)
                           LV_ROLLER_MODE_NORMAL);
     lv_obj_set_height(ui_Hour24Roller, 100);
     lv_obj_set_width(ui_Hour24Roller, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_x(ui_Hour24Roller, 5);
+    lv_obj_set_x(ui_Hour24Roller, 15);
     lv_obj_set_y(ui_Hour24Roller, 80);
     lv_obj_add_flag(ui_Hour24Roller, LV_OBJ_FLAG_HIDDEN);     /// Flags
     lv_obj_set_style_text_color(ui_Hour24Roller, lv_color_hex(0xFFFFFF),
@@ -81,7 +81,7 @@ void ui_Clock_screen_init(void)
     lv_roller_set_options(ui_Hour12Roller, "00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11", LV_ROLLER_MODE_NORMAL);
     lv_obj_set_height(ui_Hour12Roller, 100);
     lv_obj_set_width(ui_Hour12Roller, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_x(ui_Hour12Roller, 5);
+    lv_obj_set_x(ui_Hour12Roller, 15);
     lv_obj_set_y(ui_Hour12Roller, 80);
     lv_obj_set_style_text_color(ui_Hour12Roller, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -119,7 +119,7 @@ void ui_Clock_screen_init(void)
                           LV_ROLLER_MODE_NORMAL);
     lv_obj_set_height(ui_SecRoller, 100);
     lv_obj_set_width(ui_SecRoller, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_x(ui_SecRoller, 190);
+    lv_obj_set_x(ui_SecRoller, 175);
     lv_obj_set_y(ui_SecRoller, 80);
     lv_obj_set_style_text_color(ui_SecRoller, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_SecRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);

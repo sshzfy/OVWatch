@@ -29,7 +29,8 @@ static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
         {&ui_Heartrate,   ui_Heartrate_screen_init, ui_Heartrate_screen_destroy,     "Heartrate"},
         {&ui_Compass,     ui_Compass_screen_init, ui_Compass_screen_destroy,         "Compass"},
         {&ui_Config,      ui_Config_screen_init, ui_Config_screen_destroy,           "Config"},
-        {&ui_Info,        ui_Info_screen_init, ui_Info_screen_destroy,               "Info"}};
+        {&ui_Info,        ui_Info_screen_init, ui_Info_screen_destroy,               "Info"},
+        {&ui_TouchCal,    UiTouchCal_screen_init, UiTouchCal_screen_destroy,         "TouchCal"}};
 
 static UiPage_t s_current_page = UI_PAGE_HOME;          // 当前显示的页面
 static UiPage_t s_history[UI_NAVIGATION_HISTORY_DEPTH]; // 返回路径栈

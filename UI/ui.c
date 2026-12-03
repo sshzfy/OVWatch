@@ -49,4 +49,5 @@ void ui_destroy(void)
     ui_Compass_screen_destroy();
     ui_Config_screen_destroy();
     ui_Info_screen_destroy();
+    UiTouchCal_screen_destroy();
 }

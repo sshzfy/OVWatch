@@ -26,7 +26,8 @@ extern lv_obj_t * ui_ConfigLabel3;
 extern lv_obj_t * ui_ConfigLabel4;
 extern lv_obj_t * ui_ConfigLabel5;
 extern lv_obj_t * ui_ConfigLabel6;
-extern lv_obj_t * ui_ConfigImgButton0;
+extern lv_obj_t * ui_ConfigButton1;
+extern lv_obj_t * ui_ConfigLabel7;
 // CUSTOM VARIABLES
 
 #ifdef __cplusplus
