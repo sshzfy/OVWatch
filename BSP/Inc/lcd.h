@@ -110,10 +110,8 @@ extern "C"
     Lcd_Status_t Lcd_Init(void);
     void Lcd_DisplayPower(bool on);
     Lcd_Status_t Lcd_FillColor(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t color);
-    Lcd_Status_t Lcd_DrawPixels(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, const uint8_t *pixels);
     Lcd_Status_t Lcd_DrawPixelsAsync(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, const uint8_t *pixels);
     bool Lcd_WaitReady(uint32_t timeout_ms);
-    bool Lcd_IsBusy(void);
     void Lcd_SetFlushCompleteCallback(Lcd_FlushCompleteCallback_t callback);
     void Lcd_SetBacklightPercent(uint8_t percent);
 

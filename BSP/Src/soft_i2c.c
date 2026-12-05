@@ -216,18 +216,6 @@ void Soft_I2C_MutexCreate(Soft_I2C_t *i2c)
         i2c->mutex = xSemaphoreCreateMutex();
 }
 
-/** @brief  删除总线互斥锁 */
-void Soft_I2C_MutexDelete(Soft_I2C_t *i2c)
-{
-    if (i2c == NULL)
-        return;
-    if (i2c->mutex != NULL)
-    {
-        vSemaphoreDelete(i2c->mutex);
-        i2c->mutex = NULL;
-    }
-}
-
 /** @brief  总线恢复 */
 void Soft_I2C_BUSRecover(Soft_I2C_t *i2c)
 {

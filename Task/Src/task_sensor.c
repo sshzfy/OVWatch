@@ -9,7 +9,6 @@
 /* 每类传感器只保留最新一份数据，显示任务按需消费 */
 static QueueHandle_t s_environment_queue = NULL; // AHT21 数据队列
 static QueueHandle_t s_barometer_queue = NULL;   // 气压传感器数据队列
-static QueueHandle_t s_motion_queue = NULL;      // 运动传感器数据队列
 
 /** @brief AHT21 周期任务 */
 static void TaskEnvironment(void *pvParameters)
@@ -74,34 +73,13 @@ static void TaskBarometer(void *pvParameters)
     }
 }
 
-/** @brief MPU6050 周期任务 */
-static void TaskMotion(void *pvParameters)
-{
-    TickType_t last_wake_tick = xTaskGetTickCount();
-    MPU_RawData_t motion_data;
-
-    (void)pvParameters;
-
-    for (;;)
-    {
-        if ((s_motion_queue != NULL) && (MPU_DMP_GetData(&motion_data, NULL) == SENSOR_OK))
-        {
-            (void)xQueueOverwrite(s_motion_queue, &motion_data);
-        }
-
-        vTaskDelayUntil(&last_wake_tick, pdMS_TO_TICKS(TASK_MOTION_PERIOD_MS));
-    }
-}
-
 /** @brief 按传感器就绪状态创建独立周期任务及各自的最新值队列 */
 bool TaskSensor_Create(uint8_t ready_flags)
 {
     TaskHandle_t environment_task = NULL;
     TaskHandle_t barometer_task = NULL;
-    TaskHandle_t motion_task = NULL;
     bool aht_ready = (ready_flags & TASK_SENSOR_AHT_READY) != 0U;
     bool barometer_ready = (ready_flags & TASK_SENSOR_BAROMETER_READY) != 0U;
-    bool mpu_ready = (ready_flags & TASK_SENSOR_MPU_READY) != 0U;
     bool ret = false;
 
     if (aht_ready)
@@ -150,23 +128,6 @@ bool TaskSensor_Create(uint8_t ready_flags)
         }
     }
 
-    if (mpu_ready)
-    {
-        s_motion_queue = xQueueCreate(1U, sizeof(MPU_RawData_t));
-        if (s_motion_queue != NULL)
-        {
-            if (xTaskCreate(TaskMotion, TASK_MOTION_NAME, TASK_MOTION_STACK_WORDS, NULL, TASK_MOTION_PRIORITY, &motion_task) == pdPASS)
-            {
-                ret = true;
-            }
-            else
-            {
-                vQueueDelete(s_motion_queue);
-                s_motion_queue = NULL;
-            }
-        }
-    }
-
     return ret;
 }
 
@@ -190,15 +151,4 @@ bool TaskSensor_ConsumeBarometer(SPL06_Data_t *data)
     }
 
     return xQueueReceive(s_barometer_queue, data, 0U) == pdPASS;
-}
-
-/** @brief 非阻塞消费最新 MPU6050 数据 */
-bool TaskSensor_ConsumeMotion(MPU_RawData_t *data)
-{
-    if ((data == NULL) || (s_motion_queue == NULL))
-    {
-        return false;
-    }
-
-    return xQueueReceive(s_motion_queue, data, 0U) == pdPASS;
 }

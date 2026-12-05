@@ -79,12 +79,16 @@ static void TaskDisplay(void *pvParameters)
         gesture_id = TaskInput_ConsumeGesture();
         if ((gesture_id != NOGESTURE) && (Touch_CalIsActive() == false))
         {
-            if (UiNavigation_GestureChangesPage(gesture_id) == true)
+            /* 当前激活的对象是滑块时，取消按压状态 */
+            if (lv_port_indev_slider_drag_active() == false)
             {
-                lv_port_indev_cancel_press();
-            }
+                if (UiNavigation_GestureChangesPage(gesture_id) == true)
+                {
+                    lv_port_indev_cancel_press();
+                }
 
-            UiNavigation_HandleGesture(gesture_id); /* 处理手势，更新导航状态 */
+                UiNavigation_HandleGesture(gesture_id); /* 处理手势，更新导航状态 */
+            }
         }
 
         /* 仅显示任务访问 LVGL；温湿度和气压分别消费、分别刷新 */
@@ -104,7 +108,7 @@ static void TaskDisplay(void *pvParameters)
         /* 更新日期时间 */
         UiView_UpdateTime();
 
-        /* 诊断上报只由显示任务消费，避免其他任务直接操作 LVGL。 */
+        /* 诊断上报只由显示任务消费，避免其他任务直接操作 LVGL */
         UiDebug_Process();
 
         lvgl_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间

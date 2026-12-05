@@ -26,7 +26,6 @@ extern "C"
 
   void Soft_I2C_Init(Soft_I2C_t *i2c);
   void Soft_I2C_MutexCreate(Soft_I2C_t *i2c);
-  void Soft_I2C_MutexDelete(Soft_I2C_t *i2c);
   void Soft_I2C_BUSRecover(Soft_I2C_t *i2c);
   Sensor_Status_t Soft_I2C_SendBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len);
   Sensor_Status_t Soft_I2C_ReceiveBytes(Soft_I2C_t *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint8_t len);

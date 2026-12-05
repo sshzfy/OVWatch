@@ -19,9 +19,7 @@ extern "C"
 
     Sensor_Status_t BL24C02F_Init(void);
     Sensor_Status_t BL24C02F_Program(uint16_t addr, const uint8_t *data, uint16_t len);
-    Sensor_Status_t BL24C02F_ProgramPage(uint8_t page, const uint8_t *data);
     Sensor_Status_t BL24C02F_Read(uint16_t addr, uint8_t *data, uint16_t len);
-    Sensor_Status_t BL24C02F_ReadPage(uint8_t page, uint8_t *data);
 
 #ifdef __cplusplus
 }

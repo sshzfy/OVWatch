@@ -9,6 +9,7 @@
 #include "mpu6050.h"
 #include "sensor_i2c.h"
 #include "task_display.h"
+#include "task_motion.h"
 #include "task_sensor.h"
 #include "task_input.h"
 #include "touch.h"
@@ -36,6 +37,7 @@ static void TaskInit(void *pvParameters)
 {
     uint32_t touch_attempt;          // 触摸初始化尝试次数
     uint8_t sensor_ready_flags = 0U; // 传感器初始化标志位
+    bool mpu_ready = false;          // MPU6050 是否初始化成功
 
     (void)pvParameters;
 
@@ -106,7 +108,7 @@ static void TaskInit(void *pvParameters)
 
         if (MPU_DMP_Init() == SENSOR_OK)
         {
-            sensor_ready_flags |= TASK_SENSOR_MPU_READY;
+            mpu_ready = true;
         }
         else if (aht_result == SENSOR_OK)
         {
@@ -133,6 +135,9 @@ static void TaskInit(void *pvParameters)
     {
         (void)TaskSensor_Create(sensor_ready_flags);
     }
+
+    /* 运动任务独立于温湿度/气压任务，MPU 未就绪时内部直接跳过 */
+    (void)TaskMotion_Create(mpu_ready);
 
     vTaskDelete(NULL);
 }

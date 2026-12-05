@@ -4,7 +4,7 @@
 
 #include "lvgl/lvgl.h"
 
-#define LV_PORT_DISP_DRAW_ROWS 10U       // 每个 LVGL 绘制缓冲的行数
+#define LV_PORT_DISP_DRAW_ROWS 20U       // 每个 LVGL 绘制缓冲的行数
 #define LV_PORT_DISP_DMA_TIMEOUT_MS 100U // 等待上一块 DMA 完成的最长时间
 
 static lv_disp_draw_buf_t s_draw_buf;

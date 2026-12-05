@@ -8,35 +8,6 @@
 #include "semphr.h"
 #include "task.h"
 
-/** @brief 验证绘制窗口是否在 LCD 屏幕范围内 */
-static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
-{
-    return (x1 <= x2) && (y1 <= y2) &&
-           (x2 < LCD_PANEL_WIDTH) && (y2 < LCD_PANEL_HEIGHT);
-}
-
-/** @brief 设置绘制窗口 */
-static inline bool Lcd_SetWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, LcdWindow_t *window)
-{
-    if ((window == 0) || !Lcd_RangeIsValid(x1, y1, x2, y2))
-    {
-        return false;
-    }
-
-    window->x1 = x1;
-    window->y1 = (uint16_t)(y1 + LCD_PANEL_OFFSET_Y);
-    window->x2 = x2;
-    window->y2 = (uint16_t)(y2 + LCD_PANEL_OFFSET_Y);
-    return true;
-}
-
-/** @brief 颜色数据打包为 MSB 格式 */
-static inline void Lcd_ColorPackSpi(uint16_t color, uint8_t bytes[2])
-{
-    bytes[0] = (uint8_t)(color >> 8);    // 高字节
-    bytes[1] = (uint8_t)(color & 0xFFU); // 低字节
-}
-
 #define LCD_CS_LOW() \
     HAL_GPIO_WritePin(LCD_CS_GPIO_Port, LCD_CS_Pin, GPIO_PIN_RESET) // 选中 LCD
 #define LCD_CS_HIGH() \
@@ -92,6 +63,35 @@ static void Lcd_Unlock(void)
     {
         (void)xSemaphoreGive(s_lcd_mutex);
     }
+}
+
+/** @brief 验证绘制窗口是否在 LCD 屏幕范围内 */
+static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
+{
+    return (x1 <= x2) && (y1 <= y2) &&
+           (x2 < LCD_PANEL_WIDTH) && (y2 < LCD_PANEL_HEIGHT);
+}
+
+/** @brief 设置绘制窗口 */
+static inline bool Lcd_SetWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, LcdWindow_t *window)
+{
+    if ((window == 0) || !Lcd_RangeIsValid(x1, y1, x2, y2))
+    {
+        return false;
+    }
+
+    window->x1 = x1;
+    window->y1 = (uint16_t)(y1 + LCD_PANEL_OFFSET_Y);
+    window->x2 = x2;
+    window->y2 = (uint16_t)(y2 + LCD_PANEL_OFFSET_Y);
+    return true;
+}
+
+/** @brief 颜色数据打包为 MSB 格式 */
+static inline void Lcd_ColorPackSpi(uint16_t color, uint8_t bytes[2])
+{
+    bytes[0] = (uint8_t)(color >> 8);    // 高字节
+    bytes[1] = (uint8_t)(color & 0xFFU); // 低字节
 }
 
 /** @brief 等待上一次异步 DMA 完成
@@ -416,61 +416,6 @@ exit:
     return ret;
 }
 
-/** @brief 绘制指定区域的像素
- *  @param x1 要绘制的起始 x 坐标，y1 要绘制的起始 y 坐标
- *         x2 要绘制的结束 x 坐标，y2 要绘制的结束 y 坐标
- *  @param pixels 要绘制的像素数据，每个像素 2 字节，高字节为红色，低字节为绿色
- *  @return LCD_OK 成功，LCD_ERR_PARAM 参数错误
- */
-Lcd_Status_t Lcd_DrawPixels(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, const uint8_t *pixels)
-{
-    uint32_t remaining;
-    uint32_t offset = 0U;
-    Lcd_Status_t ret = LCD_OK;
-
-    if ((pixels == NULL) || !Lcd_RangeIsValid(x1, y1, x2, y2))
-    {
-        return LCD_ERR_PARAM;
-    }
-    if (Lcd_Lock() == 0U)
-    {
-        return LCD_ERR_MUTEX;
-    }
-    if (!Lcd_WaitReady(LCD_SPI_TIMEOUT_MS))
-    {
-        Lcd_Unlock();
-        return LCD_ERR_TIMEOUT;
-    }
-
-    if (!Lcd_BeginPixelTransfer(x1, y1, x2, y2))
-    {
-        ret = LCD_ERR_PARAM;
-        goto exit;
-    }
-
-    remaining = ((uint32_t)(x2 - x1 + 1U) * (uint32_t)(y2 - y1 + 1U) * 2U);
-
-    while (remaining > 0U)
-    {
-        uint32_t chunk = (remaining > LCD_DMA_MAX_BYTES) ? LCD_DMA_MAX_BYTES : remaining;
-
-        if (!Lcd_SpiSend(pixels + offset, (uint16_t)chunk))
-        {
-            ret = Lcd_EndPixelTransfer(false);
-            goto exit;
-        }
-
-        offset += chunk;
-        remaining -= chunk;
-    }
-
-    ret = Lcd_EndPixelTransfer(true);
-
-exit:
-    Lcd_Unlock();
-    return ret;
-}
-
 /** @brief 异步绘制指定区域的像素
  *  @param x1 要绘制的起始 x 坐标，y1 要绘制的起始 y 坐标
  *         x2 要绘制的结束 x 坐标，y2 要绘制的结束 y 坐标
@@ -522,12 +467,6 @@ Lcd_Status_t Lcd_DrawPixelsAsync(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t
 exit:
     Lcd_Unlock();
     return ret;
-}
-
-/** @brief 检查 LCD 是否正在传输数据 */
-bool Lcd_IsBusy(void)
-{
-    return s_dma_busy;
 }
 
 /** @brief 设置 LCD 刷新完成回调函数 */

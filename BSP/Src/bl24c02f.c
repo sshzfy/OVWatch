@@ -136,17 +136,6 @@ Sensor_Status_t BL24C02F_Program(uint16_t addr, const uint8_t *data, uint16_t le
     return ret;
 }
 
-/** @brief 写入一个完整 EEPROM 页 */
-Sensor_Status_t BL24C02F_ProgramPage(uint8_t page, const uint8_t *data)
-{
-    if ((page >= BL24C02F_PAGE_COUNT) || (data == NULL))
-    {
-        return SENSOR_ERR_PARAM;
-    }
-
-    return BL24C02F_Program((uint16_t)page * BL24C02F_PAGE_SIZE, data, BL24C02F_PAGE_SIZE);
-}
-
 /** @brief 从任意地址读取任意长度数据 */
 Sensor_Status_t BL24C02F_Read(uint16_t addr, uint8_t *data, uint16_t len)
 {
@@ -185,15 +174,4 @@ Sensor_Status_t BL24C02F_Read(uint16_t addr, uint8_t *data, uint16_t len)
 
     BL24C02F_Unlock();
     return ret;
-}
-
-/** @brief 读取一个完整 EEPROM 页 */
-Sensor_Status_t BL24C02F_ReadPage(uint8_t page, uint8_t *data)
-{
-    if ((page >= BL24C02F_PAGE_COUNT) || (data == NULL))
-    {
-        return SENSOR_ERR_PARAM;
-    }
-
-    return BL24C02F_Read((uint16_t)page * BL24C02F_PAGE_SIZE, data, BL24C02F_PAGE_SIZE);
 }

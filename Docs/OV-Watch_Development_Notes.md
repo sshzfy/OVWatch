@@ -41,10 +41,10 @@ UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 
 ```text
 0 Error(s), 24 Warning(s)
-Code=163464 RO-data=231452 RW-data=1232 ZI-data=87848
+Code=163596 RO-data=231452 RW-data=1232 ZI-data=97448
 ```
 
-当前工程完整编译通过。24 条警告来自 LVGL 上游、heartrate 驱动以及尚未接入页面生命周期流程的 `UiNavigation_DestroyPage()`，本轮 LCD DMA 修改没有新增警告。
+当前工程完整编译通过。24 条警告来自 LVGL 上游、heartrate 驱动以及尚未接入页面生命周期流程的 `UiNavigation_DestroyPage()`，本轮滑块手势修复没有新增警告。
 
 ---
 
@@ -97,6 +97,7 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 - 导航规则：
   - Home 上滑 / 右滑 -> Setting；
   - 非 Home 右滑 -> 返回上一页；
+  - 按压对象为滑块时，本次滑动手势交给控件，不触发页面切换；
   - Setting 列表点击 -> 对应功能页；
   - Setting 中的“设置” -> Config，“详细信息” -> Info。
 - Home 的三个图片按钮（温度/湿度/心率）必须走 `UiNavigation_GoTo()`，不能直接调用 `_ui_screen_change()`。
@@ -425,6 +426,28 @@ LVGL 指针输入设备在按压状态下，松手会进入 `indev_proc_release(
 
 Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取消按压。
 
+### 3.4 设置页右滑亮度滑块会触发返回
+
+**现象**
+
+在设置页（Config）向右拖动“屏幕亮度”滑块时，页面被导航返回上一页，滑块拖动也被中途打断。
+
+**根因**
+
+- 亮度控件 `ui_Slider1` 是横向滑块（`UI/screens/ui_Config.c`），向右拖动是唯一的调高操作。
+- CST816 在固件层面把“手指向右划”识别为 `RIGHTGLIDE (0x04)`，并不会因为落在滑块上而改变判定。
+- `Touch_FilterGesture()` 每次接触只发布一次滑动手势，`TaskDisplay` 收到后调用 `UiNavigation_GestureChangesPage(RIGHTGLIDE)`；非 Home 页面恒返回 `true`，于是执行 `UiNavigation_Back()`。
+- 因此“水平拖动数值控件”和“右滑返回”在纯手势层面无法区分，必须在分发手势前判断按压对象。
+
+**修改**
+
+1. `UserLib/Lvgl/porting/lv_port_indev.c` 新增 `lv_port_indev_slider_drag_active()`：读取指针输入设备的 `act_obj`，用 `lv_obj_check_type()` 判断按压对象是否为 `lv_slider_class`。
+2. `Task/Src/task_display.c` 在消费到滑动手势后先查询该接口：按压对象是滑块时把本次手势丢弃，不再进入导航判断，也不再 `lv_port_indev_cancel_press()`。
+
+判定不依赖 `lv_slider_is_dragged()`。手势往往在“滑动被判定”的同一采样帧内上报，而 `dragging` 标志由 LVGL 的 `LV_EVENT_PRESSED` 设置、受事件时序影响；用“按下对象是滑块”作为依据在滑动的第一帧就成立，不会漏判。
+
+这样滑块正常响应拖动全程，松手也不会因为 `wait_until_release` 被吞掉；其他页面或非滑块区域的右滑返回逻辑完全不变。判定范围仅限 `lv_slider_class`，`arc`、`dropdown`、`roller`、`switch` 等控件不受影响。
+
 ---
 
 ## 四、回归验证清单
@@ -442,7 +465,9 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 7. 从按钮上开始上下滑动，不触发点击；
 8. Setting 列表所有入口都能进入对应页面；
 9. 连续切换页面后不花屏、不死机；
-10. 触摸任务和显示任务同时运行时没有明显卡顿。
+10. 触摸任务和显示任务同时运行时没有明显卡顿；
+11. 设置页向右拖动亮度滑块时只调节亮度，不触发返回，滑块全程跟手；
+12. 设置页非滑块区域右滑仍能正常返回上一页。
 
 ### 4.2 传感器
 

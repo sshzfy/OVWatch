@@ -263,7 +263,7 @@ void UiNavigation_HandleGesture(GestureID_t gesture)
         }
         else
         {
-            /* 其他页面上滑为空操作 */
+            /* 其他页面上滑为空操作或保留给页面内部滚动 */
         }
         break;
 

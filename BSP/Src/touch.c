@@ -394,23 +394,6 @@ static Sensor_Status_t Touch_WriteBytes(uint8_t register_address, uint8_t *data_
     return SENSOR_OK;
 }
 
-uint8_t Touch_ReadRegister(uint8_t register_address)
-{
-    uint8_t register_value = 0U;
-
-    if (Touch_ReadBytes(register_address, &register_value, 1U) != SENSOR_OK)
-    {
-        return 0U;
-    }
-
-    return register_value;
-}
-
-Sensor_Status_t Touch_WriteRegister(uint8_t register_address, uint8_t register_value)
-{
-    return Touch_WriteBytes(register_address, &register_value, 1U);
-}
-
 /** @brief 复位触摸屏控制器。 */
 void Touch_Reset(void)
 {

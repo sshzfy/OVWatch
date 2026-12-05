@@ -820,6 +820,11 @@
               <FileType>1</FileType>
               <FilePath>..\Task\Src\task_sensor.c</FilePath>
             </File>
+            <File>
+              <FileName>task_motion.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Task\Src\task_motion.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
