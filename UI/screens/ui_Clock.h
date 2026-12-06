@@ -7,27 +7,35 @@
 #define UI_CLOCK_H
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-// SCREEN: ui_Clock
-extern void ui_Clock_screen_init(void);
-extern void ui_Clock_screen_destroy(void);
-extern lv_obj_t * ui_Clock;
-extern lv_obj_t * ui_Hour24Roller;
-extern lv_obj_t * ui_MinRoller;
-extern lv_obj_t * ui_SecRoller;
-extern lv_obj_t * ui_ColonLabel1;
-extern lv_obj_t * ui_ColonLabel2;
-extern void ui_event_ConfirmButton(lv_event_t * e);
-extern lv_obj_t * ui_ConfirmButton;
-extern lv_obj_t * ui_ConfirmLabel;
-extern lv_obj_t * ui_Label3;
-// CUSTOM VARIABLES
+    // SCREEN: ui_Clock
+    extern void ui_Clock_screen_init(void);
+    extern void ui_Clock_screen_destroy(void);
+    extern lv_obj_t *ui_Clock;
+    extern lv_obj_t *ui_Panel2;
+    extern lv_obj_t *ui_Label1;
+    extern lv_obj_t *ui_Hour24Roller;
+    extern lv_obj_t *ui_MinRoller;
+    extern lv_obj_t *ui_SecRoller;
+    extern lv_obj_t *ui_ColonLabel1;
+    extern lv_obj_t *ui_ColonLabel2;
+    extern lv_obj_t *ui_Label2;
+    extern lv_obj_t *ui_YearLabel;
+    extern lv_obj_t *ui_YearRoller;
+    extern lv_obj_t *ui_MonthLabel;
+    extern lv_obj_t *ui_MonthRoller;
+    extern lv_obj_t *ui_DayLabel;
+    extern lv_obj_t *ui_DayRoller;
+    extern void ui_event_ConfirmButton(lv_event_t *e);
+    extern lv_obj_t *ui_ConfirmButton;
+    extern lv_obj_t *ui_ConfirmLabel;
+    // CUSTOM VARIABLES
 
 #ifdef __cplusplus
 } /*extern "C"*/
 #endif
 
 #endif
-

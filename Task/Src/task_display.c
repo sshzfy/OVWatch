@@ -44,6 +44,8 @@ static void TaskDisplay(void *pvParameters)
     GestureID_t gesture_id;
     AHT_Data_t environment_data;
     SPL06_Data_t barometer_data;
+    TaskInput_TouchState_t touch_state;
+    bool touch_pressed;
     bool cal_loaded;
 
     (void)pvParameters;
@@ -53,6 +55,7 @@ static void TaskDisplay(void *pvParameters)
     lv_port_disp_init();
     ui_init();
     UiNavigation_Init();
+    UiConfigView_Init();
     cal_loaded = Touch_CalLoad();
     /* 首页初始化完成后立即刷新，减少上电黑屏时间 */
     lv_refr_now(NULL);
@@ -60,7 +63,7 @@ static void TaskDisplay(void *pvParameters)
     lv_port_indev_init();
     if (cal_loaded == false)
     {
-        (void)UiTouchCal_Start();
+        (void)UiTouchCalView_Start();
     }
 
     last_tick_count = xTaskGetTickCount();
@@ -75,8 +78,21 @@ static void TaskDisplay(void *pvParameters)
             last_tick_count = current_tick_count;
         }
 
+        /* 熄屏/唤醒状态机：必须先于手势处理，保证唤醒触摸不穿透到控件 */
+        touch_pressed = (TaskInput_GetTouchState(&touch_state) == true) &&
+                        (touch_state.finger_count != 0U) && (touch_state.finger_count != 0xFFU);
+
+        if (UiConfigView_Tick(touch_pressed) == true)
+        {
+            lv_port_indev_cancel_press();
+        }
+
         /* 先消费手势并判断是否切换页面，切换页面前取消按压状态（避免点击事件） */
         gesture_id = TaskInput_ConsumeGesture();
+        if (UiConfigView_ShouldIgnoreGesture() == true)
+        {
+            gesture_id = NOGESTURE; /* 唤醒接触期间的手势一律丢弃 */
+        }
         if ((gesture_id != NOGESTURE) && (Touch_CalIsActive() == false))
         {
             /* 当前激活的对象是滑块时，取消按压状态 */
@@ -106,7 +122,7 @@ static void TaskDisplay(void *pvParameters)
         }
 
         /* 更新日期时间 */
-        UiView_UpdateTime();
+        UiHomeView_UpdateTime();
 
         /* 诊断上报只由显示任务消费，避免其他任务直接操作 LVGL */
         UiDebug_Process();

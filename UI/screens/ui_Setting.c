@@ -106,6 +106,7 @@ void ui_event_InfoButton(lv_event_t *e)
         UiNavigation_GoTo(UI_PAGE_INFO);
     }
 }
+
 // build funtions
 
 void ui_Setting_screen_init(void)
@@ -147,7 +148,7 @@ void ui_Setting_screen_init(void)
     lv_obj_set_height(ui_ClockLabel, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_ClockLabel, 40);
     lv_obj_set_y(ui_ClockLabel, 10);
-    lv_label_set_text(ui_ClockLabel, "时钟");
+    lv_label_set_text(ui_ClockLabel, "时钟日期");
     lv_obj_set_style_text_font(ui_ClockLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_CalendarButton = lv_btn_create(ui_SlidingPanel);

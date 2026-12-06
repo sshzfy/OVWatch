@@ -7,32 +7,36 @@
 #define UI_CONFIG_H
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-// SCREEN: ui_Config
-extern void ui_Config_screen_init(void);
-extern void ui_Config_screen_destroy(void);
-extern lv_obj_t * ui_Config;
-extern lv_obj_t * ui_ConfigLabel0;
-extern lv_obj_t * ui_ConfigSwitch0;
-extern lv_obj_t * ui_ConfigLabel1;
-extern void ui_event_ConfigSwitch1(lv_event_t * e);
-extern lv_obj_t * ui_ConfigSwitch1;
-extern lv_obj_t * ui_ConfigDropdown0;
-extern lv_obj_t * ui_ConfigLabel2;
-extern lv_obj_t * ui_Slider1;
-extern lv_obj_t * ui_ConfigLabel3;
-extern lv_obj_t * ui_ConfigLabel4;
-extern lv_obj_t * ui_ConfigLabel5;
-extern lv_obj_t * ui_ConfigLabel6;
-extern lv_obj_t * ui_ConfigButton1;
-extern lv_obj_t * ui_ConfigLabel7;
-// CUSTOM VARIABLES
+    // SCREEN: ui_Config
+    extern void ui_Config_screen_init(void);
+    extern void ui_Config_screen_destroy(void);
+    extern lv_obj_t *ui_Config;
+    extern lv_obj_t *ui_Panel1;
+    extern lv_obj_t *ui_ConfigLabel0;
+    extern lv_obj_t *ui_ConfigSwitch0;
+    extern lv_obj_t *ui_ConfigLabel1;
+    extern lv_obj_t *ui_ConfigSwitch1;
+    extern lv_obj_t *ui_ConfigDropdown0;
+    extern lv_obj_t *ui_ConfigLabel2;
+    extern lv_obj_t *ui_Slider1;
+    extern lv_obj_t *ui_ConfigLabel3;
+    extern lv_obj_t *ui_ConfigLabel4;
+    extern lv_obj_t *ui_ConfigLabel5;
+    extern lv_obj_t *ui_ConfigLabel6;
+    extern lv_obj_t *ui_ConfigButton1;
+    extern lv_obj_t *ui_ConfigLabel7;
+    // CUSTOM VARIABLES
+    extern void ui_event_ConfigBrightness(lv_event_t *e);
+    extern void ui_event_ConfigTimeout(lv_event_t *e);
+    extern void ui_event_ConfigWrist(lv_event_t *e);
+    extern void ui_event_ConfigAlwaysOn(lv_event_t *e);
 
 #ifdef __cplusplus
 } /*extern "C"*/
 #endif
 
 #endif
-

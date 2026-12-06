@@ -31,18 +31,19 @@ static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
         {&ui_Compass,     ui_Compass_screen_init, ui_Compass_screen_destroy,         "Compass"},
         {&ui_Config,      ui_Config_screen_init, ui_Config_screen_destroy,           "Config"},
         {&ui_Info,        ui_Info_screen_init, ui_Info_screen_destroy,               "Info"}, 
-        {&ui_TouchCal,    UiTouchCal_screen_init, UiTouchCal_screen_destroy,         "TouchCal"}};
+        {&ui_TouchCal,    ui_TouchCal_screen_init, ui_TouchCal_screen_destroy,       "TouchCal"}};
 
 static UiPage_t s_current_page = UI_PAGE_HOME;          // 当前显示的页面
 static UiPage_t s_history[UI_NAVIGATION_HISTORY_DEPTH]; // 返回路径栈
 static uint8_t s_history_depth = 0U;                    // 当前栈深度
 static bool s_initialized = false;                      // 导航层是否已经初始化
 
+/* ================ 导航方向 ================ */
 typedef enum
 {
     UI_NAV_FORWARD = 0,
     UI_NAV_BACK
-} UiNavigation_Direction_t; // 页面切换方向
+} UiNavigation_Direction_t;
 
 /** @brief 根据来源页、目标页和导航方向选择切页动画。 */
 static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t to_page,
@@ -101,11 +102,15 @@ static void UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
 
     if (page == UI_PAGE_CLOCK)
     {
-        UiView_LoadClockEditor();
+        UiClockDateView_LoadClockDateEditor();
     }
     else if (page == UI_PAGE_ENVIRONMENT)
     {
         UiSensorView_LoadEnvironmentPage();
+    }
+    else if (page == UI_PAGE_CONFIG)
+    {
+        UiConfigView_Load();
     }
 
     /* 如果当前页面不是目标页面，才切换页面 */

@@ -4,35 +4,61 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
+#include "ui_view.h"
 
-lv_obj_t * ui_Config = NULL;
-lv_obj_t * ui_ConfigLabel0 = NULL;
-lv_obj_t * ui_ConfigSwitch0 = NULL;
-lv_obj_t * ui_ConfigLabel1 = NULL;
-lv_obj_t * ui_ConfigSwitch1 = NULL;
-lv_obj_t * ui_ConfigDropdown0 = NULL;
-lv_obj_t * ui_ConfigLabel2 = NULL;
-lv_obj_t * ui_Slider1 = NULL;
-lv_obj_t * ui_ConfigLabel3 = NULL;
-lv_obj_t * ui_ConfigLabel4 = NULL;
-lv_obj_t * ui_ConfigLabel5 = NULL;
-lv_obj_t * ui_ConfigLabel6 = NULL;
-lv_obj_t * ui_ConfigButton1 = NULL;
-lv_obj_t * ui_ConfigLabel7 = NULL;
+lv_obj_t *ui_Config = NULL;
+lv_obj_t *ui_Panel1 = NULL;
+lv_obj_t *ui_ConfigLabel0 = NULL;
+lv_obj_t *ui_ConfigSwitch0 = NULL;
+lv_obj_t *ui_ConfigLabel1 = NULL;
+lv_obj_t *ui_ConfigSwitch1 = NULL;
+lv_obj_t *ui_ConfigDropdown0 = NULL;
+lv_obj_t *ui_ConfigLabel2 = NULL;
+lv_obj_t *ui_Slider1 = NULL;
+lv_obj_t *ui_ConfigLabel3 = NULL;
+lv_obj_t *ui_ConfigLabel4 = NULL;
+lv_obj_t *ui_ConfigLabel5 = NULL;
+lv_obj_t *ui_ConfigLabel6 = NULL;
+lv_obj_t *ui_ConfigButton1 = NULL;
+lv_obj_t *ui_ConfigLabel7 = NULL;
 // event funtions
-void ui_event_ConfigSwitch1(lv_event_t * e)
+void ui_event_ConfigBrightness(lv_event_t *e)
 {
-    lv_event_code_t event_code = lv_event_get_code(e);
-
-    if(event_code == LV_EVENT_CLICKED) {
-        _ui_flag_modify(ui_ConfigDropdown0, LV_OBJ_FLAG_CLICKABLE, _UI_MODIFY_FLAG_TOGGLE);
+    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    {
+        UiConfigView_SetBrightness((uint8_t)lv_slider_get_value(lv_event_get_target(e)));
     }
 }
 
-void ui_event_TouchCalibrationButton(lv_event_t * e)
+void ui_event_ConfigTimeout(lv_event_t *e)
 {
-    if(lv_event_get_code(e) == LV_EVENT_CLICKED) {
-        (void)UiTouchCal_Start();
+    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    {
+        UiConfigView_SetTimeoutIndex((uint8_t)lv_dropdown_get_selected(lv_event_get_target(e)));
+    }
+}
+
+void ui_event_ConfigWrist(lv_event_t *e)
+{
+    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    {
+        UiConfigView_SetWristWake(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
+    }
+}
+
+void ui_event_ConfigAlwaysOn(lv_event_t *e)
+{
+    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    {
+        UiConfigView_SetAlwaysOn(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
+    }
+}
+
+void ui_event_TouchCalibrationButton(lv_event_t *e)
+{
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED)
+    {
+        (void)UiTouchCalView_Start();
     }
 }
 
@@ -41,57 +67,66 @@ void ui_event_TouchCalibrationButton(lv_event_t * e)
 void ui_Config_screen_init(void)
 {
     ui_Config = lv_obj_create(NULL);
-    lv_obj_clear_flag(ui_Config, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_clear_flag(ui_Config, LV_OBJ_FLAG_SCROLLABLE); /// Flags
     lv_obj_set_style_bg_color(ui_Config, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Config, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigLabel0 = lv_label_create(ui_Config);
-    lv_obj_set_width(ui_ConfigLabel0, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigLabel0, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_ConfigLabel0, 15);
-    lv_obj_set_y(ui_ConfigLabel0, 20);
+    ui_Panel1 = lv_obj_create(ui_Config);
+    lv_obj_set_width(ui_Panel1, 240);
+    lv_obj_set_height(ui_Panel1, 280);
+    lv_obj_set_align(ui_Panel1, LV_ALIGN_CENTER);
+    lv_obj_clear_flag(ui_Panel1, LV_OBJ_FLAG_SCROLLABLE); /// Flags
+    lv_obj_set_style_bg_color(ui_Panel1, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_Panel1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_Panel1, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ConfigLabel0 = lv_label_create(ui_Panel1);
+    lv_obj_set_width(ui_ConfigLabel0, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigLabel0, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_ConfigLabel0, 0);
+    lv_obj_set_y(ui_ConfigLabel0, 5);
     lv_label_set_text(ui_ConfigLabel0, "抬腕亮屏");
     lv_obj_set_style_text_color(ui_ConfigLabel0, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_ConfigLabel0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ConfigLabel0, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigSwitch0 = lv_switch_create(ui_Config);
+    ui_ConfigSwitch0 = lv_switch_create(ui_Panel1);
     lv_obj_set_width(ui_ConfigSwitch0, 50);
     lv_obj_set_height(ui_ConfigSwitch0, 25);
-    lv_obj_set_x(ui_ConfigSwitch0, 175);
-    lv_obj_set_y(ui_ConfigSwitch0, 15);
+    lv_obj_set_x(ui_ConfigSwitch0, 150);
+    lv_obj_set_y(ui_ConfigSwitch0, 0);
     lv_obj_set_style_bg_color(ui_ConfigSwitch0, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_ConfigSwitch0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigLabel1 = lv_label_create(ui_Config);
-    lv_obj_set_width(ui_ConfigLabel1, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigLabel1, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_ConfigLabel1, 15);
-    lv_obj_set_y(ui_ConfigLabel1, 60);
+    ui_ConfigLabel1 = lv_label_create(ui_Panel1);
+    lv_obj_set_width(ui_ConfigLabel1, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigLabel1, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_ConfigLabel1, 0);
+    lv_obj_set_y(ui_ConfigLabel1, 55);
     lv_label_set_text(ui_ConfigLabel1, "屏幕常亮");
     lv_obj_set_style_text_color(ui_ConfigLabel1, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_ConfigLabel1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ConfigLabel1, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigSwitch1 = lv_switch_create(ui_Config);
+    ui_ConfigSwitch1 = lv_switch_create(ui_Panel1);
     lv_obj_set_width(ui_ConfigSwitch1, 50);
     lv_obj_set_height(ui_ConfigSwitch1, 25);
-    lv_obj_set_x(ui_ConfigSwitch1, 175);
-    lv_obj_set_y(ui_ConfigSwitch1, 55);
+    lv_obj_set_x(ui_ConfigSwitch1, 150);
+    lv_obj_set_y(ui_ConfigSwitch1, 50);
     lv_obj_set_style_bg_color(ui_ConfigSwitch1, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_ConfigSwitch1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigDropdown0 = lv_dropdown_create(ui_Config);
-    lv_dropdown_set_options(ui_ConfigDropdown0, "5s\n10s\n15s\n30s\n60s");
-    lv_obj_set_width(ui_ConfigDropdown0, 100);
-    lv_obj_set_height(ui_ConfigDropdown0, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_ConfigDropdown0, 130);
+    ui_ConfigDropdown0 = lv_dropdown_create(ui_Panel1);
+    lv_dropdown_set_options(ui_ConfigDropdown0, "5\n10\n15\n30\n60");
+    lv_obj_set_width(ui_ConfigDropdown0, 50);
+    lv_obj_set_height(ui_ConfigDropdown0, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_ConfigDropdown0, 150);
     lv_obj_set_y(ui_ConfigDropdown0, 105);
-    lv_obj_add_flag(ui_ConfigDropdown0, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
+    lv_obj_add_flag(ui_ConfigDropdown0, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
     lv_obj_set_style_text_color(ui_ConfigDropdown0, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_ConfigDropdown0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -100,42 +135,44 @@ void ui_Config_screen_init(void)
     lv_obj_set_style_bg_opa(ui_ConfigDropdown0, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_border_width(ui_ConfigDropdown0, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    lv_obj_set_style_text_color(ui_ConfigDropdown0, lv_color_hex(0x808080),
+    lv_obj_set_style_text_color(ui_ConfigDropdown0, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_ConfigDropdown0, 255, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_DEFAULT);
 
     lv_obj_set_style_bg_color(lv_dropdown_get_list(ui_ConfigDropdown0), lv_color_hex(0x464444),
-                              (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+                              (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(lv_dropdown_get_list(ui_ConfigDropdown0), 255,
-                            (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+                            (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     lv_obj_set_style_bg_color(lv_dropdown_get_list(ui_ConfigDropdown0), lv_color_hex(0x484848),
-                              (lv_style_selector_t) LV_PART_SCROLLBAR | LV_STATE_DEFAULT);
+                              (lv_style_selector_t)LV_PART_SCROLLBAR | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(lv_dropdown_get_list(ui_ConfigDropdown0), 255,
-                            (lv_style_selector_t) LV_PART_SCROLLBAR | LV_STATE_DEFAULT);
+                            (lv_style_selector_t)LV_PART_SCROLLBAR | LV_STATE_DEFAULT);
 
     lv_obj_set_style_bg_color(lv_dropdown_get_list(ui_ConfigDropdown0), lv_color_hex(0x323232),
-                              (lv_style_selector_t) LV_PART_SELECTED | LV_STATE_DEFAULT);
+                              (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(lv_dropdown_get_list(ui_ConfigDropdown0), 255,
-                            (lv_style_selector_t) LV_PART_SELECTED | LV_STATE_DEFAULT);
+                            (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
 
-    ui_ConfigLabel2 = lv_label_create(ui_Config);
-    lv_obj_set_width(ui_ConfigLabel2, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigLabel2, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_ConfigLabel2, 11);
-    lv_obj_set_y(ui_ConfigLabel2, 110);
+    ui_ConfigLabel2 = lv_label_create(ui_Panel1);
+    lv_obj_set_width(ui_ConfigLabel2, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigLabel2, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_ConfigLabel2, 0);
+    lv_obj_set_y(ui_ConfigLabel2, 115);
     lv_label_set_text(ui_ConfigLabel2, "亮屏时间");
     lv_obj_set_style_text_color(ui_ConfigLabel2, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_ConfigLabel2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ConfigLabel2, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_Slider1 = lv_slider_create(ui_Config);
+    ui_Slider1 = lv_slider_create(ui_Panel1);
+    lv_slider_set_range(ui_Slider1, 10, 100);
     lv_slider_set_value(ui_Slider1, 50, LV_ANIM_OFF);
-    if(lv_slider_get_mode(ui_Slider1) == LV_SLIDER_MODE_RANGE) lv_slider_set_left_value(ui_Slider1, 0, LV_ANIM_OFF);
-    lv_obj_set_width(ui_Slider1, 150);
+    if (lv_slider_get_mode(ui_Slider1) == LV_SLIDER_MODE_RANGE)
+        lv_slider_set_left_value(ui_Slider1, 0, LV_ANIM_OFF);
+    lv_obj_set_width(ui_Slider1, 120);
     lv_obj_set_height(ui_Slider1, 10);
-    lv_obj_set_x(ui_Slider1, 40);
+    lv_obj_set_x(ui_Slider1, 50);
     lv_obj_set_y(ui_Slider1, 180);
     lv_obj_set_style_bg_color(ui_Slider1, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Slider1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -143,10 +180,10 @@ void ui_Config_screen_init(void)
     lv_obj_set_style_bg_color(ui_Slider1, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_KNOB | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Slider1, 255, (lv_style_selector_t)LV_PART_KNOB | LV_STATE_DEFAULT);
 
-    ui_ConfigLabel3 = lv_label_create(ui_Config);
-    lv_obj_set_width(ui_ConfigLabel3, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigLabel3, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_ConfigLabel3, 15);
+    ui_ConfigLabel3 = lv_label_create(ui_Panel1);
+    lv_obj_set_width(ui_ConfigLabel3, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigLabel3, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_ConfigLabel3, 0);
     lv_obj_set_y(ui_ConfigLabel3, 150);
     lv_label_set_text(ui_ConfigLabel3, "屏幕亮度:");
     lv_obj_set_style_text_color(ui_ConfigLabel3, lv_color_hex(0xFFFFFF),
@@ -155,9 +192,9 @@ void ui_Config_screen_init(void)
     lv_obj_set_style_text_font(ui_ConfigLabel3, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_grad_dir(ui_ConfigLabel3, LV_GRAD_DIR_NONE, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigLabel4 = lv_label_create(ui_Config);
-    lv_obj_set_width(ui_ConfigLabel4, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigLabel4, LV_SIZE_CONTENT);    /// 1
+    ui_ConfigLabel4 = lv_label_create(ui_Panel1);
+    lv_obj_set_width(ui_ConfigLabel4, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigLabel4, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_ConfigLabel4, 90);
     lv_obj_set_y(ui_ConfigLabel4, 150);
     lv_label_set_text(ui_ConfigLabel4, "50%");
@@ -166,21 +203,21 @@ void ui_Config_screen_init(void)
     lv_obj_set_style_text_opa(ui_ConfigLabel4, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ConfigLabel4, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigLabel5 = lv_label_create(ui_Config);
-    lv_obj_set_width(ui_ConfigLabel5, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigLabel5, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_ConfigLabel5, 10);
+    ui_ConfigLabel5 = lv_label_create(ui_Panel1);
+    lv_obj_set_width(ui_ConfigLabel5, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigLabel5, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_ConfigLabel5, 0);
     lv_obj_set_y(ui_ConfigLabel5, 175);
-    lv_label_set_text(ui_ConfigLabel5, "0%");
+    lv_label_set_text(ui_ConfigLabel5, "10%");
     lv_obj_set_style_text_color(ui_ConfigLabel5, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_ConfigLabel5, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ConfigLabel5, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigLabel6 = lv_label_create(ui_Config);
-    lv_obj_set_width(ui_ConfigLabel6, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigLabel6, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_ConfigLabel6, 200);
+    ui_ConfigLabel6 = lv_label_create(ui_Panel1);
+    lv_obj_set_width(ui_ConfigLabel6, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigLabel6, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_ConfigLabel6, 180);
     lv_obj_set_y(ui_ConfigLabel6, 175);
     lv_label_set_text(ui_ConfigLabel6, "100%");
     lv_obj_set_style_text_color(ui_ConfigLabel6, lv_color_hex(0xFFFFFF),
@@ -188,20 +225,20 @@ void ui_Config_screen_init(void)
     lv_obj_set_style_text_opa(ui_ConfigLabel6, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ConfigLabel6, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfigButton1 = lv_btn_create(ui_Config);
-    lv_obj_set_width(ui_ConfigButton1, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigButton1, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_ConfigButton1, 15);
+    ui_ConfigButton1 = lv_btn_create(ui_Panel1);
+    lv_obj_set_width(ui_ConfigButton1, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigButton1, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_ConfigButton1, 0);
     lv_obj_set_y(ui_ConfigButton1, 220);
-    lv_obj_add_flag(ui_ConfigButton1, LV_OBJ_FLAG_SCROLL_ON_FOCUS);     /// Flags
-    lv_obj_clear_flag(ui_ConfigButton1, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    lv_obj_add_flag(ui_ConfigButton1, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
+    lv_obj_clear_flag(ui_ConfigButton1, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_ConfigButton1, lv_color_hex(0x464444),
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_ConfigButton1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_ConfigLabel7 = lv_label_create(ui_ConfigButton1);
-    lv_obj_set_width(ui_ConfigLabel7, LV_SIZE_CONTENT);   /// 1
-    lv_obj_set_height(ui_ConfigLabel7, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_width(ui_ConfigLabel7, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_ConfigLabel7, LV_SIZE_CONTENT); /// 1
     lv_obj_set_align(ui_ConfigLabel7, LV_ALIGN_CENTER);
     lv_label_set_text(ui_ConfigLabel7, "触摸校准");
     lv_obj_set_style_text_color(ui_ConfigLabel7, lv_color_hex(0xFFFFFF),
@@ -209,14 +246,17 @@ void ui_Config_screen_init(void)
     lv_obj_set_style_text_opa(ui_ConfigLabel7, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ConfigLabel7, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    lv_obj_add_event_cb(ui_ConfigSwitch1, ui_event_ConfigSwitch1, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(ui_Slider1, ui_event_ConfigBrightness, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(ui_ConfigDropdown0, ui_event_ConfigTimeout, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(ui_ConfigSwitch0, ui_event_ConfigWrist, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(ui_ConfigSwitch1, ui_event_ConfigAlwaysOn, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(ui_ConfigButton1, ui_event_TouchCalibrationButton, LV_EVENT_CLICKED, NULL);
-
 }
 
 void ui_Config_screen_destroy(void)
 {
-    if(ui_Config) lv_obj_del(ui_Config);
+    if (ui_Config)
+        lv_obj_del(ui_Config);
 
     // NULL screen variables
     ui_Config = NULL;
@@ -233,5 +273,4 @@ void ui_Config_screen_destroy(void)
     ui_ConfigLabel6 = NULL;
     ui_ConfigButton1 = NULL;
     ui_ConfigLabel7 = NULL;
-
 }

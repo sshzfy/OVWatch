@@ -48,6 +48,18 @@
 | 日期 | 提交 | 内容 | 构建结果 |
 |---|---|---|---|
 | 2026-12-04 | `bb8cf15` | 清理 `lcd`/`soft_i2c`/`touch`/`bl24c02f` 共 6 个死函数；拆分 `TaskMotion`（仅数据搬运） | `0 Error(s)` / 24 警告；`Code` 163528→163548；链接器丢弃项目代码 2656→2368 B |
+| 2026-12-05 | 未提交（用户要求） | 设置页四控件接真实业务；屏幕超时与触摸唤醒；`ui_time_math.h` 合并进 `ui_view` | `0 Error(s)` / 24 警告；`Code` 163548→164348；`RO-data` +20 B；`RW-data` 1232→1244 |
+
+**本轮裁决（Ruling，2026-12-05）：**
+
+1. **设置值不写 EEPROM，只存 RAM** — 用户明确决定「暂时不做保存，存储部分后面重新规划」。代价：重启后亮度/亮屏时间/开关全部回默认值。
+2. **`Task 7` 的产物统一放在 `ui_view.c/.h`，不新建 `ui_settings_view` / `app_settings`** — 用户要求「相关函数在 ui_view 中统一实现」。代价：`ui_view.c` 职责变宽（传感器 + 时钟 + 设置 + 熄屏），后续若继续膨胀需拆分。
+3. **`ui_view.h` 不引入 LVGL 头文件** — 对外只暴露按值传参的 setter，`lv_*` 控件读取留在 `ui_Config.c` 的薄包装里。代价：`ui_Config.c` 需要多四个 10 行的包装函数。
+4. **屏幕超时状态机并入 `ui_view.c`（`UiConfigView_Tick`）而非新建 `app_power`** — 与「统一在 ui_view」一致，且本轮只有背光控制，没有独立的电源管理逻辑。代价：将来做 LCD 电源/触摸休眠时需再拆。
+5. **亮屏时间下拉框按索引存 `0..4`，映射 {5,10,15,30,60} 秒** — 直接存秒数会让 UI 与业务耦合，存索引便于后续增删档位。代价：改档位表需同步迁移旧值（当前不持久化，暂无影响）。
+6. **`ui_time_math.h` 删除，`UiClockTime_IsValid24` 变为 `ui_view.c` 中的普通函数** — 原来 `static inline` 只服务一个调用点，独立头文件没有价值。代价：`Code` +60 字节（不再内联展开）。
+
+---
 
 **本轮裁决（Ruling）：**
 
@@ -84,12 +96,13 @@
 | `Task/Src/task_sensor.c` | 移除 MPU 部分，只保留 AHT21、SPL06 | ✅ 已完成 |
 | `Task/Inc/task_sensor.h` | 移除 `TaskSensor_ConsumeMotion` 与 `TASK_SENSOR_MPU_READY` | ✅ 已完成 |
 | `Task/Src/task_init.c` | 创建 TaskMotion；初始化心率改为可选；加载配置 | ✅ TaskMotion 部分已完成 |
-| `Task/Src/task_display.c` | 消费抬腕事件、驱动屏幕超时、刷新秒表 | 待改 |
-| `User/Src/UI/ui_view.c` | 删除空壳 `UiSensorView_UpdateHeartrate` | 待改 |
-| `User/Inc/UI/ui_view.h` | 删除对应声明 | 待改 |
-| `UI/ui_events.c` | 秒表按钮改为调用 `Stopwatch_*` | 待改 |
+| `Task/Src/task_display.c` | 消费抬腕事件、驱动屏幕超时、刷新秒表 | 熄屏/触摸唤醒已接入；抬腕与秒表待做 |
+| `User/Src/UI/ui_view.c` | 设置状态、控件回显、熄屏状态机；删除空壳 `UiSensorView_UpdateHeartrate` | ✅ 设置与熄屏已完成；空壳待删 |
+| `User/Inc/UI/ui_view.h` | 设置与熄屏接口；删除空壳声明 | ✅ 已改；空壳声明待删 |
+| `UI/screens/ui_Config.c` | 四控件接真实回调，删除错误绑定 | ✅ 已完成 |
+| `UI/ui_events.c` | 秒表按钮改为调用 `Stopwatch_*` | 待改（已改 include 为 `ui_view.h`） |
 | `BSP/Inc/*.h`、`BSP/Src/*.c` | 删除死代码（见第 3 节） | ✅ lcd/soft_i2c/touch/bl24c02f 已完成 |
-| `Docs/OV-Watch_Development_Notes.md` | 同步构建数字、缓冲行数、接口名、新功能 | 待改 |
+| `Docs/OV-Watch_Development_Notes.md` | 同步构建数字、缓冲行数、接口名、新功能 | ✅ 2026-12-05 已同步
 
 ### 1.3 删除文件
 
@@ -101,6 +114,7 @@
 | `User/Inc/App/heartrate_algorithm.h` | 空文件 |
 | `User/Src/App/timer.c` | 空文件，由 `stopwatch.c` 取代 |
 | `User/Inc/App/timer.h` | 空文件，由 `stopwatch.h` 取代 |
+| `User/Inc/UI/ui_time_math.h` | ✅ 已于 2026-12-05 删除，`UiClockTime_IsValid24` 并入 `ui_view.c/.h` |
 
 ---
 
@@ -114,9 +128,9 @@
 | 4 | 修复 MPU FIFO 读取策略 | 1 | 未开始 | 姿态数据不再周期性跳变 |
 | 5a | 拆分 TaskMotion（仅数据搬运） | 3 | **已完成** `bb8cf15` | 独立任务 + 单槽队列，无运动逻辑 |
 | 5b | 实现抬腕/静止判定 | 4, 5a | 未开始 | 抬腕事件可消费 |
-| 6 | 配置持久化（EEPROM 配置区） | 1 | 未开始 | 亮度/超时/抬腕开关可存 |
-| 7 | 设置页业务接线 | 6 | 未开始 | 开关滑块真实生效 |
-| 8 | 屏幕超时与唤醒联动 | 5b, 7 | 未开始 | 熄屏/唤醒闭环 |
+| 6 | 配置持久化（EEPROM 配置区） | 1 | 未开始 | 亮度/超时/抬腕开关可存（**需重新规划**） |
+| 7 | 设置页业务接线 | 6 | **已完成** 2026-12-05（RAM） | 开关/滑块/下拉真实生效；持久化未做 |
+| 8 | 屏幕超时与唤醒联动 | 5b, 7 | **部分完成** 2026-12-05 | 熄屏/触摸唤醒已实现，抬腕唤醒待 5b |
 | 9 | 秒表功能 | 1 | 未开始 | 秒表可用 |
 | 10 | 文档同步与最终回归 | 全部 | 未开始 | 文档与代码一致 |
 

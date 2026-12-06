@@ -4,16 +4,25 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
+#include "ui_view.h"
 
 lv_obj_t *ui_Clock = NULL;
+lv_obj_t *ui_Panel2 = NULL;
+lv_obj_t *ui_Label1 = NULL;
 lv_obj_t *ui_Hour24Roller = NULL;
 lv_obj_t *ui_MinRoller = NULL;
 lv_obj_t *ui_SecRoller = NULL;
 lv_obj_t *ui_ColonLabel1 = NULL;
 lv_obj_t *ui_ColonLabel2 = NULL;
+lv_obj_t *ui_Label2 = NULL;
+lv_obj_t *ui_YearLabel = NULL;
+lv_obj_t *ui_YearRoller = NULL;
+lv_obj_t *ui_MonthLabel = NULL;
+lv_obj_t *ui_MonthRoller = NULL;
+lv_obj_t *ui_DayLabel = NULL;
+lv_obj_t *ui_DayRoller = NULL;
 lv_obj_t *ui_ConfirmButton = NULL;
 lv_obj_t *ui_ConfirmLabel = NULL;
-lv_obj_t *ui_Label3 = NULL;
 // event funtions
 void ui_event_ConfirmButton(lv_event_t *e)
 {
@@ -34,24 +43,31 @@ void ui_Clock_screen_init(void)
     lv_obj_set_style_bg_color(ui_Clock, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Clock, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_Label3 = lv_label_create(ui_Clock);
-    lv_obj_set_width(ui_Label3, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label3, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_Label3, 15);
-    lv_obj_set_y(ui_Label3, 30);
-    lv_label_set_text(ui_Label3, "设置时间");
-    lv_obj_set_style_text_color(ui_Label3, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_Label3, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_Label3, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    ui_Panel2 = lv_obj_create(ui_Clock);
+    lv_obj_set_width(ui_Panel2, 240);
+    lv_obj_set_height(ui_Panel2, 280);
+    lv_obj_set_align(ui_Panel2, LV_ALIGN_CENTER);
+    lv_obj_set_scroll_dir(ui_Panel2, LV_DIR_VER);
+    lv_obj_set_style_bg_color(ui_Panel2, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_Panel2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_Panel2, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_Hour24Roller = lv_roller_create(ui_Clock);
+    ui_Label1 = lv_label_create(ui_Panel2);
+    lv_obj_set_width(ui_Label1, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_Label1, LV_SIZE_CONTENT); /// 1
+    lv_label_set_text(ui_Label1, "时间");
+    lv_obj_set_style_text_color(ui_Label1, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_Label1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_Label1, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_Hour24Roller = lv_roller_create(ui_Panel2);
     lv_roller_set_options(ui_Hour24Roller,
                           "00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23",
                           LV_ROLLER_MODE_NORMAL);
     lv_obj_set_height(ui_Hour24Roller, 100);
     lv_obj_set_width(ui_Hour24Roller, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_Hour24Roller, 15);
-    lv_obj_set_y(ui_Hour24Roller, 80);
+    lv_obj_set_x(ui_Hour24Roller, 0);
+    lv_obj_set_y(ui_Hour24Roller, 20);
     lv_obj_set_style_text_color(ui_Hour24Roller, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_Hour24Roller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -64,14 +80,14 @@ void ui_Clock_screen_init(void)
                               (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Hour24Roller, 255, (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
 
-    ui_MinRoller = lv_roller_create(ui_Clock);
+    ui_MinRoller = lv_roller_create(ui_Panel2);
     lv_roller_set_options(ui_MinRoller,
                           "00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59",
                           LV_ROLLER_MODE_NORMAL);
     lv_obj_set_height(ui_MinRoller, 100);
     lv_obj_set_width(ui_MinRoller, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_MinRoller, 100);
-    lv_obj_set_y(ui_MinRoller, 80);
+    lv_obj_set_x(ui_MinRoller, 70);
+    lv_obj_set_y(ui_MinRoller, 20);
     lv_obj_set_style_text_color(ui_MinRoller, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_MinRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(ui_MinRoller, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -82,14 +98,14 @@ void ui_Clock_screen_init(void)
                               (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_MinRoller, 255, (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
 
-    ui_SecRoller = lv_roller_create(ui_Clock);
+    ui_SecRoller = lv_roller_create(ui_Panel2);
     lv_roller_set_options(ui_SecRoller,
                           "00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59",
                           LV_ROLLER_MODE_NORMAL);
     lv_obj_set_height(ui_SecRoller, 100);
     lv_obj_set_width(ui_SecRoller, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_SecRoller, 175);
-    lv_obj_set_y(ui_SecRoller, 80);
+    lv_obj_set_x(ui_SecRoller, 140);
+    lv_obj_set_y(ui_SecRoller, 20);
     lv_obj_set_style_text_color(ui_SecRoller, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_SecRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(ui_SecRoller, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -100,33 +116,127 @@ void ui_Clock_screen_init(void)
                               (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_SecRoller, 255, (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
 
-    ui_ColonLabel1 = lv_label_create(ui_Clock);
+    ui_ColonLabel1 = lv_label_create(ui_Panel2);
     lv_obj_set_width(ui_ColonLabel1, LV_SIZE_CONTENT);  /// 1
     lv_obj_set_height(ui_ColonLabel1, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_ColonLabel1, 70);
-    lv_obj_set_y(ui_ColonLabel1, 110);
+    lv_obj_set_x(ui_ColonLabel1, 50);
+    lv_obj_set_y(ui_ColonLabel1, 50);
     lv_label_set_text(ui_ColonLabel1, ":");
     lv_obj_set_style_text_color(ui_ColonLabel1, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_ColonLabel1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ColonLabel1, &ui_font_Cn32, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ColonLabel2 = lv_label_create(ui_Clock);
+    ui_ColonLabel2 = lv_label_create(ui_Panel2);
     lv_obj_set_width(ui_ColonLabel2, LV_SIZE_CONTENT);  /// 1
     lv_obj_set_height(ui_ColonLabel2, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_ColonLabel2, 160);
-    lv_obj_set_y(ui_ColonLabel2, 110);
+    lv_obj_set_x(ui_ColonLabel2, 120);
+    lv_obj_set_y(ui_ColonLabel2, 50);
     lv_label_set_text(ui_ColonLabel2, ":");
     lv_obj_set_style_text_color(ui_ColonLabel2, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_ColonLabel2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ColonLabel2, &ui_font_Cn32, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_ConfirmButton = lv_btn_create(ui_Clock);
+    ui_Label2 = lv_label_create(ui_Panel2);
+    lv_obj_set_width(ui_Label2, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_Label2, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_Label2, 0);
+    lv_obj_set_y(ui_Label2, 130);
+    lv_label_set_text(ui_Label2, "日期");
+    lv_obj_set_style_text_color(ui_Label2, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_Label2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_Label2, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_YearLabel = lv_label_create(ui_Panel2);
+    lv_obj_set_width(ui_YearLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_YearLabel, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_YearLabel, 15);
+    lv_obj_set_y(ui_YearLabel, 150);
+    lv_label_set_text(ui_YearLabel, "年");
+    lv_obj_set_style_text_color(ui_YearLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_YearLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_YearLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_YearRoller = lv_roller_create(ui_Panel2);
+    lv_roller_set_options(ui_YearRoller, "26\n27\n28\n29\n30", LV_ROLLER_MODE_NORMAL);
+    lv_obj_set_height(ui_YearRoller, 100);
+    lv_obj_set_width(ui_YearRoller, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_YearRoller, 0);
+    lv_obj_set_y(ui_YearRoller, 175);
+    lv_obj_set_style_text_color(ui_YearRoller, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_YearRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_YearRoller, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_YearRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_YearRoller, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(ui_YearRoller, lv_color_hex(0x2C2C2C),
+                              (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_YearRoller, 255, (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
+
+    ui_MonthLabel = lv_label_create(ui_Panel2);
+    lv_obj_set_width(ui_MonthLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_MonthLabel, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_MonthLabel, 85);
+    lv_obj_set_y(ui_MonthLabel, 150);
+    lv_label_set_text(ui_MonthLabel, "月");
+    lv_obj_set_style_text_color(ui_MonthLabel, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_MonthLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_MonthLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_MonthRoller = lv_roller_create(ui_Panel2);
+    lv_roller_set_options(ui_MonthRoller, "01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12", LV_ROLLER_MODE_NORMAL);
+    lv_obj_set_height(ui_MonthRoller, 100);
+    lv_obj_set_width(ui_MonthRoller, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_MonthRoller, 70);
+    lv_obj_set_y(ui_MonthRoller, 175);
+    lv_obj_set_style_text_color(ui_MonthRoller, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_MonthRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_MonthRoller, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_MonthRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_MonthRoller, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(ui_MonthRoller, lv_color_hex(0x2C2C2C),
+                              (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_MonthRoller, 255, (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
+
+    ui_DayLabel = lv_label_create(ui_Panel2);
+    lv_obj_set_width(ui_DayLabel, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_DayLabel, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_DayLabel, 155);
+    lv_obj_set_y(ui_DayLabel, 150);
+    lv_label_set_text(ui_DayLabel, "日");
+    lv_obj_set_style_text_color(ui_DayLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_DayLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_DayLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_DayRoller = lv_roller_create(ui_Panel2);
+    lv_roller_set_options(ui_DayRoller,
+                          "01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n06\n07\n08\n09\n10\n11\n12",
+                          LV_ROLLER_MODE_NORMAL);
+    lv_obj_set_height(ui_DayRoller, 100);
+    lv_obj_set_width(ui_DayRoller, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_DayRoller, 140);
+    lv_obj_set_y(ui_DayRoller, 175);
+    lv_obj_set_style_text_color(ui_DayRoller, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_DayRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_DayRoller, lv_color_hex(0x464444), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_DayRoller, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_DayRoller, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(ui_DayRoller, lv_color_hex(0x2C2C2C),
+                              (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_DayRoller, 255, (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_DEFAULT);
+
+    ui_ConfirmButton = lv_btn_create(ui_Panel2);
     lv_obj_set_width(ui_ConfirmButton, LV_SIZE_CONTENT);  /// 1
     lv_obj_set_height(ui_ConfirmButton, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_ConfirmButton, 75);
-    lv_obj_set_y(ui_ConfirmButton, 220);
+    lv_obj_set_x(ui_ConfirmButton, 0);
+    lv_obj_set_y(ui_ConfirmButton, 190);
+    lv_obj_set_align(ui_ConfirmButton, LV_ALIGN_CENTER);
     lv_obj_add_flag(ui_ConfirmButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
     lv_obj_clear_flag(ui_ConfirmButton, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
     lv_obj_set_style_bg_color(ui_ConfirmButton, lv_color_hex(0xFFA500),
@@ -143,7 +253,7 @@ void ui_Clock_screen_init(void)
     lv_obj_set_style_text_opa(ui_ConfirmLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ConfirmLabel, &ui_font_Cn32, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    lv_obj_add_event_cb(ui_ConfirmButton, ui_event_ConfirmButton, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(ui_ConfirmButton, ui_event_ConfirmButton, LV_EVENT_ALL, NULL);
 }
 
 void ui_Clock_screen_destroy(void)
@@ -153,12 +263,20 @@ void ui_Clock_screen_destroy(void)
 
     // NULL screen variables
     ui_Clock = NULL;
+    ui_Panel2 = NULL;
+    ui_Label1 = NULL;
     ui_Hour24Roller = NULL;
     ui_MinRoller = NULL;
     ui_SecRoller = NULL;
     ui_ColonLabel1 = NULL;
     ui_ColonLabel2 = NULL;
+    ui_Label2 = NULL;
+    ui_YearLabel = NULL;
+    ui_YearRoller = NULL;
+    ui_MonthLabel = NULL;
+    ui_MonthRoller = NULL;
+    ui_DayLabel = NULL;
+    ui_DayRoller = NULL;
     ui_ConfirmButton = NULL;
     ui_ConfirmLabel = NULL;
-    ui_Label3 = NULL;
 }

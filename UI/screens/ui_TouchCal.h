@@ -8,13 +8,16 @@ extern "C"
 
 #include "lvgl/lvgl.h"
 
-#include <stdbool.h>
-
     extern lv_obj_t *ui_TouchCal;
+    extern lv_obj_t *ui_TouchCalInstructionLabel;
+    extern lv_obj_t *ui_TouchCalTargetBox;
+    extern lv_obj_t *ui_TouchCalRedDot;
+    extern lv_obj_t *ui_TouchCalProgressLabel;
 
-    void UiTouchCal_screen_init(void);
-    void UiTouchCal_screen_destroy(void);
-    bool UiTouchCal_Start(void);
+    extern void ui_event_TouchCalClicked(lv_event_t *e);
+
+    void ui_TouchCal_screen_init(void);
+    void ui_TouchCal_screen_destroy(void);
 
 #ifdef __cplusplus
 }
