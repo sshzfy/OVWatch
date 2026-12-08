@@ -2,6 +2,7 @@
 
 #include "ui.h"
 #include "ui_view.h"
+#include "app_settings.h"
 
 #include "lvgl/lvgl.h"
 
@@ -45,7 +46,7 @@ typedef enum
     UI_NAV_BACK
 } UiNavigation_Direction_t;
 
-/** @brief 根据来源页、目标页和导航方向选择切页动画。 */
+/** @brief 根据来源页、目标页和导航方向选择切页动画 */
 static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t to_page,
                                                     UiNavigation_Direction_t direction)
 {
@@ -75,7 +76,7 @@ static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t
 
     return LV_SCR_LOAD_ANIM_FADE_ON;
 }
-/** @brief LVGL 当前显示。
+/** @brief LVGL 当前显示
  *  @param page 要显示的页面索引
  */
 static void UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
@@ -88,6 +89,13 @@ static void UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
     }
 
     page_def = &s_pages[page];
+
+    /* 离开设置页时把待保存的修改写入 EEPROM
+     * 只在离开 Config 的那一次跳转落盘，滑块拖动过程中不产生写操作 */
+    if ((s_current_page == UI_PAGE_CONFIG) && (page != UI_PAGE_CONFIG))
+    {
+        (void)AppSettings_Flush();
+    }
 
     /* 值初始化了 Home 页面，后续页面切换需要初始化屏幕对象 */
     if (*page_def->screen == NULL)
@@ -141,7 +149,7 @@ static void UiNavigation_DestroyPage(UiPage_t page)
     }
 }
 
-/** @brief 将当前页面压入返回栈；栈满时丢弃最旧记录。
+/** @brief 将当前页面压入返回栈；栈满时丢弃最旧记录
  *  @param page 要压入栈的页面索引
  */
 static void UiNavigation_PushHistory(UiPage_t page)
@@ -157,7 +165,7 @@ static void UiNavigation_PushHistory(UiPage_t page)
     s_history[UI_NAVIGATION_HISTORY_DEPTH - 1U] = page;                                                     // 最新页面压入栈顶
 }
 
-/** @brief 初始化导航状态。 */
+/** @brief 初始化导航状态 */
 void UiNavigation_Init(void)
 {
     s_current_page = UI_PAGE_HOME;
@@ -165,7 +173,7 @@ void UiNavigation_Init(void)
     s_initialized = true;
 }
 
-/** @brief 页面跳转：忽略非法页面和重复页面，并记录返回路径。 */
+/** @brief 页面跳转：忽略非法页面和重复页面，并记录返回路径 */
 void UiNavigation_GoTo(UiPage_t page)
 {
     if ((s_initialized == false) || (page >= UI_PAGE_COUNT) || (page == s_current_page))
@@ -177,7 +185,7 @@ void UiNavigation_GoTo(UiPage_t page)
     UiNavigation_LoadPage(page, UiNavigation_GetAnimation(s_current_page, page, UI_NAV_FORWARD)); /* 加载目标页面 */
 }
 
-/** @brief 返回上一页；没有历史记录时回到首页。 */
+/** @brief 返回上一页；没有历史记录时回到首页 */
 void UiNavigation_Back(void)
 {
     UiPage_t previous_page; // 上一页索引
@@ -199,7 +207,7 @@ void UiNavigation_Back(void)
     UiNavigation_LoadPage(previous_page, UiNavigation_GetAnimation(s_current_page, previous_page, UI_NAV_BACK));
 }
 
-/** @brief 回到首页，同时清空返回栈。 */
+/** @brief 回到首页，同时清空返回栈 */
 void UiNavigation_GoToHome(void)
 {
     if (s_initialized == false)
@@ -214,7 +222,7 @@ void UiNavigation_GoToHome(void)
     }
 }
 
-/** @brief 判断手势是否会触发页面切换。
+/** @brief 判断手势是否会触发页面切换
  *  @param gesture 触摸手势
  *  @return true 表示该手势会导致页面切换，显示任务需要取消当前按压
  */
@@ -225,19 +233,19 @@ bool UiNavigation_GestureChangesPage(GestureID_t gesture)
         return false;
     }
 
-    /* 右滑返回：首页没有上一页，不切换页面。 */
+    /* 右滑返回：首页没有上一页，不切换页面 */
     if (gesture == RIGHTGLIDE)
     {
         return s_current_page != UI_PAGE_HOME;
     }
 
-    /* 上滑进入菜单：只在首页作为页面导航使用。 */
+    /* 上滑进入菜单：只在首页作为页面导航使用 */
     if (gesture == UPGLIDE)
     {
         return s_current_page == UI_PAGE_HOME;
     }
 
-    /* 其余手势保留给页面内部滚动或点击，不取消 LVGL 按压。 */
+    /* 其余手势保留给页面内部滚动或点击，不取消 LVGL 按压 */
     return false;
 }
 
@@ -283,7 +291,7 @@ void UiNavigation_HandleGesture(GestureID_t gesture)
     }
 }
 
-/** @brief 获取当前显示的页面。 */
+/** @brief 获取当前显示的页面 */
 UiPage_t UiNavigation_GetCurrentPage(void)
 {
     return s_current_page;

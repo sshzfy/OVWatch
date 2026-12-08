@@ -1,6 +1,7 @@
 #include "ui_TouchCal.h"
 
 #include "touch.h"
+#include "touch_cal.h"
 #include "ui.h"
 #include "ui_navigation.h"
 #include "ui_view.h"

@@ -1,5 +1,6 @@
 #include "task_init.h"
 #include "config.h"
+#include "app_settings.h"
 #include "aht21.h"
 #include "barometer.h"
 #include "bl24c02f.h"
@@ -73,8 +74,12 @@ static void TaskInit(void *pvParameters)
         Error_Handler();
     }
 
-    /* EEPROM 用于保存触摸校准参数；失败时由校准模块使用零偏移兜底。 */
+    /* EEPROM 保存触摸校准与显示设置；失败时各自使用默认值兜底。 */
     (void)BL24C02F_Init();
+
+    /* 加载显示设置，并在初始化阶段立即应用亮度（LCD 已在上方点亮） */
+    (void)AppSettings_Load();
+    Lcd_SetBacklightPercent(AppSettings_Get()->brightness);
 
     /* 初始化温湿度、气压和运动传感器 */
     if (SensorI2C_Init() == SENSOR_OK)

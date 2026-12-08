@@ -725,6 +725,21 @@
               <FileType>1</FileType>
               <FilePath>..\User\Src\App\timer.c</FilePath>
             </File>
+            <File>
+              <FileName>eeprom_record.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\App\eeprom_record.c</FilePath>
+            </File>
+            <File>
+              <FileName>touch_cal.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\App\touch_cal.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_settings.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\App\app_settings.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -799,6 +814,11 @@
               <FileName>config.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Task\Inc\config.h</FilePath>
+            </File>
+            <File>
+              <FileName>task_datasave.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Task\Src\task_datasave.c</FilePath>
             </File>
             <File>
               <FileName>task_display.c</FileName>

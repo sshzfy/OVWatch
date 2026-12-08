@@ -24,39 +24,52 @@ lv_obj_t *ui_ConfigLabel7 = NULL;
 // event funtions
 void ui_event_ConfigBrightness(lv_event_t *e)
 {
-    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    lv_event_code_t event_code = lv_event_get_code(e);
+    if (event_code == LV_EVENT_VALUE_CHANGED)
     {
-        UiConfigView_SetBrightness((uint8_t)lv_slider_get_value(lv_event_get_target(e)));
+        lv_obj_t *slider = lv_event_get_target(e);
+        uint8_t value = (uint8_t)lv_slider_get_value(slider);
+        UiConfigView_SetBrightness(value);
     }
 }
 
 void ui_event_ConfigTimeout(lv_event_t *e)
 {
-    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    lv_event_code_t event_code = lv_event_get_code(e);
+    if (event_code == LV_EVENT_VALUE_CHANGED)
     {
-        UiConfigView_SetTimeoutIndex((uint8_t)lv_dropdown_get_selected(lv_event_get_target(e)));
+        lv_obj_t *dropdown = lv_event_get_target(e);
+        uint8_t index = (uint8_t)lv_dropdown_get_selected(dropdown);
+        UiConfigView_SetTimeoutIndex(index);
     }
 }
 
 void ui_event_ConfigWrist(lv_event_t *e)
 {
-    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    lv_event_code_t event_code = lv_event_get_code(e);
+    if (event_code == LV_EVENT_VALUE_CHANGED)
     {
-        UiConfigView_SetWristWake(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
+        lv_obj_t *switch_obj = lv_event_get_target(e);
+        bool state = (bool)lv_obj_has_state(switch_obj, LV_STATE_CHECKED);
+        UiConfigView_SetWristWake(state);
     }
 }
 
 void ui_event_ConfigAlwaysOn(lv_event_t *e)
 {
-    if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    lv_event_code_t event_code = lv_event_get_code(e);
+    if (event_code == LV_EVENT_VALUE_CHANGED)
     {
-        UiConfigView_SetAlwaysOn(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
+        lv_obj_t *switch_obj = lv_event_get_target(e);
+        bool state = (bool)lv_obj_has_state(switch_obj, LV_STATE_CHECKED);
+        UiConfigView_SetAlwaysOn(state);
     }
 }
 
 void ui_event_TouchCalibrationButton(lv_event_t *e)
 {
-    if (lv_event_get_code(e) == LV_EVENT_CLICKED)
+    lv_event_code_t event_code = lv_event_get_code(e);
+    if (event_code == LV_EVENT_CLICKED)
     {
         (void)UiTouchCalView_Start();
     }
@@ -121,7 +134,7 @@ void ui_Config_screen_init(void)
     lv_obj_set_style_bg_opa(ui_ConfigSwitch1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_ConfigDropdown0 = lv_dropdown_create(ui_Panel1);
-    lv_dropdown_set_options(ui_ConfigDropdown0, "5\n10\n15\n30\n60");
+    lv_dropdown_set_options(ui_ConfigDropdown0, "5s\n10s\n15s\n30s\n60s");
     lv_obj_set_width(ui_ConfigDropdown0, 50);
     lv_obj_set_height(ui_ConfigDropdown0, LV_SIZE_CONTENT); /// 1
     lv_obj_set_x(ui_ConfigDropdown0, 150);

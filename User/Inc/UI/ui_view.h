@@ -18,7 +18,6 @@ extern "C"
 
     /* ================ 时钟页日期设置 ================ */
 
-    /* 年滚轮当前选项为 26-30（两位年份），对应完整年份 2026-2030 */
 #define UI_CLOCK_YEAR_BASE 2026U
 #define UI_CLOCK_YEAR_COUNT 5U
 
@@ -30,12 +29,6 @@ extern "C"
     void UiClockDateView_LoadClockDateEditor(void);
 
     /* ================ 设置页（Config）状态 ================ */
-    /* 本轮只保存在 RAM，重启恢复默认值；EEPROM 持久化后续重新规划 */
-
-#define UI_CONFIG_TIMEOUT_COUNT 5U // 亮屏时间档位数量（5/10/15/30/60 秒）
-
-#define UI_CONFIG_BRIGHTNESS_MIN 10U  // 亮度下限：0% 会与熄屏混淆
-#define UI_CONFIG_BRIGHTNESS_MAX 100U // 亮度上限
 
     void UiConfigView_Load(void);
     void UiConfigView_SetBrightness(uint8_t percent);

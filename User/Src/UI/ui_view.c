@@ -1,5 +1,7 @@
 #include "ui_view.h"
 
+#include "app_settings.h"
+
 #include "lvgl/lvgl.h"
 #include "lcd.h"
 #include "screens/ui_Config.h"
@@ -8,6 +10,7 @@
 #include "screens/ui_Clock.h"
 #include "rtc.h"
 #include "touch.h"
+#include "touch_cal.h"
 #include "ui_navigation.h"
 
 #include <stdbool.h>
@@ -413,22 +416,16 @@ void UiClockDateConfirm_SetResult(bool success)
 
 /* ================ 设置页业务 ================ */
 
-#define UI_CONFIG_DEFAULT_BRIGHTNESS 100U  // 与 TASK_INIT_BACKLIGHT_PERCENT 保持一致
-#define UI_CONFIG_DEFAULT_TIMEOUT_INDEX 2U // 0=5s 1=10s 2=15s 3=30s 4=60s
-
-static const uint32_t s_config_timeout_seconds[UI_CONFIG_TIMEOUT_COUNT] = {5U, 10U, 15U, 30U, 60U}; // 亮屏时间档位
-static uint8_t s_config_brightness = UI_CONFIG_DEFAULT_BRIGHTNESS;                                  // 当前亮度百分比
-static uint8_t s_config_timeout_index = UI_CONFIG_DEFAULT_TIMEOUT_INDEX;                            // 当前亮屏时间档位
-static bool s_config_always_on = false;                                                             // 屏幕常亮
-static bool s_config_wrist_wake = false;                                                            // 抬腕亮屏（本轮仅保存开关值）
-static bool s_screen_on = true;                                                                     // 屏幕当前是否点亮
-static bool s_wake_touch_active = false;                                                            // 唤醒后的接触是否仍在拦截手势
-static uint8_t s_released_samples = 0U;                                                             // 连续松手采样计数
-static uint32_t s_last_activity_ms = 0U;                                                            // 最近一次触摸活动时间（lv_tick_get 毫秒）
+static bool s_screen_on = true;          // 屏幕当前是否点亮
+static bool s_wake_touch_active = false; // 唤醒后的接触是否仍在拦截手势
+static uint8_t s_released_samples = 0U;  // 连续松手采样计数
+static uint32_t s_last_activity_ms = 0U; // 最近一次触摸活动时间（lv_tick_get 毫秒）
 
 /** @brief 把内存中的设置值回显到设置页控件 */
 void UiConfigView_Load(void)
 {
+    const AppSettings_t *settings = AppSettings_Get();
+
     if (ui_Config == NULL)
     {
         return;
@@ -436,20 +433,20 @@ void UiConfigView_Load(void)
 
     if (ui_Slider1 != NULL)
     {
-        lv_slider_set_range(ui_Slider1, UI_CONFIG_BRIGHTNESS_MIN, UI_CONFIG_BRIGHTNESS_MAX);
-        lv_slider_set_value(ui_Slider1, s_config_brightness, LV_ANIM_OFF);
+        lv_slider_set_range(ui_Slider1, APP_SETTINGS_BRIGHTNESS_MIN, APP_SETTINGS_BRIGHTNESS_MAX);
+        lv_slider_set_value(ui_Slider1, settings->brightness, LV_ANIM_OFF);
     }
     if (ui_ConfigLabel4 != NULL)
     {
-        lv_label_set_text_fmt(ui_ConfigLabel4, "%d%%", (int)s_config_brightness);
+        lv_label_set_text_fmt(ui_ConfigLabel4, "%d%%", (int)settings->brightness);
     }
     if (ui_ConfigDropdown0 != NULL)
     {
-        lv_dropdown_set_selected(ui_ConfigDropdown0, s_config_timeout_index);
+        lv_dropdown_set_selected(ui_ConfigDropdown0, settings->timeout_index);
     }
     if (ui_ConfigSwitch0 != NULL)
     {
-        if (s_config_wrist_wake == true)
+        if (settings->wrist_wake == true)
         {
             lv_obj_add_state(ui_ConfigSwitch0, LV_STATE_CHECKED);
         }
@@ -460,7 +457,7 @@ void UiConfigView_Load(void)
     }
     if (ui_ConfigSwitch1 != NULL)
     {
-        if (s_config_always_on == true)
+        if (settings->always_on == true)
         {
             lv_obj_add_state(ui_ConfigSwitch1, LV_STATE_CHECKED);
         }
@@ -471,59 +468,67 @@ void UiConfigView_Load(void)
     }
 }
 
-/** @brief 设置亮度：屏幕点亮时立即应用到背光，并同步百分比标签 */
-void UiConfigView_SetBrightness(uint8_t percent)
-{
-    if (percent < UI_CONFIG_BRIGHTNESS_MIN)
-    {
-        percent = UI_CONFIG_BRIGHTNESS_MIN;
-    }
-    if (percent > UI_CONFIG_BRIGHTNESS_MAX)
-    {
-        percent = UI_CONFIG_BRIGHTNESS_MAX;
-    }
-
-    s_config_brightness = percent;
-
-    if (s_screen_on == true)
-    {
-        Lcd_SetBacklightPercent(s_config_brightness);
-    }
-
-    if (ui_ConfigLabel4 != NULL)
-    {
-        lv_label_set_text_fmt(ui_ConfigLabel4, "%d%%", (int)s_config_brightness);
-    }
-}
-
-/** @brief 设置亮屏时间档位，索引越界时回落到默认档位 */
-void UiConfigView_SetTimeoutIndex(uint8_t index)
-{
-    if (index >= UI_CONFIG_TIMEOUT_COUNT)
-    {
-        index = UI_CONFIG_DEFAULT_TIMEOUT_INDEX;
-    }
-
-    s_config_timeout_index = index;
-}
+/* --------------- 抬腕亮屏 ----------------- */
 
 /** @brief 设置抬腕亮屏开关；本轮只保存值，运动判定接入后再消费 */
 void UiConfigView_SetWristWake(bool enabled)
 {
-    s_config_wrist_wake = enabled;
+    AppSettings_Get()->wrist_wake = enabled;
+    AppSettings_MarkDirty();
+}
+
+/* ---------------- 亮度、亮屏时间、常亮设置 ---------------- */
+
+/** @brief 设置亮度：屏幕点亮时立即应用到背光，并同步百分比标签 */
+void UiConfigView_SetBrightness(uint8_t percent)
+{
+    if (percent < APP_SETTINGS_BRIGHTNESS_MIN)
+    {
+        percent = APP_SETTINGS_BRIGHTNESS_MIN;
+    }
+    if (percent > APP_SETTINGS_BRIGHTNESS_MAX)
+    {
+        percent = APP_SETTINGS_BRIGHTNESS_MAX;
+    }
+
+    AppSettings_Get()->brightness = percent;
+    AppSettings_MarkDirty();
+
+    if (s_screen_on == true)
+    {
+        Lcd_SetBacklightPercent(percent);
+    }
+
+    if (ui_ConfigLabel4 != NULL)
+    {
+        lv_label_set_text_fmt(ui_ConfigLabel4, "%d%%", (int)percent);
+    }
+}
+
+/** @brief 设置亮屏时间档位，索引越界时忽略本次修改 */
+void UiConfigView_SetTimeoutIndex(uint8_t index)
+{
+    if (index >= APP_SETTINGS_TIMEOUT_COUNT)
+    {
+        return; // 越界值直接丢弃，保留原档位
+    }
+
+    AppSettings_Get()->timeout_index = index;
+    AppSettings_MarkDirty();
 }
 
 /** @brief 设置屏幕常亮；从熄屏状态打开时立即点亮，关闭时重置计时避免立刻熄屏 */
 void UiConfigView_SetAlwaysOn(bool enabled)
 {
-    s_config_always_on = enabled;
+    AppSettings_Get()->always_on = enabled;
+    AppSettings_MarkDirty();
 
     if (enabled == true)
     {
         if (s_screen_on == false)
         {
             s_screen_on = true;
-            Lcd_SetBacklightPercent(s_config_brightness);
+            Lcd_SetBacklightPercent(AppSettings_Get()->brightness);
         }
     }
     else
@@ -534,20 +539,18 @@ void UiConfigView_SetAlwaysOn(bool enabled)
 
 uint8_t UiConfigView_GetBrightness(void)
 {
-    return s_config_brightness;
+    return AppSettings_Get()->brightness;
 }
 
 bool UiConfigView_GetAlwaysOn(void)
 {
-    return s_config_always_on;
+    return AppSettings_Get()->always_on;
 }
 
 uint32_t UiConfigView_GetTimeoutMs(void)
 {
-    return s_config_timeout_seconds[s_config_timeout_index] * 1000U;
+    return AppSettings_GetTimeoutMs(AppSettings_Get()->timeout_index);
 }
-
-/* ---------------- 屏幕超时与唤醒 ---------------- */
 
 /** @brief 初始化熄屏状态机，并应用当前亮度 */
 void UiConfigView_Init(void)
@@ -556,7 +559,7 @@ void UiConfigView_Init(void)
     s_wake_touch_active = false;
     s_released_samples = 0U;
     s_last_activity_ms = lv_tick_get();
-    Lcd_SetBacklightPercent(s_config_brightness);
+    Lcd_SetBacklightPercent(AppSettings_Get()->brightness);
 }
 
 /** @brief 每轮显示循环调用：处理熄屏超时与触摸唤醒
@@ -569,7 +572,7 @@ bool UiConfigView_Tick(bool touched)
     uint32_t now_ms = lv_tick_get();
 
     /* 校准期间用户可能长时间不操作，强制保持亮屏；校准层自己拦截输入 */
-    if (Touch_CalIsActive() == true)
+    if (TouchCal_IsActive() == true)
     {
         s_last_activity_ms = now_ms;
         s_wake_touch_active = false;
@@ -586,7 +589,7 @@ bool UiConfigView_Tick(bool touched)
         {
             s_screen_on = true;
             s_wake_touch_active = true;
-            Lcd_SetBacklightPercent(s_config_brightness);
+            Lcd_SetBacklightPercent(AppSettings_Get()->brightness);
             wake = true;
         }
     }
@@ -602,7 +605,7 @@ bool UiConfigView_Tick(bool touched)
             s_wake_touch_active = false;
         }
 
-        if ((s_screen_on == true) && (s_config_always_on == false) &&
+        if ((s_screen_on == true) && (AppSettings_Get()->always_on == false) &&
             ((uint32_t)(now_ms - s_last_activity_ms) >= UiConfigView_GetTimeoutMs()))
         {
             s_screen_on = false;
@@ -626,7 +629,6 @@ bool UiConfigView_IsScreenOn(void)
 
 /* ---------------- 触摸校准页业务 ---------------- */
 
-/* ui_TouchCal.c 中定义；此处只需判断页面是否创建成功，避免引入其头文件 */
 extern lv_obj_t *ui_TouchCal;
 
 static bool s_touch_cal_completed = false; // 本次校准是否已完成
@@ -657,7 +659,7 @@ bool UiTouchCalView_AddPoint(int32_t screen_x, int32_t screen_y, bool *completed
         *completed = false;
     }
 
-    if ((Touch_CalIsActive() == false) || (s_touch_cal_completed == true))
+    if ((TouchCal_IsActive() == false) || (s_touch_cal_completed == true))
     {
         return false;
     }
@@ -666,7 +668,7 @@ bool UiTouchCalView_AddPoint(int32_t screen_x, int32_t screen_y, bool *completed
         return false;
     }
 
-    progress = Touch_CalAddPoint((uint16_t)screen_x, (uint16_t)screen_y);
+    progress = TouchCal_AddPoint((uint16_t)screen_x, (uint16_t)screen_y);
 
     if (s_touch_cal_progress_handler != NULL)
     {
@@ -691,18 +693,18 @@ bool UiTouchCalView_AddPoint(int32_t screen_x, int32_t screen_y, bool *completed
 /** @brief 开始一次新校准；Begin 内部会清除旧 EEPROM 参数 */
 bool UiTouchCalView_Start(void)
 {
-    if (Touch_CalIsActive() == true)
+    if (TouchCal_IsActive() == true)
     {
         return false;
     }
 
-    Touch_CalBegin();
+    TouchCal_Begin();
     UiTouchCalView_ResetPage();
     UiNavigation_GoTo(UI_PAGE_TOUCH_CALIBRATION);
 
     if (ui_TouchCal == NULL)
     {
-        Touch_CalEnd();
+        TouchCal_End();
         return false;
     }
 
@@ -712,7 +714,7 @@ bool UiTouchCalView_Start(void)
 /** @brief 页面销毁前结束校准并清理状态 */
 void UiTouchCalView_Deinit(void)
 {
-    Touch_CalEnd();
+    TouchCal_End();
     s_touch_cal_completed = false;
 }
 
@@ -732,7 +734,7 @@ void UiTouchCalView_SetProgressHandler(UiTouchCalView_ProgressHandler_t handler)
 void UiTouchCalView_NotifyComplete(void)
 {
     s_touch_cal_completed = false;
-    Touch_CalEnd();
+    TouchCal_End();
 
     if (s_touch_cal_complete_handler != NULL)
     {

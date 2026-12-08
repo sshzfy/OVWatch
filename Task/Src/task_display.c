@@ -6,6 +6,7 @@
 #include "task_input.h"
 #include "task_sensor.h"
 #include "touch.h"
+#include "touch_cal.h"
 #include "ui_TouchCal.h"
 #include "ui.h"
 #include "ui_debug.h"
@@ -56,7 +57,7 @@ static void TaskDisplay(void *pvParameters)
     ui_init();
     UiNavigation_Init();
     UiConfigView_Init();
-    cal_loaded = Touch_CalLoad();
+    cal_loaded = TouchCal_Load();
     /* 首页初始化完成后立即刷新，减少上电黑屏时间 */
     lv_refr_now(NULL);
     /* 注册 LVGL 输入设备 */
@@ -93,7 +94,7 @@ static void TaskDisplay(void *pvParameters)
         {
             gesture_id = NOGESTURE; /* 唤醒接触期间的手势一律丢弃 */
         }
-        if ((gesture_id != NOGESTURE) && (Touch_CalIsActive() == false))
+        if ((gesture_id != NOGESTURE) && (TouchCal_IsActive() == false))
         {
             /* 当前激活的对象是滑块时，取消按压状态 */
             if (lv_port_indev_slider_drag_active() == false)
