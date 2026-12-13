@@ -4,10 +4,11 @@ screens/ui_Heartrate.c
 screens/ui_Setting.c
 screens/ui_Timer.c
 screens/ui_Calendar.c
-screens/ui_Bluetooth.c
 screens/ui_Compass.c
 screens/ui_Config.c
 screens/ui_Info.c
+screens/ui_Clock.c
+screens/ui_TouchCal.c
 ui.c
 components/ui_comp_hook.c
 ui_helpers.c

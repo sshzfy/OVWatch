@@ -1,4 +1,5 @@
 #include "mpu6050.h"
+#include "bsp_lock.h"
 #include "sensor_i2c.h"
 
 #include "inv_mpu.h"
@@ -12,35 +13,12 @@
 #include <stdio.h>
 #include <math.h>
 
-static SemaphoreHandle_t s_mpu_mutex = NULL; // MPU6050 设备事务锁
+static BspLock_t s_mpu_lock; // MPU6050 设备事务锁
 
-static uint8_t MPU_CreateMutex(void)
-{
-    if ((s_mpu_mutex == NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
-    {
-        s_mpu_mutex = xSemaphoreCreateMutex();
-    }
-
-    return (s_mpu_mutex != NULL) ? 1U : 0U;
-}
-
-static uint8_t MPU_Lock(void)
-{
-    if (s_mpu_mutex == NULL)
-    {
-        return 0U;
-    }
-
-    return (xSemaphoreTake(s_mpu_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
-}
-
-static void MPU_Unlock(void)
-{
-    if (s_mpu_mutex != NULL)
-    {
-        (void)xSemaphoreGive(s_mpu_mutex);
-    }
-}
+/* 最近一次自检的原始位图：bit0=陀螺失败，bit1=加速度计失败；
+ * 0 表示自检采样阶段发生 I2C 错误，0xFF 表示未运行到自检。
+ * 仅供调试器观察。 */
+volatile uint8_t g_mpu_self_test_result = 0xFFU;
 
 /* ================ DMP 实现 ================ */
 
@@ -97,14 +75,17 @@ static unsigned short inv_orientation_matrix_to_scalar(const signed char *mtx)
 
 /**
  * @brief 运行自检
- * @return bool true 成功，false 失败
+ * @return SENSOR_OK 自检通过；MPU_ERR_SELF_TEST 某个轴未通过（非致命）；
+ *         SENSOR_ERR_I2C 自检采样阶段发生 I2C 错误
  */
-static bool run_self_test(void)
+static Sensor_Status_t run_self_test(void)
 {
     int ret;
     long gyro[3], accel[3];
 
     ret = mpu_run_self_test(gyro, accel);
+    g_mpu_self_test_result = (uint8_t)ret;
+
     /* 按位判断自检结果：bit0=陀螺, bit1=加速度计, bit2=磁力计 */
     if ((ret & 0x3) == 0x3)
     {
@@ -121,15 +102,18 @@ static bool run_self_test(void)
         accel[1] = (long)(accel[1] * accel_sens);
         accel[2] = (long)(accel[2] * accel_sens);
         dmp_set_accel_bias(accel);
-    }
-    else
-    {
-        /* 自检失败：打印原始位掩码便于定位（bit0=陀螺, bit1=加速度计） */
-        // DBG_PRINTF("[MPU] self test raw = 0x%X (bit0=gyro, bit1=accel)\n", ret);
-        return false;
+        return SENSOR_OK;
     }
 
-    return true;
+    /* eMPL 在两次 get_st_biases 都失败时返回 0，通常是 I2C 通信错误。 */
+    if (ret == 0)
+    {
+        return SENSOR_ERR_I2C;
+    }
+
+    /* 某个轴自检不通过：常见于启动时设备被移动或克隆芯片。
+     * 不写 bias，但继续启用 DMP；DMP_FEATURE_GYRO_CAL 会在静止后自动校准。 */
+    return MPU_ERR_SELF_TEST;
 }
 
 /**
@@ -140,12 +124,13 @@ Sensor_Status_t MPU_DMP_Init(void)
 {
     int ret;
     Sensor_Status_t result = SENSOR_OK;
+    Sensor_Status_t self_test_result;
     struct int_param_s int_param = {0};
     uint8_t id = 0;
     uint8_t cfg = 0;
 
     /* 公共传感器总线必须由 TaskInit 预先初始化。 */
-    if ((SensorI2C_Get()->mutex == NULL) || (MPU_CreateMutex() == 0U))
+    if ((SensorI2C_Get()->mutex == NULL) || (BspLock_Ensure(&s_mpu_lock) == false))
     {
         return SENSOR_ERR_MUTEX;
     }
@@ -153,7 +138,7 @@ Sensor_Status_t MPU_DMP_Init(void)
     /* 初始化全程持有 MPU 设备锁：
      * 防止其他任务在“加载固件 / 配置 FIFO”过程中调用 MPU_DMP_GetData，
      * 避免初始化配置与 FIFO 读取交错。锁顺序固定为设备锁 -> 总线锁。 */
-    if (MPU_Lock() == 0U)
+    if (BspLock_Take(&s_mpu_lock) == false)
     {
         return SENSOR_ERR_MUTEX;
     }
@@ -256,11 +241,15 @@ Sensor_Status_t MPU_DMP_Init(void)
     /* 运行自检
      * 必须放在 mpu_set_dmp_state(1) 之后。
      * mpu_run_self_test() 内部会重新配置陀螺/加速度计的量程并采样，
-     * 若在 DMP 使能之前执行，会与已加载的DMP 配置相互干扰，导致自检结果异常。 */
-    if (!run_self_test())
+     * 若在 DMP 使能之前执行，会与已加载的DMP 配置相互干扰，导致自检结果异常。
+     *
+     * 某个轴自检不通过通常由启动时设备被移动或克隆芯片引起，不应阻止 DMP 启动：
+     * 本次不写 bias，交给 DMP_FEATURE_GYRO_CAL 在静止后自动校准。
+     * 只有自检采样阶段的 I2C 错误才视为初始化失败。 */
+    self_test_result = run_self_test();
+    if (self_test_result == SENSOR_ERR_I2C)
     {
-        // DBG_PRINTF("[MPU]Self Test failed\n");
-        result = MPU_ERR_SELF_TEST; /* !待处理，自检失败退化，不使用DMP */
+        result = self_test_result;
         goto exit;
     }
 
@@ -270,7 +259,7 @@ Sensor_Status_t MPU_DMP_Init(void)
     // DBG_PRINTF("[MPU] CONFIG = 0x%02X (expect: 0x03 = 42Hz)\n", cfg);
 
 exit:
-    MPU_Unlock();
+    BspLock_Give(&s_mpu_lock);
     return result;
 }
 
@@ -295,13 +284,13 @@ Sensor_Status_t MPU_DMP_GetData(MPU_RawData_t *raw_data, MPU_AttitudeData_t *att
         return SENSOR_ERR_PARAM;
 
     /* 互斥锁未创建时直接返回错误，避免无保护地读取 FIFO。 */
-    if (s_mpu_mutex == NULL)
+    if (BspLock_IsReady(&s_mpu_lock) == false)
         return SENSOR_ERR_MUTEX;
 
-    if (MPU_Lock() == 0U)
+    if (BspLock_Take(&s_mpu_lock) == false)
         return SENSOR_ERR_MUTEX;
     ret = dmp_read_fifo(gyro, accel, quat, &timestamp, &sensors, &more);
-    MPU_Unlock();
+    BspLock_Give(&s_mpu_lock);
     if (ret != 0)
     {
         /* eMPL 约定:

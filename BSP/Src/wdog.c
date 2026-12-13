@@ -1,5 +1,7 @@
 #include "wdog.h"
 
+#include "main.h"
+
 #define WDOG_EN_PORT GPIOB
 #define WDOG_EN_PIN GPIO_PIN_1
 

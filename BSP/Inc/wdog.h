@@ -6,8 +6,6 @@ extern "C"
 {
 #endif
 
-#include "main.h"
-
     void Wdog_Init(void);
     void Wdog_Enable(void);
     void Wdog_Disable(void);

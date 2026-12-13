@@ -6,10 +6,13 @@
 #include "../ui.h"
 
 lv_obj_t * ui_Info = NULL;
+lv_obj_t * ui_Panel3 = NULL;
 lv_obj_t * ui_DeveloperLabel = NULL;
 lv_obj_t * ui_OSLabel = NULL;
 lv_obj_t * ui_GSLabel = NULL;
 lv_obj_t * ui_VersionLabel = NULL;
+lv_obj_t * ui_StatusLabel = NULL;
+lv_obj_t * ui_SystemLabel = NULL;
 // event funtions
 
 // build funtions
@@ -21,47 +24,76 @@ void ui_Info_screen_init(void)
     lv_obj_set_style_bg_color(ui_Info, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_Info, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_DeveloperLabel = lv_label_create(ui_Info);
+    ui_Panel3 = lv_obj_create(ui_Info);
+    lv_obj_set_width(ui_Panel3, 240);
+    lv_obj_set_height(ui_Panel3, 280);
+    lv_obj_set_align(ui_Panel3, LV_ALIGN_CENTER);
+    lv_obj_set_scroll_dir(ui_Panel3, LV_DIR_VER);
+    lv_obj_set_style_bg_color(ui_Panel3, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_Panel3, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_Panel3, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_DeveloperLabel = lv_label_create(ui_Panel3);
     lv_obj_set_width(ui_DeveloperLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_DeveloperLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_DeveloperLabel, 10);
-    lv_obj_set_y(ui_DeveloperLabel, 10);
     lv_label_set_text(ui_DeveloperLabel, "开发者\nTogether");
     lv_obj_set_style_text_color(ui_DeveloperLabel, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_DeveloperLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_DeveloperLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_OSLabel = lv_label_create(ui_Info);
+    ui_OSLabel = lv_label_create(ui_Panel3);
     lv_obj_set_width(ui_OSLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_OSLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_OSLabel, 10);
-    lv_obj_set_y(ui_OSLabel, 60);
+    lv_obj_set_x(ui_OSLabel, 0);
+    lv_obj_set_y(ui_OSLabel, 50);
     lv_label_set_text(ui_OSLabel, "操作系统\nFreeRTOS");
     lv_obj_set_style_text_color(ui_OSLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_OSLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_OSLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_GSLabel = lv_label_create(ui_Info);
+    ui_GSLabel = lv_label_create(ui_Panel3);
     lv_obj_set_width(ui_GSLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_GSLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_GSLabel, 10);
-    lv_obj_set_y(ui_GSLabel, 110);
+    lv_obj_set_x(ui_GSLabel, 0);
+    lv_obj_set_y(ui_GSLabel, 100);
     lv_label_set_text(ui_GSLabel, "图形系统\nLVGL");
     lv_obj_set_style_text_color(ui_GSLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_GSLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_GSLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_VersionLabel = lv_label_create(ui_Info);
+    ui_VersionLabel = lv_label_create(ui_Panel3);
     lv_obj_set_width(ui_VersionLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_VersionLabel, LV_SIZE_CONTENT);    /// 1
-    lv_obj_set_x(ui_VersionLabel, 10);
-    lv_obj_set_y(ui_VersionLabel, 160);
+    lv_obj_set_x(ui_VersionLabel, 0);
+    lv_obj_set_y(ui_VersionLabel, 150);
     lv_label_set_text(ui_VersionLabel, "版本\nv1.0.0");
     lv_obj_set_style_text_color(ui_VersionLabel, lv_color_hex(0xFFFFFF),
                                 (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_VersionLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_VersionLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_StatusLabel = lv_label_create(ui_Panel3);
+    lv_obj_set_width(ui_StatusLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_StatusLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_StatusLabel, 0);
+    lv_obj_set_y(ui_StatusLabel, 200);
+    lv_label_set_text(ui_StatusLabel, "系统状态:---");
+    lv_obj_set_style_text_color(ui_StatusLabel, lv_color_hex(0x00C800),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_StatusLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_StatusLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_SystemLabel = lv_label_create(ui_Panel3);
+    lv_obj_set_width(ui_SystemLabel, LV_SIZE_CONTENT);   /// 1
+    lv_obj_set_height(ui_SystemLabel, LV_SIZE_CONTENT);    /// 1
+    lv_obj_set_x(ui_SystemLabel, 0);
+    lv_obj_set_y(ui_SystemLabel, 230);
+    lv_label_set_text(ui_SystemLabel, "Stack margin:\nDisplay:\nInput:\nSensor:\nMotion:\nDatasave:");
+    lv_obj_set_style_text_color(ui_SystemLabel, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_SystemLabel, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_SystemLabel, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
 }
 
@@ -71,9 +103,12 @@ void ui_Info_screen_destroy(void)
 
     // NULL screen variables
     ui_Info = NULL;
+    ui_Panel3 = NULL;
     ui_DeveloperLabel = NULL;
     ui_OSLabel = NULL;
     ui_GSLabel = NULL;
     ui_VersionLabel = NULL;
+    ui_StatusLabel = NULL;
+    ui_SystemLabel = NULL;
 
 }

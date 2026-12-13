@@ -6,9 +6,11 @@ extern "C"
 {
 #endif
 
-#include "main.h"
-#include "sensor_status.h"
 #include <stdbool.h>
+#include <stdint.h>
+
+#include "input_types.h"
+#include "sensor_status.h"
 
 /* 设备地址 */
 #define Device_Addr        0x15
@@ -49,19 +51,6 @@ extern "C"
 	    unsigned int X_Pos;
 	    unsigned int Y_Pos;
     } CST816_Info_t;
-
-    /* ================ 手势 ID 识别选项 ================ */
-    typedef enum
-    {
-	    NOGESTURE = 0x00,   // 无手势
-	    DOWNGLIDE = 0x01,   // 下滑
-	    UPGLIDE = 0x02,     // 上滑
-	    LEFTGLIDE = 0x03,   // 左滑
-	    RIGHTGLIDE = 0x04,  // 右滑
-	    CLICK = 0x05,       // 点击
-	    DOUBLECLICK = 0x0B, // 双击
-	    LONGPRESS = 0x0C,   // 长按
-    } GestureID_t;
 
     /* ================ 连续动作配置选项 ================ */
     typedef enum

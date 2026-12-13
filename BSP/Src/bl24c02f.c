@@ -1,6 +1,7 @@
 #include "bl24c02f.h"
-#include "soft_i2c.h"
+#include "bsp_lock.h"
 #include "main.h"
+#include "soft_i2c.h"
 
 #include "FreeRTOS.h"
 #include "semphr.h"
@@ -17,36 +18,25 @@ static Soft_I2C_t s_eeprom_i2c =
         .mutex = NULL,
 };
 
-static SemaphoreHandle_t s_eeprom_mutex = NULL; // EEPROM 事务锁
+static BspLock_t s_eeprom_lock; // EEPROM 事务锁；总线锁由 soft_i2c 内部持有
 
 static uint8_t BL24C02F_CreateMutex(void)
 {
-    if ((s_eeprom_mutex == NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
-    {
-        s_eeprom_mutex = xSemaphoreCreateMutex();
-    }
+    bool device_ok = BspLock_Ensure(&s_eeprom_lock);
 
     Soft_I2C_MutexCreate(&s_eeprom_i2c);
 
-    return ((s_eeprom_mutex != NULL) && (s_eeprom_i2c.mutex != NULL)) ? 1U : 0U;
+    return ((device_ok == true) && (s_eeprom_i2c.mutex != NULL)) ? 1U : 0U;
 }
 
 static uint8_t BL24C02F_Lock(void)
 {
-    if (s_eeprom_mutex == NULL)
-    {
-        return 0U;
-    }
-
-    return (xSemaphoreTake(s_eeprom_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
+    return (BspLock_Take(&s_eeprom_lock) == true) ? 1U : 0U;
 }
 
 static void BL24C02F_Unlock(void)
 {
-    if (s_eeprom_mutex != NULL)
-    {
-        (void)xSemaphoreGive(s_eeprom_mutex);
-    }
+    BspLock_Give(&s_eeprom_lock);
 }
 
 /** @brief 校验访问范围，避免地址加法溢出和越界访问 */
@@ -80,7 +70,7 @@ static uint8_t BL24C02F_BytesToPageEnd(uint16_t addr, uint16_t len)
 /** @brief 初始化 EEPROM 驱动 */
 Sensor_Status_t BL24C02F_Init(void)
 {
-    if ((s_eeprom_mutex != NULL) && (s_eeprom_i2c.mutex != NULL))
+    if ((BspLock_IsReady(&s_eeprom_lock) == true) && (s_eeprom_i2c.mutex != NULL))
     {
         return SENSOR_OK;
     }

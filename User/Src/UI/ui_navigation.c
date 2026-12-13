@@ -2,7 +2,6 @@
 
 #include "ui.h"
 #include "ui_view.h"
-#include "app_settings.h"
 
 #include "lvgl/lvgl.h"
 
@@ -22,22 +21,23 @@ typedef struct
 
 static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
     {
-        {&ui_Home,        ui_Home_screen_init, ui_Home_screen_destroy,               "Home"},
-        {&ui_Setting,     ui_Setting_screen_init, ui_Setting_screen_destroy,         "Setting"},
-        {&ui_Clock,       ui_Clock_screen_init, ui_Clock_screen_destroy,             "Clock"},
-        {&ui_Calendar,    ui_Calendar_screen_init, ui_Calendar_screen_destroy,       "Calendar"},
-        {&ui_Timer,       ui_Timer_screen_init, ui_Timer_screen_destroy,             "Timer"},    
+        {&ui_Home, ui_Home_screen_init, ui_Home_screen_destroy, "Home"},
+        {&ui_Setting, ui_Setting_screen_init, ui_Setting_screen_destroy, "Setting"},
+        {&ui_Clock, ui_Clock_screen_init, ui_Clock_screen_destroy, "Clock"},
+        {&ui_Calendar, ui_Calendar_screen_init, ui_Calendar_screen_destroy, "Calendar"},
+        {&ui_Timer, ui_Timer_screen_init, ui_Timer_screen_destroy, "Timer"},
         {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, "Environment"},
-        {&ui_Heartrate,   ui_Heartrate_screen_init, ui_Heartrate_screen_destroy,     "Heartrate"},
-        {&ui_Compass,     ui_Compass_screen_init, ui_Compass_screen_destroy,         "Compass"},
-        {&ui_Config,      ui_Config_screen_init, ui_Config_screen_destroy,           "Config"},
-        {&ui_Info,        ui_Info_screen_init, ui_Info_screen_destroy,               "Info"}, 
-        {&ui_TouchCal,    ui_TouchCal_screen_init, ui_TouchCal_screen_destroy,       "TouchCal"}};
+        {&ui_Heartrate, ui_Heartrate_screen_init, ui_Heartrate_screen_destroy, "Heartrate"},
+        {&ui_Compass, ui_Compass_screen_init, ui_Compass_screen_destroy, "Compass"},
+        {&ui_Config, ui_Config_screen_init, ui_Config_screen_destroy, "Config"},
+        {&ui_Info, ui_Info_screen_init, ui_Info_screen_destroy, "Info"},
+        {&ui_TouchCal, ui_TouchCal_screen_init, ui_TouchCal_screen_destroy, "TouchCal"}};
 
 static UiPage_t s_current_page = UI_PAGE_HOME;          // 当前显示的页面
 static UiPage_t s_history[UI_NAVIGATION_HISTORY_DEPTH]; // 返回路径栈
 static uint8_t s_history_depth = 0U;                    // 当前栈深度
 static bool s_initialized = false;                      // 导航层是否已经初始化
+static bool s_save_request = false;                     // 离开设置页后是否有待落盘的请求
 
 /* ================ 导航方向 ================ */
 typedef enum
@@ -46,9 +46,13 @@ typedef enum
     UI_NAV_BACK
 } UiNavigation_Direction_t;
 
-/** @brief 根据来源页、目标页和导航方向选择切页动画 */
-static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t to_page,
-                                                    UiNavigation_Direction_t direction)
+/** @brief 根据来源页、目标页和导航方向选择切页动画
+ *  @param from_page 来源页索引
+ *  @param to_page 目标页索引
+ *  @param direction 导航方向
+ *  @return 切页动画类型
+ */
+static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t to_page, UiNavigation_Direction_t direction)
 {
     if ((from_page == UI_PAGE_SETTING) && (to_page == UI_PAGE_HOME))
     {
@@ -78,6 +82,7 @@ static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t
 }
 /** @brief LVGL 当前显示
  *  @param page 要显示的页面索引
+ *  @param animation 切页动画类型
  */
 static void UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
 {
@@ -90,11 +95,10 @@ static void UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
 
     page_def = &s_pages[page];
 
-    /* 离开设置页时把待保存的修改写入 EEPROM
-     * 只在离开 Config 的那一次跳转落盘，滑块拖动过程中不产生写操作 */
+    /* 离开设置页时只置一个待落盘标志；真正的通知由显示任务消费后发出 */
     if ((s_current_page == UI_PAGE_CONFIG) && (page != UI_PAGE_CONFIG))
     {
-        (void)AppSettings_Flush();
+        s_save_request = true;
     }
 
     /* 值初始化了 Home 页面，后续页面切换需要初始化屏幕对象 */
@@ -130,11 +134,16 @@ static void UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
     s_current_page = page; // 更新当前页面
 }
 
-static void UiNavigation_DestroyPage(UiPage_t page)
+/** @brief 销毁指定页面，释放其 LVGL 对象并清空屏幕指针
+ *  @param page 要销毁的页面索引
+ *  @note 当前无调用者：页面一旦创建就常驻 LVGL 内存池。
+ *        保留为页面回收的入口，接入回收策略时由导航层调用。
+ */
+void UiNavigation_DestroyPage(UiPage_t page)
 {
     const UiNavigation_PageDef_t *page_def; // 页面定义指针
 
-    if (page >= UI_PAGE_COUNT)
+    if ((s_initialized == false) || (page >= UI_PAGE_COUNT))
     {
         return;
     }
@@ -171,6 +180,17 @@ void UiNavigation_Init(void)
     s_current_page = UI_PAGE_HOME;
     s_history_depth = 0U;
     s_initialized = true;
+    s_save_request = false;
+}
+
+/** @brief 取走"离开设置页需落盘"请求；没有请求时返回 false
+ *  @note 由显示任务每轮消费，UI 层不直接依赖任务层 */
+bool UiNavigation_ConsumeSaveRequest(void)
+{
+    bool requested = s_save_request;
+
+    s_save_request = false;
+    return requested;
 }
 
 /** @brief 页面跳转：忽略非法页面和重复页面，并记录返回路径 */
@@ -222,61 +242,37 @@ void UiNavigation_GoToHome(void)
     }
 }
 
-/** @brief 判断手势是否会触发页面切换
+/** @brief 手势导航规则（唯一入口，返回值即“是否发生了页面切换”）：
+ *         - 首页上滑进入 setting 页面
+ *         - 其他页面右滑返回上一页
+ *         - 上下滑保留给页面内部滚动，左滑/点击不参与导航
  *  @param gesture 触摸手势
- *  @return true 表示该手势会导致页面切换，显示任务需要取消当前按压
+ *  @return true 表示本次手势触发了页面切换，调用方需要取消 LVGL 当前按压
  */
-bool UiNavigation_GestureChangesPage(GestureID_t gesture)
+bool UiNavigation_HandleGesture(GestureID_t gesture)
 {
+    UiPage_t before = s_current_page;
+
     if (s_initialized == false)
     {
         return false;
     }
 
-    /* 右滑返回：首页没有上一页，不切换页面 */
-    if (gesture == RIGHTGLIDE)
-    {
-        return s_current_page != UI_PAGE_HOME;
-    }
-
-    /* 上滑进入菜单：只在首页作为页面导航使用 */
-    if (gesture == UPGLIDE)
-    {
-        return s_current_page == UI_PAGE_HOME;
-    }
-
-    /* 其余手势保留给页面内部滚动或点击，不取消 LVGL 按压 */
-    return false;
-}
-
-/** @brief 手势导航规则：
- *         - 首页上滑进入setting页面
- *         - 其他页面右滑返回上一页
- *         - 上下滑保留给页面内部滚动，左滑暂不使用
- */
-void UiNavigation_HandleGesture(GestureID_t gesture)
-{
     switch (gesture)
     {
     case RIGHTGLIDE:
-        if (s_current_page == UI_PAGE_HOME)
-        {
-            /* home 页右滑为空操作 */
-        }
-        else
+        /* 首页没有上一页，右滑不切页 */
+        if (s_current_page != UI_PAGE_HOME)
         {
             UiNavigation_Back();
         }
         break;
 
     case UPGLIDE:
+        /* 只有首页把上滑当作导航，其余页面留给内部滚动 */
         if (s_current_page == UI_PAGE_HOME)
         {
             UiNavigation_GoTo(UI_PAGE_SETTING);
-        }
-        else
-        {
-            /* 其他页面上滑为空操作或保留给页面内部滚动 */
         }
         break;
 
@@ -289,10 +285,6 @@ void UiNavigation_HandleGesture(GestureID_t gesture)
     default:
         break;
     }
-}
 
-/** @brief 获取当前显示的页面 */
-UiPage_t UiNavigation_GetCurrentPage(void)
-{
-    return s_current_page;
+    return s_current_page != before;
 }

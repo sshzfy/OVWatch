@@ -1,5 +1,6 @@
 #include "lcd.h"
 
+#include "bsp_lock.h"
 #include "gpio.h"
 #include "spi.h"
 #include "tim.h"
@@ -25,51 +26,43 @@
 #define LCD_SPI_IDLE_WAIT_LOOPS 100000U // 等待 SPI 闲状态的循环次数
 #define LCD_DMA_MAX_BYTES 65535U        // DMA 最大传输字节数
 
-static __align(4) uint8_t s_line_buffer[LCD_WIDTH * 2U];       // LCD 行缓冲区，用于存储要发送的数据
-static volatile bool s_dma_busy = false;                       // DMA 是否正在传输数据
-static Lcd_FlushCompleteCallback_t s_flush_complete_cb = NULL; // DMA 传输完成回调函数指针
-static SemaphoreHandle_t s_lcd_mutex = NULL;                   // LCD 总线事务锁
-static SemaphoreHandle_t s_dma_done_sem = NULL;                // DMA 完成通知
-static uint8_t s_backlight_on_percent = 100U;                  // LCD 背光亮度百分比
+static __align(4) uint8_t s_line_buffer[LCD_WIDTH * 2U]; // LCD 行缓冲区，用于存储要发送的数据
+static uint8_t s_backlight_on_percent = 100U;            // LCD 背光亮度百分比
+static volatile bool s_dma_busy = false;                 // DMA 是否正在传输数据
 
-/** @brief 创建 LCD 事务锁和 DMA 完成通知 */
+static Lcd_FlushCompleteCallback_t s_flush_complete_cb = NULL; // DMA 传输完成回调函数指针
+
+static BspLock_t s_lcd_lock;                    // LCD 总线事务锁
+static SemaphoreHandle_t s_dma_done_sem = NULL; // DMA 完成二值信号量
+
+/** @brief 创建 LCD 事务锁和 DMA 完成二值信号量 */
 static uint8_t Lcd_CreateSyncObjects(void)
 {
-    if (s_lcd_mutex == NULL)
-    {
-        s_lcd_mutex = xSemaphoreCreateMutex();
-    }
+    bool lock_ok = BspLock_Ensure(&s_lcd_lock);
+
     if (s_dma_done_sem == NULL)
     {
         s_dma_done_sem = xSemaphoreCreateBinary();
     }
 
-    return ((s_lcd_mutex != NULL) && (s_dma_done_sem != NULL)) ? 1U : 0U;
+    return ((lock_ok == true) && (s_dma_done_sem != NULL)) ? 1U : 0U;
 }
 
 static uint8_t Lcd_Lock(void)
 {
-    if (s_lcd_mutex == NULL)
-    {
-        return 0U;
-    }
-
-    return (xSemaphoreTake(s_lcd_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
+    return (BspLock_Take(&s_lcd_lock) == true) ? 1U : 0U;
 }
 
 static void Lcd_Unlock(void)
 {
-    if (s_lcd_mutex != NULL)
-    {
-        (void)xSemaphoreGive(s_lcd_mutex);
-    }
+    BspLock_Give(&s_lcd_lock);
 }
 
 /** @brief 验证绘制窗口是否在 LCD 屏幕范围内 */
 static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
 {
     return (x1 <= x2) && (y1 <= y2) &&
-           (x2 < LCD_PANEL_WIDTH) && (y2 < LCD_PANEL_HEIGHT);
+           (x2 < LCD_WIDTH) && (y2 < LCD_HEIGHT);
 }
 
 /** @brief 设置绘制窗口 */
@@ -81,35 +74,17 @@ static inline bool Lcd_SetWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t
     }
 
     window->x1 = x1;
-    window->y1 = (uint16_t)(y1 + LCD_PANEL_OFFSET_Y);
+    window->y1 = (uint16_t)(y1 + LCD_OFFSET_Y);
     window->x2 = x2;
-    window->y2 = (uint16_t)(y2 + LCD_PANEL_OFFSET_Y);
+    window->y2 = (uint16_t)(y2 + LCD_OFFSET_Y);
     return true;
 }
 
 /** @brief 颜色数据打包为 MSB 格式 */
 static inline void Lcd_ColorPackSpi(uint16_t color, uint8_t bytes[2])
 {
-    bytes[0] = (uint8_t)(color >> 8);    // 高字节
-    bytes[1] = (uint8_t)(color & 0xFFU); // 低字节
-}
-
-/** @brief 等待上一次异步 DMA 完成
- *  @param timeout_ms 最长等待时间，单位毫秒
- *  @return true 表示总线已空闲，false 表示等待超时或同步对象不可用
- */
-bool Lcd_WaitReady(uint32_t timeout_ms)
-{
-    if (!s_dma_busy)
-    {
-        return true;
-    }
-    if (s_dma_done_sem == NULL)
-    {
-        return false;
-    }
-
-    return xSemaphoreTake(s_dma_done_sem, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
+    bytes[0] = (uint8_t)(color >> 8);
+    bytes[1] = (uint8_t)(color & 0xFFU);
 }
 
 /** @brief 清除可能残留的 DMA 完成通知 */
@@ -123,7 +98,7 @@ static void Lcd_DrainDmaDone(void)
     }
 }
 
-/** @brief 通过 SPI 发送数据
+/** @brief 通过 SPI 非 DMA 模式发送数据
  *  @param data 要发送的数据指针
  *  @param length 要发送的数据长度
  *  @return true 发送成功，false 发送失败
@@ -160,7 +135,7 @@ static bool Lcd_WriteCmdData(uint8_t command, const uint8_t *data, uint16_t leng
     return ret;
 }
 
-/** @brief 开始一次像素传输：保持 CS 为低，写入地址窗口并进入写显存模式
+/** @brief 开始一次传输：保持 CS 为低，写入地址窗口并进入写显存模式
  *  @param x1 起始 X 坐标，y1 起始 Y 坐标
  *  @param x2 结束 X 坐标，y2 结束 Y 坐标
  *  @return true 准备成功，false 参数错误或发送失败
@@ -224,6 +199,13 @@ error:
     return false;
 }
 
+/** @brief 完成像素传输，保持 CS 为高，写入结束命令 */
+static Lcd_Status_t Lcd_EndPixelTransfer(bool ok)
+{
+    LCD_CS_HIGH();
+    return ok ? LCD_OK : LCD_ERR_TIMEOUT;
+}
+
 /** @brief 等待 SPI 闲状态，最多等待 LCD_SPI_IDLE_WAIT_LOOPS 次 */
 static void Lcd_WaitSpiIdle(void)
 {
@@ -233,16 +215,6 @@ static void Lcd_WaitSpiIdle(void)
     {
         wait--;
     }
-}
-
-/** @brief 完成像素传输，保持 CS 为高，写入结束命令
- *  @param ok 是否传输成功
- *  @return LCD_OK 成功，LCD_ERR_TIMEOUT 失败
- */
-static Lcd_Status_t Lcd_EndPixelTransfer(bool ok)
-{
-    LCD_CS_HIGH();
-    return ok ? LCD_OK : LCD_ERR_TIMEOUT;
 }
 
 /** @brief 延时指定毫秒数
@@ -315,8 +287,7 @@ Lcd_Status_t Lcd_Init(void)
 
     Lcd_DelayMs(20U);
 
-    if (Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U,
-                      COLOR_BLACK) != LCD_OK)
+    if (Lcd_FillColor(0U, 0U, LCD_WIDTH - 1U, LCD_HEIGHT - 1U, COLOR_BLACK) != LCD_OK)
     {
         return LCD_ERR_TIMEOUT;
     }
@@ -326,9 +297,7 @@ Lcd_Status_t Lcd_Init(void)
     return LCD_OK;
 }
 
-/** @brief 控制 LCD 显示电源
- *  @param on 是否开启电源
- */
+/** @brief 控制 LCD 显示电源 */
 void Lcd_DisplayPower(bool on)
 {
     if (Lcd_Lock() == 0U)
@@ -348,11 +317,29 @@ void Lcd_DisplayPower(bool on)
     }
     else
     {
-        Lcd_SetBacklightPercent(0U);
         (void)Lcd_WriteCmdData(0x28U, NULL, 0U);
+        Lcd_SetBacklightPercent(0U);
     }
 
     Lcd_Unlock();
+}
+
+/** @brief 等待上一次异步 DMA 完成
+ *  @param timeout_ms 最长等待时间，单位毫秒
+ *  @return true 表示总线已空闲，false 表示等待超时或同步对象不可用
+ */
+bool Lcd_WaitReady(uint32_t timeout_ms)
+{
+    if (!s_dma_busy)
+    {
+        return true;
+    }
+    if (s_dma_done_sem == NULL)
+    {
+        return false;
+    }
+
+    return xSemaphoreTake(s_dma_done_sem, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
 }
 
 /** @brief 填充指定区域为指定颜色
@@ -385,7 +372,8 @@ Lcd_Status_t Lcd_FillColor(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, u
 
     width = (uint16_t)(x2 - x1 + 1U);
     height = (uint16_t)(y2 - y1 + 1U);
-    Lcd_ColorPackSpi(color, color_bytes);
+
+    Lcd_ColorPackSpi(color, color_bytes); /* 包装颜色为 SPI 格式 */
 
     /* 填充 DMA 缓冲区 */
     for (idx = 0U; idx < width; idx++)
@@ -528,7 +516,6 @@ void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi)
     {
         return;
     }
-
     Lcd_CompleteDmaFromIsr(true);
 }
 
@@ -539,6 +526,5 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi)
     {
         return;
     }
-
     Lcd_CompleteDmaFromIsr(false);
 }

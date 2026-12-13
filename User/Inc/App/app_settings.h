@@ -9,23 +9,14 @@ extern "C"
 #include <stdbool.h>
 #include <stdint.h>
 
-/* ================ EEPROM 分区表 ================
- * BL24C02F 共 256 字节，按 16 字节一页划分。每页首部记录带魔数与 CRC，
- * 加载时按魔数识别归属，互不覆盖。新增一组配置时占用下一个空闲页即可，
- * 既有地址永久不变。
- *
- *   0x00 - 0x0F  触摸校准记录（touch_cal.c）
- *   0x10 - 0x1F  显示设置记录（本模块）
- *   0x20 - 0x2F  预留：运动参数
- *   0x30 - 0x3F  预留：闹钟 / 日程
- *   0x40 - 0xFF  预留
- */
-#define APP_SETTINGS_RECORD_ADDR 0x10U // 显示设置记录起始地址
-#define APP_SETTINGS_RECORD_SIZE 16U   // 记录长度，一页
+#include "eeprom_map.h"
 
 #define APP_SETTINGS_BRIGHTNESS_MIN 10U  // 亮度下限：0% 会与熄屏混淆
 #define APP_SETTINGS_BRIGHTNESS_MAX 100U // 亮度上限
 #define APP_SETTINGS_TIMEOUT_COUNT 5U    // 亮屏时间档位数量
+
+#define APP_SETTINGS_DEFAULT_BRIGHTNESS 100U  // 默认亮度百分比
+#define APP_SETTINGS_DEFAULT_TIMEOUT_INDEX 2U // 默认亮屏时间档位（15 秒）
 
     /* ================ 运行期配置 ================ */
     typedef struct
@@ -36,10 +27,12 @@ extern "C"
         bool always_on;        // 屏幕常亮
     } AppSettings_t;
 
-    void AppSettings_LoadDefaults(AppSettings_t *settings);
     bool AppSettings_Load(void);
-    AppSettings_t *AppSettings_Get(void);
-    void AppSettings_MarkDirty(void);
+    void AppSettings_Get(AppSettings_t *out);
+    void AppSettings_SetBrightness(uint8_t percent);
+    void AppSettings_SetTimeoutIndex(uint8_t index);
+    void AppSettings_SetWristWake(bool enabled);
+    void AppSettings_SetAlwaysOn(bool enabled);
     bool AppSettings_IsDirty(void);
     bool AppSettings_Flush(void);
     uint32_t AppSettings_GetTimeoutMs(uint8_t timeout_index);

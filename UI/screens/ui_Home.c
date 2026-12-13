@@ -4,7 +4,7 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
-#include "../User//Inc/UI/ui_navigation.h"
+#include "ui_navigation.h"
 
 lv_obj_t *ui_Home = NULL;
 lv_obj_t *ui_BatteryBar = NULL;

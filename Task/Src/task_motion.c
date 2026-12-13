@@ -1,7 +1,7 @@
 #include "task_motion.h"
 
 #include "config.h"
-#include "ui_debug.h"
+#include "app_status.h"
 
 #include "FreeRTOS.h"
 #include "queue.h"
@@ -49,7 +49,7 @@ bool TaskMotion_Create(bool mpu_ready)
     s_motion_queue = xQueueCreate(1U, sizeof(MPU_RawData_t));
     if (s_motion_queue == NULL)
     {
-        UiDebug_ReportError(7U);
+        AppStatus_Report(APP_STATUS_MOTION_QUEUE);
         return false;
     }
 
@@ -58,7 +58,7 @@ bool TaskMotion_Create(bool mpu_ready)
     {
         vQueueDelete(s_motion_queue);
         s_motion_queue = NULL;
-        UiDebug_ReportError(8U);
+        AppStatus_Report(APP_STATUS_MOTION_TASK);
         return false;
     }
 

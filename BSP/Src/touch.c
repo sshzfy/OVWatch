@@ -1,8 +1,9 @@
 #include "touch.h"
 
-#include "soft_i2c.h"
-#include "bl24c02f.h"
+#include "bsp_lock.h"
 #include "lcd.h"
+#include "main.h"
+#include "soft_i2c.h"
 
 #include "FreeRTOS.h"
 #include "semphr.h"
@@ -19,46 +20,35 @@ static Soft_I2C_t s_touch_i2c =
         .mutex = NULL,
 };
 
-volatile bool s_touch_ready = false;      // 触摸屏是否初始化完成
+static bool s_touch_ready = false;        // 触摸屏是否初始化完成
 static uint8_t s_finger_count = 0U;       // 当前触摸屏手指数量
 static GestureID_t s_gesture = NOGESTURE; // 检测到的触摸屏手势
 
 static bool s_gesture_armed = true; // 是否允许发布新的滑动手势
 static bool s_release_seen = false; // 是否已经检测到松手
 
-static SemaphoreHandle_t s_touch_mutex = NULL; // 触摸设备事务锁
+static BspLock_t s_touch_lock; // 触摸设备事务锁；总线锁由 soft_i2c 内部持有
 
-static int16_t s_cal_offset_x = 0; // 校准偏移量 X 轴
-static int16_t s_cal_offset_y = 0; // 校准偏移量 Y 轴
+static int16_t s_cal_offset_x = 0;
+static int16_t s_cal_offset_y = 0;
 
 static uint8_t Touch_CreateMutex(void)
 {
-    if ((s_touch_mutex == NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
-    {
-        s_touch_mutex = xSemaphoreCreateMutex();
-    }
+    bool device_ok = BspLock_Ensure(&s_touch_lock);
 
     Soft_I2C_MutexCreate(&s_touch_i2c);
 
-    return ((s_touch_mutex != NULL) && (s_touch_i2c.mutex != NULL)) ? 1U : 0U;
+    return ((device_ok == true) && (s_touch_i2c.mutex != NULL)) ? 1U : 0U;
 }
 
 static uint8_t Touch_Lock(void)
 {
-    if (s_touch_mutex == NULL)
-    {
-        return 0U;
-    }
-
-    return (xSemaphoreTake(s_touch_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
+    return (BspLock_Take(&s_touch_lock) == true) ? 1U : 0U;
 }
 
 static void Touch_Unlock(void)
 {
-    if (s_touch_mutex != NULL)
-    {
-        (void)xSemaphoreGive(s_touch_mutex);
-    }
+    BspLock_Give(&s_touch_lock);
 }
 
 /* ================ 手势识别 ================== */
@@ -70,7 +60,7 @@ static bool Touch_GestureIsSwipe(GestureID_t gesture_id)
            (gesture_id == LEFTGLIDE) || (gesture_id == RIGHTGLIDE);
 }
 
-/** @brief 过滤滑动手势，同一次接触期间只发布一次。
+/** @brief 过滤滑动手势，同一次接触期间只发布一次
  *  @param raw_gesture_id 原始手势ID
  *  @param finger_count 当前触摸屏手指数量
  *  @return GestureID_t 过滤后的手势ID
@@ -84,7 +74,7 @@ static GestureID_t Touch_FilterGesture(GestureID_t raw_gesture_id, uint8_t finge
         s_release_seen = true;
     }
 
-    /* 未发布新的滑动手势，才允许下一次物理滑动触发。 */
+    /* 未发布新的滑动手势，才允许下一次物理滑动触发 */
     if ((s_gesture_armed == false) &&
         (s_release_seen == true) &&
         (raw_gesture_id == NOGESTURE))
@@ -93,7 +83,7 @@ static GestureID_t Touch_FilterGesture(GestureID_t raw_gesture_id, uint8_t finge
         s_release_seen = false; // 重置松手标志
     }
 
-    /* 滑动手势触发后，禁止发布新的滑动手势，直到松手后 GestureID 回到 0。 */
+    /* 滑动手势触发后，禁止发布新的滑动手势，直到松手后 GestureID 回到 0 */
     if ((s_gesture_armed == true) && Touch_GestureIsSwipe(raw_gesture_id))
     {
         s_gesture_armed = false;                // 禁止发布新的滑动手势
@@ -124,7 +114,7 @@ static Sensor_Status_t Touch_WriteBytes(uint8_t register_address, uint8_t *data_
     return SENSOR_OK;
 }
 
-/** @brief 复位触摸屏控制器。 */
+/** @brief 复位触摸屏控制器 */
 void Touch_Reset(void)
 {
     HAL_GPIO_WritePin(TOUCH_RST_GPIO_Port, TOUCH_RST_Pin, GPIO_PIN_RESET);
@@ -135,7 +125,7 @@ void Touch_Reset(void)
 
 /** @brief 初始化触摸屏控制器：
  *         配置 GPIO/软件 I2C、复位、校验芯片 ID
- *         设置手势掩模式、关闭自动睡眠模式。
+ *         设置手势掩模式、关闭自动睡眠模式
  *  @return Sensor_Status_t SENSOR_OK 成功，其他值见 sensor_status.h
  */
 Sensor_Status_t Touch_Init(void)
@@ -164,7 +154,7 @@ Sensor_Status_t Touch_Init(void)
 
     Touch_Reset();
 
-    /* 由于不清楚触摸屏控制器的芯片 ID，所以校验是否为三种芯片中的一个。 */
+    /* 由于不清楚触摸屏控制器的芯片 ID，所以校验是否为三种芯片中的一个 */
     if (Touch_ReadBytes(ChipID, &chip_id, 1U) != SENSOR_OK)
     {
         ret = SENSOR_ERR_I2C;
@@ -178,13 +168,12 @@ Sensor_Status_t Touch_Init(void)
         goto exit;
     }
 
-    /* 只保留单击和普通滑动手势，关闭双击及连续动作。 */
+    /* 只保留单击和普通滑动手势，关闭双击及连续动作 */
     if (Touch_WriteBytes(MotionMask, &motion_mask_value, 1U) != SENSOR_OK)
     {
         ret = SENSOR_ERR_I2C;
         goto exit;
     }
-
     /* 关闭自动睡眠模式 */
     if (Touch_WriteBytes(DisAutoSleep, &disable_auto_sleep, 1U) != SENSOR_OK)
     {
@@ -202,7 +191,8 @@ exit:
 }
 
 /** @brief 对原始坐标应用校准偏移并限制在屏幕范围内
- *  @param raw_x 原始 X 坐标，raw_y 原始 Y 坐标
+ *  @param raw_x 原始 X 坐标
+ *  @param raw_y 原始 Y 坐标
  *  @param x 校准后的 X 坐标指针，y 校准后的 Y 坐标指针
  */
 static void Touch_ApplyOffset(uint16_t raw_x, uint16_t raw_y, uint16_t *x, uint16_t *y)
@@ -240,8 +230,8 @@ static void Touch_ApplyOffset(uint16_t raw_x, uint16_t raw_y, uint16_t *x, uint1
     *y = (uint16_t)calibrated_y;
 }
 
-/** @brief 连续读取 6 个寄存器数据：手势ID、手指数、X/Y 坐标。
- *  @param touch_info 存储读取到的触摸屏信息的结构体指针。
+/** @brief 连续读取 6 个寄存器数据：手势ID、手指数、X/Y 坐标
+ *  @param touch_info 存储读取到的触摸屏信息的结构体指针
  *  @return Sensor_Status_t SENSOR_OK 成功，其他值见 sensor_status.h
  */
 Sensor_Status_t Touch_Read(CST816_Info_t *touch_info)
@@ -274,7 +264,7 @@ Sensor_Status_t Touch_Read(CST816_Info_t *touch_info)
         goto exit;
     }
 
-    /* 解析原始手势ID，再由门控保证一次接触只产生一次滑动。 */
+    /* 解析原始手势ID，再由门控保证一次接触只产生一次滑动 */
     raw_gesture_value = touch_registers[0];
     switch (raw_gesture_value)
     {
@@ -326,13 +316,13 @@ void Touch_SetCalOffset(int16_t offset_x, int16_t offset_y)
     s_cal_offset_y = offset_y;
 }
 
-/** @brief 返回最近一次解析出的手势。 */
+/** @brief 返回最近一次解析出的手势 */
 GestureID_t Touch_GetGesture(void)
 {
     return s_gesture;
 }
 
-/** @brief 返回最近一次采样得到的手指数量。 */
+/** @brief 返回最近一次采样得到的手指数量 */
 uint8_t Touch_GetFingerNum(void)
 {
     return s_finger_count;
@@ -369,7 +359,7 @@ exit:
     return ret;
 }
 
-/** @brief 从触摸屏睡眠模式唤醒。 */
+/** @brief 从触摸屏睡眠模式唤醒 */
 Sensor_Status_t Touch_Wakeup(void)
 {
     return Touch_Init();

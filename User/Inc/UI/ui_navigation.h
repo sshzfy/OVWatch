@@ -1,7 +1,7 @@
 #ifndef __UI_NAVIGATION_H__
 #define __UI_NAVIGATION_H__
 
-#include "touch.h"
+#include "input_types.h"
 
 #include <stdbool.h>
 
@@ -27,13 +27,19 @@ extern "C"
         UI_PAGE_COUNT              // 页面数量，不是有效页面
     } UiPage_t;
 
-    bool UiNavigation_GestureChangesPage(GestureID_t gesture);
+    bool UiNavigation_HandleGesture(GestureID_t gesture);
     void UiNavigation_Init(void);
     void UiNavigation_GoTo(UiPage_t page);
     void UiNavigation_Back(void);
     void UiNavigation_GoToHome(void);
-    void UiNavigation_HandleGesture(GestureID_t gesture);
-    UiPage_t UiNavigation_GetCurrentPage(void);
+
+    /** @brief 销毁指定页面，释放其 LVGL 对象并清空屏幕指针
+     *  @param page 要销毁的页面索引
+     *  @note 为页面回收策略预留的入口。当前页面创建后常驻，
+     *        接入回收时由导航层在合适的时机调用。
+     */
+    void UiNavigation_DestroyPage(UiPage_t page);
+    bool UiNavigation_ConsumeSaveRequest(void);
 
 #ifdef __cplusplus
 }

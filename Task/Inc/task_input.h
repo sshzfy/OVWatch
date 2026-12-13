@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "touch.h"
+#include "input_types.h"
 
 #ifdef __cplusplus
 extern "C"

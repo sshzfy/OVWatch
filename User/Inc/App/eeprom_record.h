@@ -21,6 +21,16 @@ extern "C"
     uint16_t Eeprom_ReadU16(const uint8_t *data);
     void Eeprom_AppendCrc16At(uint8_t *record, uint16_t record_len, uint16_t crc_offset, uint16_t crc_span);
 
+    /** @brief 写入一条记录并回读比对，确认 EEPROM 内容与预期一致
+     *  @param addr 记录在 EEPROM 中的起始地址
+     *  @param record 记录缓冲区，长度必须为 len
+     *  @param len 记录长度
+     *  @return true 表示写入且回读一致
+     *  @note 所有持久化模块共用的唯一写入入口，避免各自重复实现写+回读。
+     *        本函数不判断记录内容是否合法，调用方先自行校验。
+     */
+    bool Eeprom_WriteRecordVerified(uint16_t addr, const uint8_t *record, uint16_t len);
+
 #ifdef __cplusplus
 }
 #endif

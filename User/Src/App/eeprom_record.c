@@ -1,5 +1,8 @@
 #include "eeprom_record.h"
 
+#include "bl24c02f.h"
+#include "eeprom_map.h"
+
 #include <string.h>
 
 /** @brief 计算 CRC16（CCITT-FALSE：poly=0x1021, init=0xFFFF, 不反射）
@@ -132,4 +135,33 @@ void Eeprom_AppendCrc16At(uint8_t *record, uint16_t record_len, uint16_t crc_off
 
     crc = Eeprom_Crc16(record, crc_span);
     Eeprom_WriteU16(&record[crc_offset], crc);
+}
+
+/** @brief 写入一条记录并回读比对
+ *  @param addr 记录在 EEPROM 中的起始地址
+ *  @param record 记录缓冲区
+ *  @param len 记录长度
+ *  @return true 表示写入且回读一致
+ */
+bool Eeprom_WriteRecordVerified(uint16_t addr, const uint8_t *record, uint16_t len)
+{
+    uint8_t readback[EEPROM_RECORD_MAX_SIZE];
+
+    if ((record == NULL) || (len == 0U) || (len > EEPROM_RECORD_MAX_SIZE))
+    {
+        return false;
+    }
+
+    if (BL24C02F_Program(addr, record, len) != SENSOR_OK)
+    {
+        return false;
+    }
+
+    (void)memset(readback, 0, sizeof(readback));
+    if (BL24C02F_Read(addr, readback, len) != SENSOR_OK)
+    {
+        return false;
+    }
+
+    return memcmp(record, readback, len) == 0;
 }

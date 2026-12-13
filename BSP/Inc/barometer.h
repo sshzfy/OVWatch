@@ -105,8 +105,6 @@ extern "C"
         SPL06_CFG_INT_HL = 1U << 7,
     } SPL06_ConfigBit_t;
 
-
-    /* ================ 压力、温度数据 ================ */
     typedef struct
     {
         int16_t c0;
@@ -118,8 +116,11 @@ extern "C"
         int16_t c20;
         int16_t c21;
         int16_t c30;
-        int32_t pressure_raw;     // 24 位有符号压力原始值
-        int32_t temperature_raw;  // 24 位有符号温度原始值
+    } SPL06_Coefficient_t;
+    
+    /* ================ 压力、温度数据 ================ */
+    typedef struct
+    {
         float pressure_comp;      // 补偿后的压力，单位 Pa
         float temperature_comp;   // 补偿后的温度，单位摄氏度
     } SPL06_Data_t;

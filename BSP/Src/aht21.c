@@ -1,41 +1,13 @@
 #include "aht21.h"
+#include "bsp_lock.h"
 #include "sensor_i2c.h"
 
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "task.h"
 
-static AHT_Data_t aht21_data = {0};
-static SemaphoreHandle_t s_aht21_mutex = NULL;
+static BspLock_t s_aht21_lock;
 static bool s_initialized = false;
-
-static uint8_t AHT_CreateMutex(void)
-{
-    if ((s_aht21_mutex == NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
-    {
-        s_aht21_mutex = xSemaphoreCreateMutex();
-    }
-
-    return (s_aht21_mutex != NULL) ? 1U : 0U;
-}
-
-static uint8_t AHT_Lock(void)
-{
-    if (s_aht21_mutex == NULL)
-    {
-        return 0U;
-    }
-
-    return (xSemaphoreTake(s_aht21_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
-}
-
-static void AHT_Unlock(void)
-{
-    if (s_aht21_mutex != NULL)
-    {
-        (void)xSemaphoreGive(s_aht21_mutex);
-    }
-}
 
 static uint8_t AHT_CRC8(const uint8_t *data, uint8_t len)
 {
@@ -63,6 +35,7 @@ static Sensor_Status_t AHT_ReadStatus(uint8_t *status)
 
 /** @brief 初始化 AHT21 传感器
  *  @return Sensor_Status_t SENSOR_OK 成功
+ *  @note 锁创建或获取失败时立即返回，不得在无锁状态下访问共享总线。
  */
 Sensor_Status_t AHT_Init(void)
 {
@@ -71,13 +44,13 @@ Sensor_Status_t AHT_Init(void)
     uint8_t status = 0U;
     uint8_t init_cmd[2] = {0x08, 0x00}; // 初始化参数
 
-    if ((i2c->mutex == NULL) || (AHT_CreateMutex() == 0U))
+    if ((i2c == NULL) || (i2c->mutex == NULL) || (BspLock_Ensure(&s_aht21_lock) == false))
     {
-        result = SENSOR_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
     }
-    if (AHT_Lock() == 0U)
+    if (BspLock_Take(&s_aht21_lock) == false)
     {
-        result = SENSOR_ERR_MUTEX;
+        return SENSOR_ERR_MUTEX;
     }
 
     s_initialized = false;
@@ -99,13 +72,13 @@ Sensor_Status_t AHT_Init(void)
             result = SENSOR_ERR_I2C;
             goto exit;
         }
-        vTaskDelay(pdMS_TO_TICKS(10)); /* 等待初始化完成 */
+        vTaskDelay(pdMS_TO_TICKS(10));
     }
 
     s_initialized = true;
 
 exit:
-    AHT_Unlock();
+    BspLock_Give(&s_aht21_lock);
     return result;
 }
 
@@ -117,22 +90,22 @@ Sensor_Status_t AHT_ReadData(AHT_Data_t *data)
     uint8_t rawdata_buf[7] = {0};       // 1字节状态 + 5字节数据 + 1字节CRC
     uint8_t status = 0U;
     uint8_t wait_cnt = 0U;
+    uint32_t humidity_raw;
+    uint32_t temperature_raw;
 
+    /* 参数与状态检查必须在取锁之前返回，避免释放未持有的锁 */
     if (!s_initialized)
     {
-        result = SENSOR_ERR_NOT_INITIALIZED;
-        goto exit;
+        return SENSOR_ERR_NOT_INITIALIZED;
     }
     if (data == NULL)
     {
-        result = SENSOR_ERR_PARAM;
-        goto exit;
+        return SENSOR_ERR_PARAM;
     }
 
-    if (AHT_Lock() == 0U)
+    if (BspLock_Take(&s_aht21_lock) == false)
     {
-        result = SENSOR_ERR_MUTEX;
-        goto exit;
+        return SENSOR_ERR_MUTEX;
     }
 
     /* 发送触发测量命令 */
@@ -169,23 +142,25 @@ Sensor_Status_t AHT_ReadData(AHT_Data_t *data)
         goto exit;
     }
 
-    /* CRC 数据校验 */
     if (AHT_CRC8(rawdata_buf, 6) != rawdata_buf[6])
     {
         result = SENSOR_ERR_CRC;
         goto exit;
     }
 
-    /* 温湿度原始数据 */
-    aht21_data.humidity_raw = ((uint32_t)rawdata_buf[1] << 12) | ((uint32_t)rawdata_buf[2] << 4) | ((rawdata_buf[3] >> 4) & 0x0F); // 湿度：buf[1]8位 + buf[2]8位 + buf[3]高4位
-    aht21_data.temperature_raw = ((uint32_t)(rawdata_buf[3] & 0x0F) << 16) | ((uint32_t)rawdata_buf[4] << 8) | rawdata_buf[5];     // 温度：buf[3]低4位 + buf[4]8位 + buf[5]8位
+    /* 20 位原始计数：湿度 20 bit，温度 20 bit */
+    humidity_raw = ((uint32_t)rawdata_buf[1] << 12) |
+                   ((uint32_t)rawdata_buf[2] << 4) |
+                   ((uint32_t)(rawdata_buf[3] >> 4) & 0x0FU);
+    temperature_raw = ((uint32_t)(rawdata_buf[3] & 0x0FU) << 16) |
+                      ((uint32_t)rawdata_buf[4] << 8) |
+                      (uint32_t)rawdata_buf[5];
 
-    /* 转换为物理值 */
-    data->humidity = (float)aht21_data.humidity_raw / AHT21_FACTOR * 100.0f;
-    data->temperature = (float)aht21_data.temperature_raw / AHT21_FACTOR * 200.0f - 50.0f;
+    data->humidity = (float)humidity_raw / AHT21_FACTOR * 100.0f;
+    data->temperature = (float)temperature_raw / AHT21_FACTOR * 200.0f - 50.0f;
 
 exit:
-    AHT_Unlock();
+    BspLock_Give(&s_aht21_lock);
     return result;
 }
 
@@ -194,7 +169,7 @@ Sensor_Status_t AHT_SoftReset(void)
     Sensor_Status_t result = SENSOR_OK;
     Soft_I2C_t *i2c = SensorI2C_Get();
 
-    if (AHT_Lock() == 0U)
+    if (BspLock_Take(&s_aht21_lock) == false)
         return SENSOR_ERR_MUTEX;
 
     if (Soft_I2C_SendBytes(i2c, AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0U) != SENSOR_OK)
@@ -202,9 +177,9 @@ Sensor_Status_t AHT_SoftReset(void)
         result = SENSOR_ERR_I2C;
         goto exit;
     }
-    vTaskDelay(pdMS_TO_TICKS(20)); /* 复位完成等待时间 */
+    vTaskDelay(pdMS_TO_TICKS(20));
 
 exit:
-    AHT_Unlock();
+    BspLock_Give(&s_aht21_lock);
     return result;
 }

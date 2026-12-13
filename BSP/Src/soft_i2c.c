@@ -5,7 +5,8 @@
 #include "semphr.h"
 #include "task.h"
 
-/* 总线锁只保护单次 Start/Stop 事务；设备状态锁由上层驱动持有。 */
+/* 总线锁只保护单次 Start/Stop 事务；设备状态锁由上层驱动持有
+ * 等待上限 500 ms，避免某个任务卡死后其他任务永久等待 */
 static uint8_t Soft_I2C_Lock(Soft_I2C_t *i2c)
 {
     if ((i2c == NULL) || (i2c->mutex == NULL))
@@ -13,7 +14,7 @@ static uint8_t Soft_I2C_Lock(Soft_I2C_t *i2c)
         return 0U;
     }
 
-    return (xSemaphoreTake(i2c->mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
+    return (xSemaphoreTake(i2c->mutex, pdMS_TO_TICKS(SOFT_I2C_LOCK_TIMEOUT_MS)) == pdTRUE) ? 1U : 0U;
 }
 
 static void Soft_I2C_Unlock(Soft_I2C_t *i2c)
@@ -461,7 +462,7 @@ Sensor_Status_t Soft_I2C_ReceiveBytesDirect(Soft_I2C_t *i2c, uint8_t dev_addr, u
 
     Soft_I2C_Start(i2c);
 
-    /* 发送读地址。 */
+    /* 发送读地址 */
     Soft_I2C_SendByte(i2c, (uint8_t)((dev_addr << 1) | 0x01U));
     if (Soft_I2C_Wait_Ack(i2c))
     {

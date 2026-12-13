@@ -25,7 +25,8 @@ typedef struct
     uint32_t sum_x; // 本次校准的坐标累加
     uint32_t sum_y;
     uint8_t tap_count;
-    bool active; // 是否正在校准
+    bool active;       // 是否正在校准
+    bool save_pending; // 是否有待写入 EEPROM 的偏移
 } TouchCalState_t;
 
 static const uint8_t s_touch_cal_magic[4] = {'T', 'C', 'A', 'L'};
@@ -52,26 +53,26 @@ static void TouchCal_ResetOffset(void)
     TouchCal_ApplyToDriver(0, 0);
 }
 
+/* 记录布局常量：与 record.c 中的说明保持一致 */
+#define TOUCH_CAL_CRC_OFFSET 12U // CRC 字段偏移
+#define TOUCH_CAL_CRC_SPAN   12U // CRC 覆盖字节数（[0,12)）
+
 /** @brief 构建一条完整的校准记录 */
 static void TouchCal_BuildRecord(uint8_t record[TOUCH_CAL_RECORD_SIZE], int16_t offset_x, int16_t offset_y)
 {
-    uint16_t crc;
-
     (void)memset(record, 0, TOUCH_CAL_RECORD_SIZE);
     (void)memcpy(&record[0], s_touch_cal_magic, sizeof(s_touch_cal_magic)); /* 写入魔数 */
     record[4] = TOUCH_CAL_VERSION;                                          /* 写入版本 */
     record[5] = 0U;
     Eeprom_WriteU16(&record[6], offset_x); /* 写入 x 偏移 */
     Eeprom_WriteU16(&record[8], offset_y); /* 写入 y 偏移 */
-    crc = Eeprom_Crc16(record, 12U);
-    Eeprom_WriteU16(&record[12], crc); /* 写入 CRC16 */
+
+    Eeprom_AppendCrc16At(record, TOUCH_CAL_RECORD_SIZE, TOUCH_CAL_CRC_OFFSET, TOUCH_CAL_CRC_SPAN);
 }
 
 /** @brief 解析一条校准记录；失败时不修改输出 */
 static bool TouchCal_ParseRecord(const uint8_t record[TOUCH_CAL_RECORD_SIZE], int16_t *offset_x, int16_t *offset_y)
 {
-    uint16_t crc_expected;
-    uint16_t crc_actual;
     uint16_t raw_x;
     uint16_t raw_y;
     int16_t parsed_x;
@@ -81,10 +82,7 @@ static bool TouchCal_ParseRecord(const uint8_t record[TOUCH_CAL_RECORD_SIZE], in
     {
         return false;
     }
-
-    crc_expected = Eeprom_ReadU16(&record[12]);
-    crc_actual = Eeprom_Crc16(record, 12U);
-    if (crc_expected != crc_actual)
+    if (!Eeprom_RecordCrcMatchesAt(record, TOUCH_CAL_RECORD_SIZE, TOUCH_CAL_CRC_OFFSET, TOUCH_CAL_CRC_SPAN))
     {
         return false;
     }
@@ -113,23 +111,10 @@ static bool TouchCal_ParseRecord(const uint8_t record[TOUCH_CAL_RECORD_SIZE], in
 static bool TouchCal_SaveRecord(int16_t offset_x, int16_t offset_y)
 {
     uint8_t record[TOUCH_CAL_RECORD_SIZE];
-    uint8_t readback[TOUCH_CAL_RECORD_SIZE];
 
-    (void)memset(readback, 0, sizeof(readback));
     TouchCal_BuildRecord(record, offset_x, offset_y);
 
-    /* 写入记录 */
-    if (BL24C02F_Program(TOUCH_CAL_RECORD_ADDR, record, sizeof(record)) != SENSOR_OK)
-    {
-        return false;
-    }
-    /* 回读记录 */
-    if (BL24C02F_Read(TOUCH_CAL_RECORD_ADDR, readback, sizeof(readback)) != SENSOR_OK)
-    {
-        return false;
-    }
-
-    return memcmp(record, readback, sizeof(record)) == 0; /* 对比记录是否一致 */
+    return Eeprom_WriteRecordVerified(TOUCH_CAL_RECORD_ADDR, record, sizeof(record));
 }
 
 /** @brief 从 EEPROM 加载校准偏移；失败时偏移归零
@@ -233,34 +218,42 @@ uint8_t TouchCal_AddPoint(uint16_t raw_x, uint16_t raw_y)
     s_touch_cal.offset_x = offset_x;
     s_touch_cal.offset_y = offset_y;
 
-    /* 保存成功才认为新偏移生效；失败时保留旧值 */
-    if (TouchCal_SaveRecord(offset_x, offset_y) == true)
-    {
-        TouchCal_ApplyToDriver(offset_x, offset_y);
-    }
-    else
-    {
-        TouchCal_Load(); /* 回滚到保存前的偏移 */
-    }
+    /* 新偏移立即生效；落盘交给后台保存任务，避免在校准流程里阻塞 */
+    TouchCal_ApplyToDriver(offset_x, offset_y);
+    s_touch_cal.save_pending = true;
 
     return s_touch_cal.tap_count;
+}
+
+/** @brief 把待写的校准偏移写入 EEPROM 并回读校验
+ *  @return true 表示已保存或无需保存
+ *  @note 仅在后台保存任务中调用。写入失败时保留待写标志，
+ *        已生效的偏移不回滚（方案 A：写失败不等于校准失败）。
+ */
+bool TouchCal_Flush(void)
+{
+    if (s_touch_cal.save_pending == false)
+    {
+        return true; /* 没有待写数据，不产生写操作 */
+    }
+
+    if (!TouchCal_SaveRecord(s_touch_cal.offset_x, s_touch_cal.offset_y))
+    {
+        return false; /* 保留 save_pending，等下一次重试 */
+    }
+
+    s_touch_cal.save_pending = false;
+    return true;
+}
+
+/** @brief 是否有待写入的校准数据 */
+bool TouchCal_IsSavePending(void)
+{
+    return s_touch_cal.save_pending;
 }
 
 /** @brief 是否正在校准中 */
 bool TouchCal_IsActive(void)
 {
     return s_touch_cal.active;
-}
-
-/** @brief 取当前生效的校准偏移 */
-void TouchCal_GetOffset(int16_t *offset_x, int16_t *offset_y)
-{
-    if (offset_x != NULL)
-    {
-        *offset_x = s_touch_cal.offset_x;
-    }
-    if (offset_y != NULL)
-    {
-        *offset_y = s_touch_cal.offset_y;
-    }
 }

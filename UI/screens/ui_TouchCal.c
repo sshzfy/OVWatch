@@ -1,11 +1,9 @@
 #include "ui_TouchCal.h"
 
-#include "touch.h"
 #include "touch_cal.h"
 #include "ui.h"
 #include "ui_navigation.h"
 #include "ui_view.h"
-
 #define UI_TOUCH_CAL_RETURN_DELAY_MS 300U // 校准完成后停留时间，让用户看到 5/5
 
 lv_obj_t *ui_TouchCal = NULL;

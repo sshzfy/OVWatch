@@ -1,8 +1,6 @@
 #ifndef __DELAY_H__
 #define __DELAY_H__
 
-#include "stm32f4xx_hal.h"
-
 #include <stdint.h>
 
 #ifdef __cplusplus

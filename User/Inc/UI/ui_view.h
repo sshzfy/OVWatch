@@ -1,6 +1,18 @@
 #ifndef __UI_VIEW_H__
 #define __UI_VIEW_H__
 
+/* 视图业务聚合头。
+ *
+ * 实现按页面拆分为五个文件：
+ *   ui_sensor_view.c   环境页温湿度、气压与首页 Arc
+ *   ui_clock_view.c    首页时间、时钟页日期编辑器与确认写入
+ *   ui_config_view.c   设置页回显、设置项写入、熄屏状态机转发
+ *   ui_info_view.c     详细信息页系统状态
+ *   ui_touchcal_view.c 触摸校准页业务
+ *
+ * 调用方只包含本头文件即可，不需要知道实现落在哪个文件。
+ */
+
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -12,9 +24,10 @@ extern "C"
     /* ================ 传感器页 ================ */
     void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent);
     void UiSensorView_UpdateBarometer(float barometer_pressure_pa);
-
-    void UiHomeView_UpdateTime(void);
     void UiSensorView_LoadEnvironmentPage(void);
+
+    /* ================ 首页时间 ================ */
+    void UiHomeView_UpdateTime(void);
 
     /* ================ 时钟页日期设置 ================ */
 
@@ -28,6 +41,11 @@ extern "C"
     void UiClockDateConfirm_SetResult(bool success);
     void UiClockDateView_LoadClockDateEditor(void);
 
+    /** @brief 从日期滚轮读值并写入 RTC
+     *  @note 供生成文件的事件回调单独转发，业务逻辑不在 SquareLine 生成文件里
+     */
+    void UiClockView_ConfirmFromRollers(void);
+
     /* ================ 设置页（Config）状态 ================ */
 
     void UiConfigView_Load(void);
@@ -36,16 +54,9 @@ extern "C"
     void UiConfigView_SetWristWake(bool enabled);
     void UiConfigView_SetAlwaysOn(bool enabled);
 
-    uint8_t UiConfigView_GetBrightness(void);
-    bool UiConfigView_GetAlwaysOn(void);
-    uint32_t UiConfigView_GetTimeoutMs(void);
+    /* ================ 详细信息页系统状态 ================ */
 
-    /* ================ 屏幕超时与唤醒 ================ */
-
-    void UiConfigView_Init(void);
-    bool UiConfigView_Tick(bool touched);
-    bool UiConfigView_ShouldIgnoreGesture(void);
-    bool UiConfigView_IsScreenOn(void);
+    void UiInfoView_Update(void);
 
     /* ================ 触摸校准页业务 ================ */
 

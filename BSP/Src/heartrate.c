@@ -1,4 +1,5 @@
 #include "heartrate.h"
+#include "bsp_lock.h"
 #include "sensor_i2c.h"
 
 #include "FreeRTOS.h"
@@ -15,37 +16,24 @@
 #define HEART_RATE_HRS1_START_MS 30U // HRS1 使能后等待首个有效结果
 #define HEART_RATE_HRS2_START_MS 10U // HRS2 使能后等待首个脉冲结果
 
-static SemaphoreHandle_t s_heartrate_mutex = NULL;
+static BspLock_t s_heartrate_lock;
 static bool s_initialized = false;
 static bool s_led_enabled = false;
 static HeartRate_Mode_t s_mode = HEARTRATE_MODE_NONE;
 
 static uint8_t HeartRate_CreateMutex(void)
 {
-    if ((s_heartrate_mutex == NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
-    {
-        s_heartrate_mutex = xSemaphoreCreateMutex();
-    }
-
-    return (s_heartrate_mutex != NULL) ? 1U : 0U;
+    return (BspLock_Ensure(&s_heartrate_lock) == true) ? 1U : 0U;
 }
 
 static uint8_t HeartRate_Lock(void)
 {
-    if (s_heartrate_mutex == NULL)
-    {
-        return 0U;
-    }
-
-    return (xSemaphoreTake(s_heartrate_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
+    return (BspLock_Take(&s_heartrate_lock) == true) ? 1U : 0U;
 }
 
 static void HeartRate_Unlock(void)
 {
-    if (s_heartrate_mutex != NULL)
-    {
-        (void)xSemaphoreGive(s_heartrate_mutex);
-    }
+    BspLock_Give(&s_heartrate_lock);
 }
 
 /** @brief 四颗外部绿光 LED，高电平点亮 */

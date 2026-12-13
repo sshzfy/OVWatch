@@ -6,13 +6,14 @@ extern "C"
 {
 #endif
 
-#include "delay.h"
+#include "stm32f4xx_hal.h"
 #include "sensor_status.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
 
-#define SOFT_I2C_DELAY          2
-#define SOFT_I2C_TIMEOUT        0xFFFFU // 超时时间
+#define SOFT_I2C_DELAY 2
+#define SOFT_I2C_TIMEOUT 0xFFFFU      // 超时时间
+#define SOFT_I2C_LOCK_TIMEOUT_MS 500U // 总线锁等待上限
 
   /* ================ Software I2C 结构体 ================ */
   typedef struct

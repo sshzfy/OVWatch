@@ -1,6 +1,7 @@
 #include "task_input.h"
 
 #include "config.h"
+#include "touch.h"
 
 #include "FreeRTOS.h"
 #include "queue.h"

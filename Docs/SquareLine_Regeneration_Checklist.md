@@ -1,0 +1,177 @@
+# SquareLine 再生成检查清单
+
+SquareLine Studio 1.6.3 导出会**覆盖** `UI/` 下所有生成文件，包括其中手工加入的调用。
+每次重新导出后，按本清单逐项核对，确认下列手工内容仍然存在。
+
+判断依据：`git diff UI/` 应当只出现「SquareLine 自身的改动」，不应出现「手工调用被删除」。
+
+---
+
+## 1. 必须恢复的 include 与调用
+
+### `UI/screens/ui_Home.c`
+
+```c
+#include "ui_navigation.h"          // 第 7 行附近
+```
+
+三个图片按钮的回调必须调用导航：
+
+| 控件 | 目标页 |
+|---|---|
+| `ui_TemperatureImgButton` | `UI_PAGE_ENVIRONMENT` |
+| `ui_HumidityImgButton` | `UI_PAGE_ENVIRONMENT` |
+| `ui_HeartrateImgButton` | `UI_PAGE_HEARTRATE` |
+
+### `UI/screens/ui_Setting.c`
+
+```c
+#include "ui_navigation.h"
+```
+
+8 个菜单项各自调用 `UiNavigation_GoTo()`：
+
+| 控件 | 目标页 |
+|---|---|
+| Clock | `UI_PAGE_CLOCK` |
+| Timer | `UI_PAGE_TIMER` |
+| Calendar | `UI_PAGE_CALENDAR` |
+| Environment | `UI_PAGE_ENVIRONMENT` |
+| Heartrate | `UI_PAGE_HEARTRATE` |
+| Compass | `UI_PAGE_COMPASS` |
+| Config | `UI_PAGE_CONFIG` |
+| Info | `UI_PAGE_INFO` |
+
+> 注意：不要写回 `#include "../User//Inc/UI/ui_navigation.h"`。旧版本使用这个双斜杠相对路径，
+> 从 `UI/screens/` 出发实际解析不到，只靠 IncludePath 中的 `..` 条目侥幸命中。
+> 现已统一为 `#include "ui_navigation.h"`。
+
+### `UI/screens/ui_Config.c`
+
+```c
+#include "ui_view.h"
+```
+
+5 个回调体必须保留：
+
+| 回调 | 调用 |
+|---|---|
+| `ui_event_ConfigBrightness` | `UiConfigView_SetBrightness((uint8_t)lv_slider_get_value(...))` |
+| `ui_event_ConfigTimeout` | `UiConfigView_SetTimeoutIndex((uint8_t)lv_dropdown_get_selected(...))` |
+| `ui_event_ConfigWrist` | `UiConfigView_SetWristWake(lv_obj_has_state(..., LV_STATE_CHECKED))` |
+| `ui_event_ConfigAlwaysOn` | `UiConfigView_SetAlwaysOn(lv_obj_has_state(..., LV_STATE_CHECKED))` |
+| `ui_event_TouchCalibrationButton` | `(void)UiTouchCalView_Start();` |
+
+另需确认 `ui_ConfigLabel5` 的文本仍为 `"10%"`。
+
+### `UI/screens/ui_Clock.c`
+
+```c
+#include "ui_view.h"
+```
+
+`ui_event_ConfirmButton` 的 `LV_EVENT_CLICKED` 分支必须调用：
+
+```c
+UiClockView_ConfirmFromRollers();
+```
+
+> 该调用只有一行。时钟业务（滚轮读值、闰年校验、`AppClock_Set`）已在
+> `User/Src/UI/ui_clock_view.c`，重新导出不会丢失。
+
+### `UI/ui_events.c`
+
+`ConfirmClock()` 必须保留转发（只有一行）：
+
+```c
+void ConfirmClock(lv_event_t *e)
+{
+    (void)e;
+    UiClockView_ConfirmFromRollers();
+}
+```
+
+> 历史教训：早期版本把 65 行 RTC 读写直接写在 `ui_events.c` 里，一旦重新导出，
+> 整个时钟设置功能会静默失效。现已迁出。
+
+### `UI/screens/ui_TouchCal.c`
+
+这个页面是**手工维护**的，不属于标准导出结果。整文件都要检查：
+
+- `s_return_timer` 定时器逻辑（校准完成后延时返回）
+- `UiTouchCalView_SetProgressHandler(UiTouchCal_ProgressHandler)`
+- `UiTouchCalView_SetCompleteHandler(UiTouchCal_ReturnHandler)`
+- `UiTouchCalView_ResetPage()` 在 `ui_TouchCal_screen_init()` 末尾调用
+- `UiTouchCalView_Deinit()` 在 `ui_TouchCal_screen_destroy()` 中调用
+
+### `UI/screens/ui_Info.c`
+
+这个页面在生成结果上手工增加了两个运行时填充的占位控件，重新导出后必须保留：
+
+- `ui_Panel3`：240×280，垂直滚动；
+- `ui_StatusLabel`（y=200）：`ui_info_view.c` 填 `系统状态:正常/故障 E##`；
+- `ui_SystemLabel`（y=230）：`ui_info_view.c` 每秒填 5 个任务的栈占用百分比（第一行总占用）。
+
+`ui_info_view.c` 找不到 `ui_StatusLabel` / `ui_SystemLabel` 时会直接跳过更新，页面只剩静态信息。
+不要再改成“运行时动态创建标签”，否则会和占位标签重叠。
+
+---
+
+## 2. 需要修正的导出缺陷
+
+### `ui_DayRoller` 选项
+
+导出后可能多出 `06 07 08 09 10 11 12` 等错误项（在 `31` 之后）。
+这会让「按索引定位选中日」取到错误日期。请删除多余项，保持 `01`–`31`。
+
+### 字体与图片
+
+- `ui.h` 中的 `LV_IMG_DECLARE()` 必须与实际存在的 `UI/images/*.c` 一致。
+- 重新导出可能把 `indexed8` 图片还原成 True Color Alpha，导致 flash 显著增大。
+  转换见 `Docs/OV-Watch_Development_Notes.md` 的 2.1 节。
+
+### `ui_img_bluetooth_png.c`
+
+工程中没有页面使用它，链接器会自动剔除。若导出新增了对它的引用，需一并检查。
+
+---
+
+## 3. 导出后必做的检查
+
+```powershell
+# 1. 手工调用是否还在
+Select-String -Path UI/screens/*.c,UI/ui_events.c -Pattern 'UiNavigation_GoTo|UiConfigView_|UiTouchCalView_|UiClockView_'
+
+# 2. 是否混入了坏的相对路径
+Select-String -Path UI/screens/*.c,UI/*.c -Pattern '\.\./User'
+# 期望：无输出
+
+# 3. Keil 工程是否仍包含全部 UI 源文件
+Select-String -Path MDK-ARM/Project3_OVWatch.uvprojx -Pattern 'User\\Src\\UI'
+
+# 4. Info 页的状态/栈占用占位控件是否还在
+Select-String -Path UI/screens/ui_Info.c -Pattern 'ui_StatusLabel|ui_SystemLabel|ui_Panel3'
+```
+
+期望计数（2026-12 现状）：
+
+| 文件 | 手工调用处数 |
+|---|---:|
+| `ui_Home.c` | 3 |
+| `ui_Setting.c` | 8 |
+| `ui_Config.c` | 5 |
+| `ui_Clock.c` | 0（业务已迁到 `ui_clock_view.c`） |
+| `ui_TouchCal.c` | 7 |
+| `ui_Info.c` | 0（`ui_StatusLabel`/`ui_SystemLabel` 为手工占位标签，非函数调用） |
+| `ui_events.c` | 1 |
+
+---
+
+## 4. 编译验证
+
+```powershell
+cmd /c "D:\Keil5\UV4\UV4.exe -r MDK-ARM\Project3_OVWatch.uvprojx -j0 -o tmp\build.log" 2>&1 | Out-Null
+Select-String -Path 'MDK-ARM/Project3_OVWatch/Project3_OVWatch.build_log.htm' -Pattern 'Error\(s\)|Program Size'
+```
+
+要求：`0 Error(s)`，且项目自有文件（`BSP/`、`Task/`、`User/`、`UI/`）没有新增警告。

@@ -1,6 +1,6 @@
 #include "task_sensor.h"
 #include "config.h"
-#include "ui_debug.h"
+#include "app_status.h"
 
 #include "FreeRTOS.h"
 #include "queue.h"
@@ -9,99 +9,82 @@
 /* 每类传感器只保留最新一份数据，显示任务按需消费 */
 static QueueHandle_t s_environment_queue = NULL; // AHT21 数据队列
 static QueueHandle_t s_barometer_queue = NULL;   // 气压传感器数据队列
+static uint8_t s_active_flags = 0U;              // 本任务负责的传感器
 
-/** @brief AHT21 周期任务 */
-static void TaskEnvironment(void *pvParameters)
+/** @brief 传感器周期任务：按就绪标志依次读取 AHT21 和 SPL06
+ *  @note AHT21 一次测量需要 80~200 ms；5 分钟周期下让气压晚读一会儿没有影响，
+ *        因此把两个同周期、同总线的传感器合并到一个任务，省一套栈和 TCB。
+ */
+static void TaskSensor(void *pvParameters)
 {
     TickType_t last_wake_tick = xTaskGetTickCount();
     AHT_Data_t aht_data;
-
-    (void)pvParameters;
-    UiDebug_ReportError(20U);
-
-    for (;;)
-    {
-        Sensor_Status_t read_result;
-
-        UiDebug_ReportError(21U);
-        read_result = AHT_ReadData(&aht_data);
-        if (read_result == SENSOR_OK)
-        {
-            UiDebug_ReportError(22U);
-            if ((s_environment_queue != NULL) &&
-                (xQueueOverwrite(s_environment_queue, &aht_data) == pdPASS))
-            {
-                UiDebug_ReportError(23U);
-            }
-        }
-        else
-        {
-            UiDebug_ReportError(30U + (uint32_t)read_result);
-        }
-
-        vTaskDelayUntil(&last_wake_tick, pdMS_TO_TICKS(TASK_ENV_PERIOD_MS));
-    }
-}
-
-/** @brief 气压计周期任务 */
-static void TaskBarometer(void *pvParameters)
-{
-    TickType_t last_wake_tick = xTaskGetTickCount();
     SPL06_Data_t spl06_data;
 
     (void)pvParameters;
-    UiDebug_ReportError(14U); /* 气压任务启动 */
 
     for (;;)
     {
-        Sensor_Status_t read_result = SPL06_Read(&spl06_data);
-
-        if (read_result == SENSOR_OK)
+        if ((s_active_flags & TASK_SENSOR_AHT_READY) != 0U)
         {
-            if ((s_barometer_queue != NULL) &&
-                (xQueueOverwrite(s_barometer_queue, &spl06_data) == pdPASS))
+            Sensor_Status_t read_result = AHT_ReadData(&aht_data);
+
+            if (read_result == SENSOR_OK)
             {
-                UiDebug_ReportError(15U); /* 气压数据已发布 */
+                if (s_environment_queue != NULL)
+                {
+                    (void)xQueueOverwrite(s_environment_queue, &aht_data);
+                }
+            }
+            else
+            {
+                AppStatus_Report((uint32_t)APP_STATUS_AHT_READ_BASE + (uint32_t)read_result);
             }
         }
-        else if (read_result != SENSOR_ERR_NOT_READY)
+
+        if ((s_active_flags & TASK_SENSOR_BAROMETER_READY) != 0U)
         {
-            UiDebug_ReportError(70U + (uint32_t)read_result);
+            Sensor_Status_t read_result = SPL06_Read(&spl06_data);
+
+            if (read_result == SENSOR_OK)
+            {
+                if (s_barometer_queue != NULL)
+                {
+                    (void)xQueueOverwrite(s_barometer_queue, &spl06_data);
+                }
+            }
+            else
+            {
+                AppStatus_Report((uint32_t)APP_STATUS_BARO_READ_BASE + (uint32_t)read_result);
+            }
         }
 
-        vTaskDelayUntil(&last_wake_tick, pdMS_TO_TICKS(TASK_BAROMETER_PERIOD_MS));
+        vTaskDelayUntil(&last_wake_tick, pdMS_TO_TICKS(TASK_SENSOR_PERIOD_MS));
     }
 }
 
-/** @brief 按传感器就绪状态创建独立周期任务及各自的最新值队列 */
+/** @brief 按传感器就绪状态创建数据队列和合并后的周期任务 */
 bool TaskSensor_Create(uint8_t ready_flags)
 {
-    TaskHandle_t environment_task = NULL;
-    TaskHandle_t barometer_task = NULL;
     bool aht_ready = (ready_flags & TASK_SENSOR_AHT_READY) != 0U;
     bool barometer_ready = (ready_flags & TASK_SENSOR_BAROMETER_READY) != 0U;
-    bool ret = false;
+    uint8_t active_flags = 0U;
+
+    if (s_active_flags != 0U)
+    {
+        return true; /* 已创建 */
+    }
 
     if (aht_ready)
     {
         s_environment_queue = xQueueCreate(1U, sizeof(AHT_Data_t));
         if (s_environment_queue != NULL)
         {
-            if (xTaskCreate(TaskEnvironment, TASK_ENV_NAME, TASK_ENV_STACK_WORDS, NULL, TASK_ENV_PRIORITY, &environment_task) == pdPASS)
-            {
-                UiDebug_ReportError(11U);
-                ret = true;
-            }
-            else
-            {
-                UiDebug_ReportError(3U);
-                vQueueDelete(s_environment_queue);
-                s_environment_queue = NULL;
-            }
+            active_flags |= TASK_SENSOR_AHT_READY;
         }
         else
         {
-            UiDebug_ReportError(2U);
+            AppStatus_Report(APP_STATUS_AHT_QUEUE);
         }
     }
 
@@ -110,25 +93,40 @@ bool TaskSensor_Create(uint8_t ready_flags)
         s_barometer_queue = xQueueCreate(1U, sizeof(SPL06_Data_t));
         if (s_barometer_queue != NULL)
         {
-            if (xTaskCreate(TaskBarometer, TASK_BAROMETER_NAME, TASK_BAROMETER_STACK_WORDS, NULL, TASK_BAROMETER_PRIORITY, &barometer_task) == pdPASS)
-            {
-                UiDebug_ReportError(12U);
-                ret = true;
-            }
-            else
-            {
-                UiDebug_ReportError(5U);
-                vQueueDelete(s_barometer_queue);
-                s_barometer_queue = NULL;
-            }
+            active_flags |= TASK_SENSOR_BAROMETER_READY;
         }
         else
         {
-            UiDebug_ReportError(4U);
+            AppStatus_Report(APP_STATUS_BARO_QUEUE);
         }
     }
 
-    return ret;
+    if (active_flags == 0U)
+    {
+        return false;
+    }
+
+    s_active_flags = active_flags;
+
+    if (xTaskCreate(TaskSensor, TASK_SENSOR_NAME, TASK_SENSOR_STACK_WORDS, NULL,
+                    TASK_SENSOR_PRIORITY, NULL) != pdPASS)
+    {
+        AppStatus_Report(APP_STATUS_SENSOR_TASK);
+        if (s_environment_queue != NULL)
+        {
+            vQueueDelete(s_environment_queue);
+            s_environment_queue = NULL;
+        }
+        if (s_barometer_queue != NULL)
+        {
+            vQueueDelete(s_barometer_queue);
+            s_barometer_queue = NULL;
+        }
+        s_active_flags = 0U;
+        return false;
+    }
+
+    return true;
 }
 
 /** @brief 非阻塞消费最新 AHT21 数据 */

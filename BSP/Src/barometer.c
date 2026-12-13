@@ -1,4 +1,5 @@
 #include "barometer.h"
+#include "bsp_lock.h"
 #include "sensor_i2c.h"
 
 #include "FreeRTOS.h"
@@ -24,37 +25,12 @@
 #define SPL06_READY_TIMEOUT_MS 100U                                                        // 数据就绪超时时间 100 ms
 #define SPL06_READY_POLL_MS 2U                                                             // 数据就绪轮询时间 2 ms
 
-static SPL06_Data_t spl06_data = {0};
-static SemaphoreHandle_t spl06_mutex = NULL;
+static SPL06_Coefficient_t spl06_coefficients = {0};
+static BspLock_t s_spl06_lock;
 static bool s_initialized = false;
 
-static uint8_t SPL06_CreateMutex(void)
-{
-    if ((spl06_mutex == NULL) && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
-    {
-        spl06_mutex = xSemaphoreCreateMutex();
-    }
-
-    return (spl06_mutex != NULL) ? 1U : 0U;
-}
-
-static uint8_t SPL06_Lock(void)
-{
-    if (spl06_mutex == NULL)
-    {
-        return 0U;
-    }
-
-    return (xSemaphoreTake(spl06_mutex, portMAX_DELAY) == pdTRUE) ? 1U : 0U;
-}
-
-static void SPL06_Unlock(void)
-{
-    if (spl06_mutex != NULL)
-    {
-        (void)xSemaphoreGive(spl06_mutex);
-    }
-}
+static int32_t pressure_raw = 0;
+static int32_t temperature_raw = 0;
 
 /** @brief 对任意位宽的二补码数做符号扩展 */
 static int32_t SPL06_SignExtend(uint32_t value, uint8_t bits)
@@ -97,15 +73,15 @@ static void SPL06_ParseCoefficients(const uint8_t *raw)
                        ((uint32_t)raw[6] << 8) |
                        (uint32_t)raw[7];
 
-    spl06_data.c0 = (int16_t)SPL06_SignExtend(c0_raw, 12U);
-    spl06_data.c1 = (int16_t)SPL06_SignExtend(c1_raw, 12U);
-    spl06_data.c00 = SPL06_SignExtend(c00_raw, 20U);
-    spl06_data.c10 = SPL06_SignExtend(c10_raw, 20U);
-    spl06_data.c01 = SPL06_Get16(raw[8], raw[9]);
-    spl06_data.c11 = SPL06_Get16(raw[10], raw[11]);
-    spl06_data.c20 = SPL06_Get16(raw[12], raw[13]);
-    spl06_data.c21 = SPL06_Get16(raw[14], raw[15]);
-    spl06_data.c30 = SPL06_Get16(raw[16], raw[17]);
+    spl06_coefficients.c0 = (int16_t)SPL06_SignExtend(c0_raw, 12U);
+    spl06_coefficients.c1 = (int16_t)SPL06_SignExtend(c1_raw, 12U);
+    spl06_coefficients.c00 = SPL06_SignExtend(c00_raw, 20U);
+    spl06_coefficients.c10 = SPL06_SignExtend(c10_raw, 20U);
+    spl06_coefficients.c01 = SPL06_Get16(raw[8], raw[9]);
+    spl06_coefficients.c11 = SPL06_Get16(raw[10], raw[11]);
+    spl06_coefficients.c20 = SPL06_Get16(raw[12], raw[13]);
+    spl06_coefficients.c21 = SPL06_Get16(raw[14], raw[15]);
+    spl06_coefficients.c30 = SPL06_Get16(raw[16], raw[17]);
 }
 
 /** @brief 轮询等待 MEAS_CFG 中的指定状态位 */
@@ -159,11 +135,11 @@ Sensor_Status_t SPL06_Init(void)
     uint8_t meas_config = SPL06_MODE_CONTINUOUS_BOTH;                                             // 连续测量模式
 
     if ((SensorI2C_Get() == NULL) || (SensorI2C_Get()->mutex == NULL) ||
-        (SPL06_CreateMutex() == 0U))
+        (BspLock_Ensure(&s_spl06_lock) == false))
     {
         return SENSOR_ERR_MUTEX;
     }
-    if (SPL06_Lock() == 0U)
+    if (BspLock_Take(&s_spl06_lock) == false)
     {
         return SENSOR_ERR_MUTEX;
     }
@@ -227,7 +203,7 @@ Sensor_Status_t SPL06_Init(void)
     s_initialized = true;
 
 exit:
-    SPL06_Unlock();
+    BspLock_Give(&s_spl06_lock);
     return ret;
 }
 
@@ -258,28 +234,29 @@ static Sensor_Status_t SPL06_ReadRawDataLocked(void)
         return SENSOR_ERR_I2C;
     }
 
-    spl06_data.pressure_raw = SPL06_Get24(rawdata_buf[0], rawdata_buf[1], rawdata_buf[2]);
-    spl06_data.temperature_raw = SPL06_Get24(rawdata_buf[3], rawdata_buf[4], rawdata_buf[5]);
+    pressure_raw = SPL06_Get24(rawdata_buf[0], rawdata_buf[1], rawdata_buf[2]);
+    temperature_raw = SPL06_Get24(rawdata_buf[3], rawdata_buf[4], rawdata_buf[5]);
 
     return SENSOR_OK;
 }
 
 /** @brief 计算补偿值 */
-static void SPL06_CompDataLocked(void)
+static void SPL06_CompDataLocked(SPL06_Data_t *data)
 {
-    float p = (float)spl06_data.pressure_raw / SPL06_KP;
-    float t = (float)spl06_data.temperature_raw / SPL06_KT;
-    float pcomp = (float)spl06_data.c00 +
-                  p * ((float)spl06_data.c10 +
-                       p * ((float)spl06_data.c20 +
-                            p * (float)spl06_data.c30)) +
-                  t * ((float)spl06_data.c01 +
-                       p * ((float)spl06_data.c11 +
-                            p * (float)spl06_data.c21));
-    float tcomp = (float)spl06_data.c0 * 0.5f + (float)spl06_data.c1 * t;
 
-    spl06_data.pressure_comp = pcomp;
-    spl06_data.temperature_comp = tcomp;
+    float p = (float)pressure_raw / SPL06_KP;
+    float t = (float)temperature_raw / SPL06_KT;
+    float pcomp = (float)spl06_coefficients.c00 +
+                  p * ((float)spl06_coefficients.c10 +
+                       p * ((float)spl06_coefficients.c20 +
+                            p * (float)spl06_coefficients.c30)) +
+                  t * ((float)spl06_coefficients.c01 +
+                       p * ((float)spl06_coefficients.c11 +
+                            p * (float)spl06_coefficients.c21));
+    float tcomp = (float)spl06_coefficients.c0 * 0.5f + (float)spl06_coefficients.c1 * t;
+
+    data->pressure_comp = pcomp;
+    data->temperature_comp = tcomp;
 }
 
 Sensor_Status_t SPL06_Read(SPL06_Data_t *data)
@@ -290,7 +267,7 @@ Sensor_Status_t SPL06_Read(SPL06_Data_t *data)
     {
         return SENSOR_ERR_PARAM;
     }
-    if (SPL06_Lock() == 0U)
+    if (BspLock_Take(&s_spl06_lock) == false)
     {
         return SENSOR_ERR_MUTEX;
     }
@@ -298,11 +275,10 @@ Sensor_Status_t SPL06_Read(SPL06_Data_t *data)
     ret = SPL06_ReadRawDataLocked();
     if (ret == SENSOR_OK)
     {
-        SPL06_CompDataLocked();
-        *data = spl06_data;
+        SPL06_CompDataLocked(data);
     }
 
-    SPL06_Unlock();
+    BspLock_Give(&s_spl06_lock);
 
     return ret;
 }
