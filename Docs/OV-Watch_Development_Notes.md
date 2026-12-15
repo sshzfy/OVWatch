@@ -57,7 +57,7 @@ UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 
 ```text
 0 Error(s), 21 Warning(s)
-Code=168520 RO-data=233112 RW-data=1368 ZI-data=106048
+Code=168460 RO-data=233112 RW-data=1360 ZI-data=106048
 ```
 
 当前工程完整编译通过。21 条警告构成：LVGL 上游 20 条、`heartrate.c` 1 条。项目自有代码（`Task/`、`User/`、`UI/`、`Core/`）零警告；`UiNavigation_DestroyPage()` 已改为公开接口，不再产生"未引用"警告。
@@ -70,6 +70,7 @@ Code=168520 RO-data=233112 RW-data=1368 ZI-data=106048
 
 - ST7789 驱动在 `BSP/Src/lcd.c`，坐标统一在驱动内加 20 像素 Y 偏移。
 - LVGL 8.3.11，16 位色深，`LV_COLOR_16_SWAP=0`。
+- LVGL tick 通过 `LV_TICK_CUSTOM=1` 直接读取 FreeRTOS SysTick（`UserLib/Lvgl/porting/lv_port_tick.h`）；`configTICK_RATE_HZ=1000`，1 tick = 1 ms。`TaskDisplay` 不再手工调用 `lv_tick_inc()`，LVGL 动画、定时器和任务计时共用同一时基。
 - lv_port_disp.c 支持 16/32 位色深，当前使用 16 位路径。
 - 当前显示链路使用双 10 行绘制缓冲和整区域异步 DMA，详见 2.12。
 - SquareLine 导出的页面在 `UI/`；19 张图片中 17 张为 `LV_IMG_CF_INDEXED_8BIT`，`face.png` 和 `setting.png` 保留 `LV_IMG_CF_TRUE_COLOR_ALPHA`。

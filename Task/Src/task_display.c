@@ -38,8 +38,6 @@ static uint32_t TaskDisplay_GetLvglDelay(void)
 /** @brief 显示任务，只负责 LVGL 主循环、页面导航和滑动手势处理 */
 static void TaskDisplay(void *pvParameters)
 {
-    TickType_t last_tick_count;
-    TickType_t current_tick_count;
     uint32_t lvgl_delay_ms;
     GestureID_t gesture_id;
     AHT_Data_t environment_data;
@@ -49,18 +47,9 @@ static void TaskDisplay(void *pvParameters)
 
     (void)pvParameters;
 
-    last_tick_count = xTaskGetTickCount();
-
-    /* 主循环 */
+    /* LVGL tick 由 LV_TICK_CUSTOM 直接读取 FreeRTOS SysTick，不再手工调用 lv_tick_inc() */
     for (;;)
     {
-        current_tick_count = xTaskGetTickCount();
-        if (current_tick_count != last_tick_count)
-        {
-            lv_tick_inc((uint32_t)(current_tick_count - last_tick_count) * (uint32_t)portTICK_PERIOD_MS); /* 更新 LVGL 时间戳增量 */
-            last_tick_count = current_tick_count;
-        }
-
         /* 熄屏/唤醒状态机：必须先于手势处理，保证唤醒触摸不穿透到控件 */
         touch_pressed = (TaskInput_GetTouchState(&touch_state) == true) &&
                         (touch_state.finger_count != 0U) && (touch_state.finger_count != 0xFFU);
