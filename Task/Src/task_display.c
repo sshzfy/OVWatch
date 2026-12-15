@@ -88,11 +88,8 @@ static void TaskDisplay(void *pvParameters)
             UiSensorView_UpdateBarometer(barometer_data.pressure_comp);
         }
 
-        /* 更新日期时间 */
-        UiHomeView_UpdateTime();
-
-        /* 系统状态只由显示任务渲染，避免其他任务直接操作 LVGL */
-        UiInfoView_Update();
+        /* 页面状态机：处理状态迁移与延迟回收，只驱动当前页的 on_tick（Home 时间 / Info 状态） */
+        UiNavigation_Tick();
 
         lvgl_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间
 

@@ -27,18 +27,24 @@ extern "C"
         UI_PAGE_COUNT              // 页面数量，不是有效页面
     } UiPage_t;
 
+    /* ================ 页面生命周期状态 ================ */
+    typedef enum
+    {
+        UI_PAGE_STATE_UNINIT = 0U,    // 未创建，screen == NULL
+        UI_PAGE_STATE_READY,          // 已创建，可缓存
+        UI_PAGE_STATE_ACTIVE,         // 当前显示
+        UI_PAGE_STATE_LEAVING,        // 已离开，等待动画/宽限期结束
+        UI_PAGE_STATE_DESTROY_PENDING // 等待下一次 Tick 销毁
+    } UiPageState_t;
+
     bool UiNavigation_HandleGesture(GestureID_t gesture);
     void UiNavigation_Init(void);
     void UiNavigation_GoTo(UiPage_t page);
     void UiNavigation_Back(void);
     void UiNavigation_GoToHome(void);
-
-    /** @brief 销毁指定页面，释放其 LVGL 对象并清空屏幕指针
-     *  @param page 要销毁的页面索引
-     *  @note 为页面回收策略预留的入口。当前页面创建后常驻，
-     *        接入回收时由导航层在合适的时机调用。
-     */
+    void UiNavigation_Tick(void);
     void UiNavigation_DestroyPage(UiPage_t page);
+    void UiNavigation_DestroyAll(void);
     bool UiNavigation_ConsumeSaveRequest(void);
 
 #ifdef __cplusplus

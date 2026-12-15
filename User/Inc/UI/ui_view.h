@@ -25,9 +25,11 @@ extern "C"
     void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent);
     void UiSensorView_UpdateBarometer(float barometer_pressure_pa);
     void UiSensorView_LoadEnvironmentPage(void);
+    void UiSensorView_LoadHomePage(void);
 
     /* ================ 首页时间 ================ */
     void UiHomeView_UpdateTime(void);
+    void UiHomeView_Load(void);
 
     /* ================ 时钟页日期设置 ================ */
 
@@ -40,10 +42,6 @@ extern "C"
     uint8_t UiClockDateView_WeekDay(uint16_t year, uint8_t month, uint8_t day);
     void UiClockDateConfirm_SetResult(bool success);
     void UiClockDateView_LoadClockDateEditor(void);
-
-    /** @brief 从日期滚轮读值并写入 RTC
-     *  @note 供生成文件的事件回调单独转发，业务逻辑不在 SquareLine 生成文件里
-     */
     void UiClockView_ConfirmFromRollers(void);
 
     /* ================ 设置页（Config）状态 ================ */
@@ -57,6 +55,8 @@ extern "C"
     /* ================ 详细信息页系统状态 ================ */
 
     void UiInfoView_Update(void);
+    void UiInfoView_Load(void);
+    void UiInfoView_CaptureBootMem(void);
 
     /* ================ 触摸校准页业务 ================ */
 

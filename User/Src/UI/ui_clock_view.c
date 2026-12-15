@@ -61,6 +61,22 @@ void UiHomeView_UpdateTime(void)
     }
 }
 
+/** @brief 进入首页时重置时间/日期缓存并回填时间与传感器 Arc
+ *  @note 页面被销毁重建后控件指针可能复用，必须清空“上次值”缓存强制重绘；
+ *        传感器 Arc 在第一次上电数据到达后可被覆盖，因此重置时不要求缓存有效。
+ */
+void UiHomeView_Load(void)
+{
+    s_last_time_hour = 0xFFU;
+    s_last_time_minute = 0xFFU;
+    s_last_date_year = 0xFFU;
+    s_last_date_month = 0xFFU;
+    s_last_date_day = 0xFFU;
+
+    UiHomeView_UpdateTime();
+    UiSensorView_LoadHomePage();
+}
+
 /* ================ 时钟页日期设置 ================ */
 
 /** @brief 判断 24 小时制时间是否合法 */
@@ -150,9 +166,8 @@ void UiClockDateConfirm_SetResult(bool success)
                               (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 }
 
-/** @brief 从日期滚轮读值并写入 RTC，供生成文件的事件回调转发
- *  @note 原先内联在 UI/ui_events.c 的 ConfirmClock 中。放在这里后，
- *        SquareLine 重新导出最多丢掉一行转发调用，不会丢整段时钟业务。
+/** @brief 从日期滚轮读值并写入 RTC
+ *  @note 供生成文件的事件回调单独转发，业务逻辑不在 SquareLine 生成文件里
  */
 void UiClockView_ConfirmFromRollers(void)
 {

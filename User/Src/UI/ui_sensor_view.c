@@ -101,6 +101,44 @@ static void UiSensorView_RepaintEnvironmentPage(uint8_t parts)
     }
 }
 
+/** @brief 首页温湿度相关控件是否都已创建 */
+static bool UiSensorView_HomeControlsReady(void)
+{
+    return (ui_Home != NULL) &&
+           (ui_TemperatureArc != NULL) && (ui_HumidityArc != NULL) &&
+           (ui_TemperatureLabel0 != NULL) && (ui_HumidityLabel0 != NULL);
+}
+
+/** @brief 刷新首页温湿度 Arc 和文本
+ *  @param set_range 是否重设 Arc 范围（首次刷新或页面重建时）
+ *  @param set_values 是否写入温度/湿度值
+ *  @param temperature 温度值
+ *  @param humidity 湿度值
+ */
+static void UiSensorView_RepaintHomePage(bool set_range, bool set_values, int32_t temperature, int32_t humidity)
+{
+    if (UiSensorView_HomeControlsReady() == false)
+    {
+        return;
+    }
+
+    if (set_range == true)
+    {
+        lv_arc_set_range(ui_TemperatureArc, UI_SENSOR_TEMP_MIN_C, UI_SENSOR_TEMP_MAX_C);
+        lv_arc_set_range(ui_HumidityArc, UI_SENSOR_HUMIDITY_MIN_PCT, UI_SENSOR_HUMIDITY_MAX_PCT);
+    }
+
+    if (set_values == true)
+    {
+        lv_arc_set_value(ui_TemperatureArc, temperature);
+        lv_arc_set_value(ui_HumidityArc, humidity);
+        lv_label_set_text_fmt(ui_TemperatureLabel0, "%d℃", (int)temperature);
+        lv_label_set_text_fmt(ui_HumidityLabel0, "%d%%", (int)humidity);
+    }
+
+    s_last_home_screen = ui_Home;
+}
+
 /** @brief 刷新温湿度相关控件 */
 void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent)
 {
@@ -122,24 +160,9 @@ void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_
     }
 
     /* 更新首页温湿度 Arc 和文本 */
-    if ((ui_TemperatureArc != NULL) && (ui_HumidityArc != NULL) &&
-        (ui_TemperatureLabel0 != NULL) && (ui_HumidityLabel0 != NULL))
+    if ((values_changed == true) || (home_page_changed == true))
     {
-        if (home_page_changed == true)
-        {
-            lv_arc_set_range(ui_TemperatureArc, UI_SENSOR_TEMP_MIN_C, UI_SENSOR_TEMP_MAX_C);
-            lv_arc_set_range(ui_HumidityArc, UI_SENSOR_HUMIDITY_MIN_PCT, UI_SENSOR_HUMIDITY_MAX_PCT);
-        }
-
-        if ((values_changed == true) || (home_page_changed == true))
-        {
-            lv_arc_set_value(ui_TemperatureArc, temperature);
-            lv_arc_set_value(ui_HumidityArc, humidity);
-            lv_label_set_text_fmt(ui_TemperatureLabel0, "%d℃", (int)temperature);
-            lv_label_set_text_fmt(ui_HumidityLabel0, "%d%%", (int)humidity);
-        }
-
-        s_last_home_screen = ui_Home;
+        UiSensorView_RepaintHomePage(home_page_changed, true, temperature, humidity);
     }
 
     s_last_temperature = temperature;
@@ -175,4 +198,19 @@ void UiSensorView_LoadEnvironmentPage(void)
     /* 先重设 range/start（parts 传 0），再按区域刷新数值 */
     UiSensorView_RepaintEnvironmentPage(0U);
     UiSensorView_RepaintEnvironmentPage(UI_SENSOR_REPAINT_ALL);
+}
+
+/** @brief 进入首页时从最近一次缓存的传感器数据强制重绘首页 Arc 和标签
+ *  @note 重置缓存的屏幕指针，即使新页面复用了旧地址也会强制重绘。
+ */
+void UiSensorView_LoadHomePage(void)
+{
+    s_last_home_screen = NULL;
+
+    if (s_temperature_humidity_valid == false)
+    {
+        return; /* 还没有传感器数据，等首次更新时绘制 */
+    }
+
+    UiSensorView_RepaintHomePage(true, true, s_last_temperature, s_last_humidity);
 }

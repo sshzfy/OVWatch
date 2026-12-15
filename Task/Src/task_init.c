@@ -106,6 +106,9 @@ static void TaskInit(void *pvParameters)
 
     lv_refr_now(NULL); /* 首页初始化完成后立即刷新，减少上电黑屏时间 */
 
+    /* Phase 0 临时测量：此时只有 Home 页面，记录 LVGL 堆基线；测完删除 */
+    UiInfoView_CaptureBootMem();
+
     /* 输入队列必须先于 LVGL 输入设备注册完成创建，否则 read_cb 读不到触摸 */
     if (!TaskInput_Create())
     {

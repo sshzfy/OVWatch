@@ -7,37 +7,59 @@
 
 #include <string.h>
 
-#define UI_NAVIGATION_HISTORY_DEPTH 6U // 最多保存 6 层返回路径
-#define UI_NAVIGATION_ANIM_MS 200U     // 页面切换动画时间，单位毫秒
+#define UI_NAVIGATION_HISTORY_DEPTH 6U  // 最多保存 6 层返回路径
+#define UI_NAVIGATION_ANIM_MS 200U      // 页面切换动画时间，单位毫秒
+#define UI_NAV_LEAVING_GRACE_MS 300U    // 离开后的宽限时间，需大于切页动画时间
+#define UI_NAV_DESTROY_DELAY_MS 1000U   // READY 页面进入可销毁状态前的最短保留时间
+#define UI_NAV_TRANSITION_GUARD_MS 250U // 切页后忽略新导航请求的保护时间
+#define UI_NAV_RECYCLING_ENABLE 0U      // Phase 1 先关闭回收：所有页面常驻
+#define UI_NAV_CACHE_PAGES 1U           // 当前页之外保留的最近页面数（加 Home 共 3 页）
+#define UI_NAV_PAGE_FLAG_PINNED 0x01U   // 常驻页面，不参与缓存淘汰
 
-/* ================ 每个页面需要保存屏幕对象、创建/销毁函数和调试名称 ================ */
+/* ================ 每个页面需要保存屏幕对象、创建/销毁函数、生命周期回调和调试名称 ================ */
 typedef struct
 {
-    lv_obj_t **screen;     // 页面屏幕对象指针,使用二级指针存储屏幕对象,避免编译期取到的 NULL（ui_Home_screen_init 未运行时）无法修改
-    void (*init)(void);    // 页面初始化函数指针
-    void (*destroy)(void); // 页面销毁函数指针
-    const char *name;      // 页面名称
+    lv_obj_t **screen;      // 页面屏幕对象指针,使用二级指针存储屏幕对象,避免编译期取到的 NULL（ui_Home_screen_init 未运行时）无法修改
+    void (*init)(void);     // 页面初始化函数指针
+    void (*destroy)(void);  // 页面销毁函数指针
+    void (*on_enter)(void); // 进入页面：回填数据、启动页面操作
+    void (*on_exit)(void);  // 离开页面：停止页面操作
+    void (*on_tick)(void);  // 当前页每轮刷新
+    const char *name;       // 页面名称
+    uint8_t flags;          // UI_NAV_PAGE_FLAG_*
 } UiNavigation_PageDef_t;
 
+/* ================ 页面运行时状态 ================ */
+typedef struct
+{
+    UiPageState_t state;     // 页面生命周期状态
+    uint32_t last_active_ms; // 最近一次进入时间
+    uint32_t leave_ms;       // 最近一次离开时间
+} UiPageRuntime_t;
+
+/* 页面定义数组 */
 static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
     {
-        {&ui_Home, ui_Home_screen_init, ui_Home_screen_destroy, "Home"},
-        {&ui_Setting, ui_Setting_screen_init, ui_Setting_screen_destroy, "Setting"},
-        {&ui_Clock, ui_Clock_screen_init, ui_Clock_screen_destroy, "Clock"},
-        {&ui_Calendar, ui_Calendar_screen_init, ui_Calendar_screen_destroy, "Calendar"},
-        {&ui_Timer, ui_Timer_screen_init, ui_Timer_screen_destroy, "Timer"},
-        {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, "Environment"},
-        {&ui_Heartrate, ui_Heartrate_screen_init, ui_Heartrate_screen_destroy, "Heartrate"},
-        {&ui_Compass, ui_Compass_screen_init, ui_Compass_screen_destroy, "Compass"},
-        {&ui_Config, ui_Config_screen_init, ui_Config_screen_destroy, "Config"},
-        {&ui_Info, ui_Info_screen_init, ui_Info_screen_destroy, "Info"},
-        {&ui_TouchCal, ui_TouchCal_screen_init, ui_TouchCal_screen_destroy, "TouchCal"}};
+        {&ui_Home, ui_Home_screen_init, ui_Home_screen_destroy, UiHomeView_Load, NULL, UiHomeView_UpdateTime, "Home", UI_NAV_PAGE_FLAG_PINNED},
+        {&ui_Setting, ui_Setting_screen_init, ui_Setting_screen_destroy, NULL, NULL, NULL, "Setting", 0U},
+        {&ui_Clock, ui_Clock_screen_init, ui_Clock_screen_destroy, UiClockDateView_LoadClockDateEditor, NULL, NULL, "Clock", 0U},
+        {&ui_Calendar, ui_Calendar_screen_init, ui_Calendar_screen_destroy, NULL, NULL, NULL, "Calendar", 0U},
+        {&ui_Timer, ui_Timer_screen_init, ui_Timer_screen_destroy, NULL, NULL, NULL, "Timer", 0U},
+        {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, UiSensorView_LoadEnvironmentPage, NULL, NULL, "Environment", 0U},
+        {&ui_Heartrate, ui_Heartrate_screen_init, ui_Heartrate_screen_destroy, NULL, NULL, NULL, "Heartrate", 0U},
+        {&ui_Compass, ui_Compass_screen_init, ui_Compass_screen_destroy, NULL, NULL, NULL, "Compass", 0U},
+        {&ui_Config, ui_Config_screen_init, ui_Config_screen_destroy, UiConfigView_Load, NULL, NULL, "Config", 0U},
+        {&ui_Info, ui_Info_screen_init, ui_Info_screen_destroy, UiInfoView_Load, NULL, UiInfoView_Update, "Info", 0U},
+        {&ui_TouchCal, ui_TouchCal_screen_init, ui_TouchCal_screen_destroy, NULL, NULL, NULL, "TouchCal", 0U}};
+
+static UiPageRuntime_t s_page_runtime[UI_PAGE_COUNT]; // 运行时状态数组
 
 static UiPage_t s_current_page = UI_PAGE_HOME;          // 当前显示的页面
 static UiPage_t s_history[UI_NAVIGATION_HISTORY_DEPTH]; // 返回路径栈
 static uint8_t s_history_depth = 0U;                    // 当前栈深度
 static bool s_initialized = false;                      // 导航层是否已经初始化
 static bool s_save_request = false;                     // 离开设置页后是否有待落盘的请求
+static uint32_t s_last_transition_ms = 0U;              // 最近一次切页时间，用于过渡保护
 
 /* ================ 导航方向 ================ */
 typedef enum
@@ -80,82 +102,49 @@ static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t
 
     return LV_SCR_LOAD_ANIM_FADE_ON;
 }
-/** @brief LVGL 当前显示
- *  @param page 要显示的页面索引
- *  @param animation 切页动画类型
- */
-static void UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
+
+/** @brief 是否处于切页过渡保护窗口内 */
+static bool UiNavigation_IsTransitionBusy(void)
 {
-    const UiNavigation_PageDef_t *page_def; // 页面定义指针
+    return (uint32_t)(lv_tick_get() - s_last_transition_ms) < UI_NAV_TRANSITION_GUARD_MS;
+}
 
-    if (page >= UI_PAGE_COUNT)
+/** @brief 销毁指定页面的 LVGL 对象并重置运行时状态
+ *  @param page 要销毁的页面索引
+ */
+static void UiNavigation_DestroyPageInternal(UiPage_t page)
+{
+    const UiNavigation_PageDef_t *page_def = &s_pages[page];
+
+    if (*(page_def->screen) != NULL)
     {
-        return;
+        page_def->destroy();
+        *(page_def->screen) = NULL;
     }
 
-    page_def = &s_pages[page];
-
-    /* 离开设置页时只置一个待落盘标志；真正的通知由显示任务消费后发出 */
-    if ((s_current_page == UI_PAGE_CONFIG) && (page != UI_PAGE_CONFIG))
-    {
-        s_save_request = true;
-    }
-
-    /* 值初始化了 Home 页面，后续页面切换需要初始化屏幕对象 */
-    if (*page_def->screen == NULL)
-    {
-        page_def->init();
-    }
-
-    if (*page_def->screen == NULL)
-    {
-        return; /* 页面初始化失败，不切换 */
-    }
-
-    if (page == UI_PAGE_CLOCK)
-    {
-        UiClockDateView_LoadClockDateEditor();
-    }
-    else if (page == UI_PAGE_ENVIRONMENT)
-    {
-        UiSensorView_LoadEnvironmentPage();
-    }
-    else if (page == UI_PAGE_CONFIG)
-    {
-        UiConfigView_Load();
-    }
-
-    /* 如果当前页面不是目标页面，才切换页面 */
-    if (lv_scr_act() != *page_def->screen)
-    {
-        lv_scr_load_anim(*page_def->screen, animation, UI_NAVIGATION_ANIM_MS, 0U, false);
-    }
-
-    s_current_page = page; // 更新当前页面
+    s_page_runtime[page].state = UI_PAGE_STATE_UNINIT;
+    s_page_runtime[page].last_active_ms = 0U;
+    s_page_runtime[page].leave_ms = 0U;
 }
 
 /** @brief 销毁指定页面，释放其 LVGL 对象并清空屏幕指针
  *  @param page 要销毁的页面索引
- *  @note 当前无调用者：页面一旦创建就常驻 LVGL 内存池。
- *        保留为页面回收的入口，接入回收策略时由导航层调用。
+ *  @note 当前显示的页面不会被销毁
  */
 void UiNavigation_DestroyPage(UiPage_t page)
 {
-    const UiNavigation_PageDef_t *page_def; // 页面定义指针
-
     if ((s_initialized == false) || (page >= UI_PAGE_COUNT))
     {
         return;
     }
 
-    page_def = &s_pages[page];
-
-    /* 如果页面已经初始化了，才调用销毁函数 */
-    if (*page_def->screen != NULL)
+    /* 不能销毁当前活动页或已激活页 */
+    if ((page == s_current_page) || (s_page_runtime[page].state == UI_PAGE_STATE_ACTIVE))
     {
-        page_def->destroy();
-        *page_def->screen = NULL;
+        return;
     }
+
+    UiNavigation_DestroyPageInternal(page);
 }
 
 /** @brief 将当前页面压入返回栈；栈满时丢弃最旧记录
@@ -177,10 +166,27 @@ static void UiNavigation_PushHistory(UiPage_t page)
 /** @brief 初始化导航状态 */
 void UiNavigation_Init(void)
 {
+    for (uint8_t i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
+    {
+        s_page_runtime[i].state = UI_PAGE_STATE_UNINIT;
+        s_page_runtime[i].last_active_ms = 0U;
+        s_page_runtime[i].leave_ms = 0U;
+    }
+
     s_current_page = UI_PAGE_HOME;
     s_history_depth = 0U;
     s_initialized = true;
     s_save_request = false;
+
+    /* ui_init() 已经创建并显示 Home，这里直接把 Home 标记为当前活动页 */
+    if (*(s_pages[UI_PAGE_HOME].screen) != NULL)
+    {
+        s_page_runtime[UI_PAGE_HOME].state = UI_PAGE_STATE_ACTIVE;
+        s_page_runtime[UI_PAGE_HOME].last_active_ms = lv_tick_get();
+    }
+
+    /* 启动阶段不处于切页过渡期，避免挡住首次导航 */
+    s_last_transition_ms = lv_tick_get() - UI_NAV_TRANSITION_GUARD_MS;
 }
 
 /** @brief 取走"离开设置页需落盘"请求；没有请求时返回 false
@@ -193,16 +199,108 @@ bool UiNavigation_ConsumeSaveRequest(void)
     return requested;
 }
 
-/** @brief 页面跳转：忽略非法页面和重复页面，并记录返回路径 */
+/** @brief LVGL 当前显示目标页，并执行页面生命周期回调
+ *  @param page 要显示的页面索引
+ *  @param animation 切页动画类型
+ *  @return true 表示目标页已就绪并完成切换；false 表示目标页创建失败，当前页保持不变
+ */
+static bool UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
+{
+    const UiNavigation_PageDef_t *page_def;     // 目标页面定义
+    const UiNavigation_PageDef_t *old_page_def; // 旧页面定义
+    uint32_t now;
+
+    if ((s_initialized == false) || (page >= UI_PAGE_COUNT))
+    {
+        return false;
+    }
+
+    if (page == s_current_page)
+    {
+        return true;
+    }
+
+    page_def = &s_pages[page];
+
+    /* 目标页未创建时懒创建；DESTROY_PENDING 的页面 screen 仍有效，会被直接复用并取消销毁 */
+    if (*page_def->screen == NULL)
+    {
+        page_def->init();
+    }
+
+    if (*page_def->screen == NULL)
+    {
+        return false; /* 页面初始化失败，不切换，当前页保持 ACTIVE */
+    }
+
+    /* 离开设置页时只置一个待落盘标志；真正的通知由显示任务消费后发出
+     * 放在创建成功之后，创建失败仍停留在 Config 时不产生保存请求 */
+    if ((s_current_page == UI_PAGE_CONFIG) && (page != UI_PAGE_CONFIG))
+    {
+        s_save_request = true;
+    }
+
+    now = lv_tick_get();
+
+    /* 旧页先执行 on_exit 停止页面操作，LVGL 对象保留到宽限期后再销毁 */
+    if (s_current_page < UI_PAGE_COUNT)
+    {
+        old_page_def = &s_pages[s_current_page];
+        if (s_page_runtime[s_current_page].state == UI_PAGE_STATE_ACTIVE)
+        {
+            if (old_page_def->on_exit != NULL)
+            {
+                old_page_def->on_exit();
+            }
+            s_page_runtime[s_current_page].state = UI_PAGE_STATE_LEAVING;
+            s_page_runtime[s_current_page].leave_ms = now;
+        }
+    }
+
+    /* 如果当前页面不是目标页面，才切换页面 */
+    if (lv_scr_act() != *page_def->screen)
+    {
+        lv_scr_load_anim(*page_def->screen, animation, UI_NAVIGATION_ANIM_MS, 0U, false);
+    }
+
+    s_current_page = page; // 更新当前页面
+    s_page_runtime[page].state = UI_PAGE_STATE_ACTIVE;
+    s_page_runtime[page].last_active_ms = now;
+    s_page_runtime[page].leave_ms = 0U;
+    s_last_transition_ms = now;
+
+    /* on_enter 放在加载之后，保证回调里 lv_scr_act() 已经是目标页 */
+    if (page_def->on_enter != NULL)
+    {
+        page_def->on_enter();
+    }
+
+    return true;
+}
+
+/** @brief 页面跳转：忽略非法页面和重复页面，目标页加载成功后再记录返回路径
+ *  @param page 要跳转的页面索引
+ */
 void UiNavigation_GoTo(UiPage_t page)
 {
+    UiPage_t previous_page; // 上一页索引
+
     if ((s_initialized == false) || (page >= UI_PAGE_COUNT) || (page == s_current_page))
     {
         return;
     }
 
-    UiNavigation_PushHistory(s_current_page);                                                     /* 压入当前页面到返回栈，记录返回路径 */
-    UiNavigation_LoadPage(page, UiNavigation_GetAnimation(s_current_page, page, UI_NAV_FORWARD)); /* 加载目标页面 */
+    if (UiNavigation_IsTransitionBusy() == true)
+    {
+        return;
+    }
+
+    previous_page = s_current_page;
+    /* 压栈放到加载成功之后，创建失败不会留下错误的历史记录 */
+    if (UiNavigation_LoadPage(page, UiNavigation_GetAnimation(previous_page, page, UI_NAV_FORWARD)) == true)
+    {
+        UiNavigation_PushHistory(previous_page);
+    }
 }
 
 /** @brief 返回上一页；没有历史记录时回到首页 */
@@ -215,6 +313,11 @@ void UiNavigation_Back(void)
         return;
     }
 
+    if (UiNavigation_IsTransitionBusy() == true)
+    {
+        return;
+    }
+
     /* 如果返回栈为空，回到首页 */
     if (s_history_depth == 0U)
     {
@@ -222,9 +325,12 @@ void UiNavigation_Back(void)
         return;
     }
 
-    s_history_depth--;
-    previous_page = s_history[s_history_depth];
-    UiNavigation_LoadPage(previous_page, UiNavigation_GetAnimation(s_current_page, previous_page, UI_NAV_BACK));
+    previous_page = s_history[s_history_depth - 1U];
+    /* 加载成功后再出栈，失败时历史保持不变 */
+    if (UiNavigation_LoadPage(previous_page, UiNavigation_GetAnimation(s_current_page, previous_page, UI_NAV_BACK)) == true)
+    {
+        s_history_depth--;
+    }
 }
 
 /** @brief 回到首页，同时清空返回栈 */
@@ -235,11 +341,20 @@ void UiNavigation_GoToHome(void)
         return;
     }
 
-    s_history_depth = 0U;
+    if (UiNavigation_IsTransitionBusy() == true)
+    {
+        return;
+    }
+
     if (s_current_page != UI_PAGE_HOME)
     {
-        UiNavigation_LoadPage(UI_PAGE_HOME, UiNavigation_GetAnimation(s_current_page, UI_PAGE_HOME, UI_NAV_BACK));
+        if (UiNavigation_LoadPage(UI_PAGE_HOME, UiNavigation_GetAnimation(s_current_page, UI_PAGE_HOME, UI_NAV_BACK)) == false)
+        {
+            return;
+        }
     }
+
+    s_history_depth = 0U;
 }
 
 /** @brief 手势导航规则（唯一入口，返回值即“是否发生了页面切换”）：
@@ -287,4 +402,144 @@ bool UiNavigation_HandleGesture(GestureID_t gesture)
     }
 
     return s_current_page != before;
+}
+
+#if UI_NAV_RECYCLING_ENABLE
+/** @brief 按缓存页数淘汰最久未使用的 READY 页面，标记为 DESTROY_PENDING
+ *  @param now 当前毫秒时间戳
+ */
+static void UiNavigation_EvictCache(uint32_t now)
+{
+    uint8_t resident = 0U;
+    uint8_t i;
+    uint8_t oldest_index;
+    uint32_t oldest_leave_ms;
+    bool found;
+
+    /* 统计当前页之外仍需保留的常驻页面数；已待销毁的页面不再计入 */
+    for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
+    {
+        if ((i == (uint8_t)s_current_page) || (*s_pages[i].screen == NULL))
+        {
+            continue;
+        }
+        if (s_page_runtime[i].state == UI_PAGE_STATE_DESTROY_PENDING)
+        {
+            continue;
+        }
+        resident++;
+    }
+
+    while (resident > UI_NAV_CACHE_PAGES)
+    {
+        found = false;
+        oldest_index = 0U;
+        oldest_leave_ms = 0U;
+
+        for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
+        {
+            if ((i == (uint8_t)s_current_page) || (*s_pages[i].screen == NULL))
+            {
+                continue;
+            }
+            if ((s_pages[i].flags & UI_NAV_PAGE_FLAG_PINNED) != 0U)
+            {
+                continue;
+            }
+            if (s_page_runtime[i].state != UI_PAGE_STATE_READY)
+            {
+                continue;
+            }
+            if ((uint32_t)(now - s_page_runtime[i].leave_ms) < UI_NAV_DESTROY_DELAY_MS)
+            {
+                continue;
+            }
+
+            if ((found == false) ||
+                ((int32_t)(s_page_runtime[i].leave_ms - oldest_leave_ms) < 0))
+            {
+                found = true;
+                oldest_index = i;
+                oldest_leave_ms = s_page_runtime[i].leave_ms;
+            }
+        }
+
+        if (found == false)
+        {
+            break; /* 还有页面处于宽限期或不可淘汰，下次 Tick 再判断 */
+        }
+
+        s_page_runtime[oldest_index].state = UI_PAGE_STATE_DESTROY_PENDING;
+        resident--;
+    }
+}
+#endif
+
+/** @brief 页面状态机周期处理：状态迁移、延迟销毁/缓存淘汰，并执行当前页 on_tick
+ *  @note 由显示任务每轮调用，必须在显示任务上下文执行
+ */
+void UiNavigation_Tick(void)
+{
+    uint32_t now;
+    uint8_t i;
+
+    if (s_initialized == false)
+    {
+        return;
+    }
+
+    now = lv_tick_get();
+
+    /* LEAVING 超过宽限期后进入 READY，可被缓存或淘汰 */
+    for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
+    {
+        if (s_page_runtime[i].state == UI_PAGE_STATE_LEAVING)
+        {
+            if ((uint32_t)(now - s_page_runtime[i].leave_ms) >= UI_NAV_LEAVING_GRACE_MS)
+            {
+                s_page_runtime[i].state = UI_PAGE_STATE_READY;
+            }
+        }
+    }
+
+    /* 真正销毁上一轮标记的 DESTROY_PENDING 页面 */
+    for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
+    {
+        if (s_page_runtime[i].state == UI_PAGE_STATE_DESTROY_PENDING)
+        {
+            UiNavigation_DestroyPageInternal((UiPage_t)i);
+        }
+    }
+
+#if UI_NAV_RECYCLING_ENABLE
+    UiNavigation_EvictCache(now);
+#endif
+
+    /* 只驱动当前页面的刷新回调 */
+    if ((s_current_page < UI_PAGE_COUNT) && (s_pages[s_current_page].on_tick != NULL))
+    {
+        s_pages[s_current_page].on_tick();
+    }
+}
+
+/** @brief 销毁所有已创建页面并重置导航状态
+ *  @note 仅用于关机/重启等停止 UI 的场景，调用后不要继续运行导航或 LVGL
+ */
+void UiNavigation_DestroyAll(void)
+{
+    uint8_t i;
+
+    if (s_initialized == false)
+    {
+        return;
+    }
+
+    for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
+    {
+        UiNavigation_DestroyPageInternal((UiPage_t)i);
+    }
+
+    s_history_depth = 0U;
+    s_current_page = UI_PAGE_HOME;
+    s_save_request = false;
 }
