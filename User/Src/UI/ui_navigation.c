@@ -12,8 +12,8 @@
 #define UI_NAV_LEAVING_GRACE_MS 300U    // 离开后的宽限时间，需大于切页动画时间
 #define UI_NAV_DESTROY_DELAY_MS 1000U   // READY 页面进入可销毁状态前的最短保留时间
 #define UI_NAV_TRANSITION_GUARD_MS 250U // 切页后忽略新导航请求的保护时间
-#define UI_NAV_RECYCLING_ENABLE 0U      // Phase 1 先关闭回收：所有页面常驻
-#define UI_NAV_CACHE_PAGES 1U           // 当前页之外保留的最近页面数（加 Home 共 3 页）
+#define UI_NAV_RECYCLING_ENABLE 1U      // Phase 2：启用页面回收与缓存
+#define UI_NAV_CACHE_PAGES 1U           // 当前页之外保留的非常驻缓存页数（加常驻 Home 最多 3 页）
 #define UI_NAV_PAGE_FLAG_PINNED 0x01U   // 常驻页面，不参与缓存淘汰
 
 /* ================ 每个页面需要保存屏幕对象、创建/销毁函数、生命周期回调和调试名称 ================ */
@@ -416,10 +416,15 @@ static void UiNavigation_EvictCache(uint32_t now)
     uint32_t oldest_leave_ms;
     bool found;
 
-    /* 统计当前页之外仍需保留的常驻页面数；已待销毁的页面不再计入 */
+    /* 统计当前页之外仍占用缓存额度的非常驻页面数；
+     * pinned 页面（Home）不占额度，已待销毁的页面也不再计入。 */
     for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
     {
         if ((i == (uint8_t)s_current_page) || (*s_pages[i].screen == NULL))
+        {
+            continue;
+        }
+        if ((s_pages[i].flags & UI_NAV_PAGE_FLAG_PINNED) != 0U)
         {
             continue;
         }

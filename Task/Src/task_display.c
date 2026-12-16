@@ -88,6 +88,9 @@ static void TaskDisplay(void *pvParameters)
             UiSensorView_UpdateBarometer(barometer_data.pressure_comp);
         }
 
+        /* Phase 2 临时测量：跟踪 LVGL 堆最小空闲内存（测完删除） */
+        UiInfoView_MemTrack();
+
         /* 页面状态机：处理状态迁移与延迟回收，只驱动当前页的 on_tick（Home 时间 / Info 状态） */
         UiNavigation_Tick();
 

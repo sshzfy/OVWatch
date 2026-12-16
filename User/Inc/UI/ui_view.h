@@ -56,7 +56,8 @@ extern "C"
 
     void UiInfoView_Update(void);
     void UiInfoView_Load(void);
-    void UiInfoView_CaptureBootMem(void);
+    void UiInfoView_CaptureBootMem(void); /* Phase 0 临时测量，Phase 5 删除 */
+    void UiInfoView_MemTrack(void);       /* Phase 2 临时测量，Phase 5 删除 */
 
     /* ================ 触摸校准页业务 ================ */
 
