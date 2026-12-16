@@ -38,6 +38,16 @@ typedef struct
 } UiPageRuntime_t;
 
 /* 页面定义数组 */
+/* 页面 hook 说明：
+ * - on_enter：页面加载后回填数据、启动页面操作；
+ * - on_exit：离开页面时停止页面操作（LVGL 对象延迟销毁）；
+ * - on_tick：仅当前显示页每轮调用；
+ * - Timer / Heartrate / Compass 业务尚未接入，对应 hook 留空作为预留位置：
+ *     Timer     -> UiTimerView_Load / UiTimerView_Tick
+ *     Heartrate -> UiHeartrateView_Start / UiHeartrateView_Stop / UiHeartrateView_Tick
+ *     Compass   -> UiCompassView_Start / UiCompassView_Stop / UiCompassView_Tick
+ *   接入时再实现并绑定，不要在页面回调里直接创建/删除共享任务。
+ */
 static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
     {
         {&ui_Home, ui_Home_screen_init, ui_Home_screen_destroy, UiHomeView_Load, NULL, UiHomeView_UpdateTime, "Home", UI_NAV_PAGE_FLAG_PINNED},
@@ -507,12 +517,12 @@ void UiNavigation_Tick(void)
         }
     }
 
-    /* 真正销毁上一轮标记的 DESTROY_PENDING 页面 */
+    /* 真正销毁上一轮标记的 DESTROY_PENDING 页面（待销毁页不会是当前活动页） */
     for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
     {
         if (s_page_runtime[i].state == UI_PAGE_STATE_DESTROY_PENDING)
         {
-            UiNavigation_DestroyPageInternal((UiPage_t)i);
+            UiNavigation_DestroyPage((UiPage_t)i);
         }
     }
 

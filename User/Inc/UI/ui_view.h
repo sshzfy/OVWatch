@@ -56,8 +56,14 @@ extern "C"
 
     void UiInfoView_Update(void);
     void UiInfoView_Load(void);
-    void UiInfoView_CaptureBootMem(void); /* Phase 0 临时测量，Phase 5 删除 */
-    void UiInfoView_MemTrack(void);       /* Phase 2 临时测量，Phase 5 删除 */
+
+    /* ================ 预留页面操作接口 ================
+     * Timer / Heartrate / Compass 的业务尚未接入，这里只保留接口位置，不提供空实现。
+     * 接入时在对应 view 文件实现，并在 ui_navigation.c 页面表的 on_enter/on_exit/on_tick 中绑定：
+     *   Timer:     UiTimerView_Load(), UiTimerView_Tick()
+     *   Heartrate: UiHeartrateView_Start(), UiHeartrateView_Stop(), UiHeartrateView_Tick()
+     *   Compass:   UiCompassView_Start(), UiCompassView_Stop(), UiCompassView_Tick()
+     */
 
     /* ================ 触摸校准页业务 ================ */
 

@@ -98,11 +98,16 @@ void ConfirmClock(lv_event_t *e)
 
 这个页面是**手工维护**的，不属于标准导出结果。整文件都要检查：
 
-- `s_return_timer` 定时器逻辑（校准完成后延时返回）
+- `s_return_timer` 定时器逻辑（校准完成后延时返回；原计划的无定时器改造 Phase 3 已取消，此流程保留）
+- `ui_event_TouchCalClicked()` 点击转发与 `UiTouchCalView_AddPoint()` 调用
 - `UiTouchCalView_SetProgressHandler(UiTouchCal_ProgressHandler)`
 - `UiTouchCalView_SetCompleteHandler(UiTouchCal_ReturnHandler)`
 - `UiTouchCalView_ResetPage()` 在 `ui_TouchCal_screen_init()` 末尾调用
-- `UiTouchCalView_Deinit()` 在 `ui_TouchCal_screen_destroy()` 中调用
+- `ui_TouchCal_screen_init()` 开头的 `if (ui_TouchCal != NULL) return;` 重入保护
+- `UiTouchCalView_Deinit()` 在 `ui_TouchCal_screen_destroy()` 中调用，且先删除 `s_return_timer`
+
+> 页面回收启用后，`ui_TouchCal_screen_destroy()` 会在页面离开 1 s 后被调用，必须保证
+> 定时器删除、`UiTouchCalView_Deinit()` 和所有全局指针置 NULL 都存在，否则会悬挂指针或残留校准状态。
 
 ### `UI/screens/ui_Info.c`
 
@@ -114,6 +119,18 @@ void ConfirmClock(lv_event_t *e)
 
 `ui_info_view.c` 找不到 `ui_StatusLabel` / `ui_SystemLabel` 时会直接跳过更新，页面只剩静态信息。
 不要再改成“运行时动态创建标签”，否则会和占位标签重叠。
+
+---
+
+## 1.1 页面生命周期相关约定
+
+页面路由、返回栈、3 页缓存回收和所有 `on_enter/on_exit/on_tick` hook 都在 `User/Src/UI/ui_navigation.c` 中，由 SquareLine 重新导出不会覆盖。但生成文件必须满足以下约定，否则回收后重新 `init` 会出问题：
+
+- 11 个页面的 `ui_<Page>_screen_init()` / `ui_<Page>_screen_destroy()` 名称不能改；`ui_navigation.c` 的 `s_pages[]` 直接引用它们。
+- 每个 `ui_<Page>_screen_destroy()` 必须 `lv_obj_del(ui_<Page>)` 并把该页所有屏幕/子控件全局指针置 `NULL`（部分页面还应在 `screen_init` 开头保留 `if (ui_<Page> != NULL) return;`）。
+- 页面业务逻辑仍放在 `User/Src/UI/ui_*_view.c`；`ui_StatusLabel` / `ui_SystemLabel` 只作为 Info 页占位标签，不要在生成文件里加入 LVGL 堆调试文本。
+- `UI/ui.c::ui_destroy()` 是生成函数且漏了 `ui_Clock_screen_destroy()`，当前未使用；关闭/重启路径应使用 `UiNavigation_DestroyAll()`，不要依赖 `ui_destroy()`。
+- 页面表 `s_pages[]` 中 Timer/Heartrate/Compass 的 hook 位置为预留注释，实际接入时在 view 层实现再绑定，不需要改生成文件。
 
 ---
 
@@ -151,6 +168,9 @@ Select-String -Path MDK-ARM/Project3_OVWatch.uvprojx -Pattern 'User\\Src\\UI'
 
 # 4. Info 页的状态/栈占用占位控件是否还在
 Select-String -Path UI/screens/ui_Info.c -Pattern 'ui_StatusLabel|ui_SystemLabel|ui_Panel3'
+
+# 5. 页面表的 init/destroy 引用是否都能在生成文件中找到
+Select-String -Path User/Src/UI/ui_navigation.c -Pattern 'ui_.*_screen_(init|destroy)'
 ```
 
 期望计数（2026-12 现状）：

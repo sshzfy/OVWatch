@@ -45,7 +45,7 @@ UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 | `ui_config_view.c` | 设置页回显；四个设置项写入 |
 | `ui_info_view.c` | 详细信息页系统状态与栈占用百分比 |
 | `ui_touchcal_view.c` | 触摸校准页进度、完成回调与返回动作 |
-| `ui_navigation.c` | 页面路由、返回栈、滑动开关判定 |
+| `ui_navigation.c` | 页面路由、返回栈、滑动开关判定、页面生命周期状态机（延迟回收/缓存） |
 
 拆分原则：生成文件（`UI/screens/*.c`、`UI/ui_events.c`）只保留控件构建与**一行**业务转发；所有业务逻辑都在 `User/Src/UI/` 下，重新导出 SquareLine 不会丢失功能。检查清单见 [SquareLine_Regeneration_Checklist.md](SquareLine_Regeneration_Checklist.md)。
 
@@ -57,10 +57,10 @@ UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 
 ```text
 0 Error(s), 21 Warning(s)
-Code=168460 RO-data=233112 RW-data=1360 ZI-data=106048
+Code=169232 RO-data=233288 RW-data=1364 ZI-data=106180
 ```
 
-当前工程完整编译通过。21 条警告构成：LVGL 上游 20 条、`heartrate.c` 1 条。项目自有代码（`Task/`、`User/`、`UI/`、`Core/`）零警告；`UiNavigation_DestroyPage()` 已改为公开接口，不再产生"未引用"警告。
+当前工程完整编译通过。21 条警告构成：LVGL 上游 20 条、`heartrate.c` 1 条。项目自有代码（`Task/`、`User/`、`UI/`、`Core/`）零警告。页面生命周期状态机与 3 页缓存回收已启用；Info 页临时 LVGL 堆测量代码已在 Phase 5 清理，Info 页只显示系统状态和任务栈占用。
 
 ---
 
@@ -106,11 +106,31 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 
 - 转换脚本自带回读校验（`--check` 可只检查不写文件）；转换后用 LVGL 实际渲染确认效果。
 
-### 2.2 UI 导航
+### 2.2 UI 导航与页面生命周期
 
-- 导航集中在 `UI/ui_navigation.c/.h`，页面点击和手势都走导航接口。
+- 导航集中在 `User/Src/UI/ui_navigation.c` / `User/Inc/UI/ui_navigation.h`（旧文档写的 `UI/ui_navigation.c` 已过时），页面点击和手势都走导航接口。
 - 当前 11 个页面：Home、Setting、Clock、Calendar、Timer、Environment、Heartrate、Compass、Config、Info、TouchCal。
-- 页面懒加载：首次进入时创建，之后保留在 LVGL 内存池。
+- 页面生命周期状态机（Phase 1 骨架 + Phase 2 回收）：
+  - 状态：`UNINIT`（未创建）→ `READY`（已创建可缓存）→ `ACTIVE`（当前显示）→ `LEAVING`（已离开，等待宽限期）→ `DESTROY_PENDING`（等待下一轮 Tick 销毁）→ `UNINIT`；`DESTROY_PENDING` 期间重新进入时复用现有 screen 并取消销毁。
+  - 页面表 `s_pages[]` 每项包含 `screen`、`init`、`destroy`、`on_enter`、`on_exit`、`on_tick`、`name`、`flags`；运行时状态单独放在 `s_page_runtime[]`（11 项，ZI 增加 132 B）。
+  - `UiNavigation_LoadPage()`：先创建目标页，失败则保持当前页且不压/出栈；旧页立即 `on_exit` 并转 `LEAVING`；`lv_scr_load_anim()` 后更新当前页；最后执行目标页 `on_enter`。
+  - 过渡保护 250 ms；`LEAVING` 宽限期 300 ms；`READY` 页面离开满 1000 ms 后才允许淘汰；目标页创建成功后才压栈，`Back()` 成功后才出栈。
+  - 回收开关 `UI_NAV_RECYCLING_ENABLE = 1`，缓存策略为 **3 页**：Home（`PINNED`，常驻且不占淘汰额度）+ 当前页 + 1 个非常驻缓存页（`UI_NAV_CACHE_PAGES = 1`）。切页瞬间可能短暂存在 4 页，下一轮 `Tick` 按离开时间最旧淘汰，先标 `DESTROY_PENDING`，下一轮 `Tick` 才真正 `destroy`。
+  - `UiNavigation_Tick()` 由 `TaskDisplay` 每轮调用：处理 `LEAVING -> READY`、销毁 `DESTROY_PENDING`、缓存淘汰，并只调用当前页的 `on_tick`。
+  - `UiNavigation_DestroyPage()` 拒绝销毁当前活动页；`UiNavigation_DestroyAll()` 仅用于关机/重启停止 UI 的场景。生成文件里的 `UI/ui.c::ui_destroy()` 未使用且漏了 Clock，不依赖它。
+- 页面 hook 与重建回填：
+
+| 页面 | on_enter | on_exit | on_tick | 说明 |
+|---|---|---|---|---|
+| Home | `UiHomeView_Load()` | — | `UiHomeView_UpdateTime()` | `Load` 重置时间/日期缓存并重绘，调用 `UiSensorView_LoadHomePage()` 强制刷新温湿度 Arc/标签 |
+| Clock | `UiClockDateView_LoadClockDateEditor()` | — | — | 重建后重新回填 roller |
+| Environment | `UiSensorView_LoadEnvironmentPage()` | — | — | 从最近缓存重绘温湿度/气压 Bar |
+| Config | `UiConfigView_Load()` | — | — | 从 AppSettings 回显 |
+| Info | `UiInfoView_Load()` | — | `UiInfoView_Update()` | `Load` 置空屏幕缓存强制重置“上次值”，再刷新状态与栈占用 |
+| TouchCal | — | — | — | 保持现有 300 ms 定时器流程；原计划的无定时器改造（Phase 3）已取消 |
+| Timer / Heartrate / Compass | 预留 | 预留 | 预留 | 业务未接入，`ui_view.h` 与页面表只保留接口位置注释，不提供空实现 |
+
+- 重建回填要点：`UiSensorView_RepaintHomePage()` 是统一的首页 Arc/标签绘制入口，`UiSensorView_LoadHomePage()` 重置 `s_last_home_screen` 后从缓存强制重绘，避免页面指针复用导致“上次屏幕相同”而不刷新；`UiInfoView_Load()` 置空 `s_info_screen` 强制走缓存重置分支。
 - 导航规则：
   - Home 上滑 / 右滑 -> Setting；
   - 非 Home 右滑 -> 返回上一页；
@@ -118,10 +138,7 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
   - Setting 列表点击 -> 对应功能页；
   - Setting 中的“设置” -> Config，“详细信息” -> Info。
 - 手势导航只有一个入口 `bool UiNavigation_HandleGesture(GestureID_t)`：返回值即“本次手势是否真的切了页”，`TaskDisplay` 据此决定是否调用 `lv_port_indev_cancel_press()`。旧版的 `UiNavigation_GestureChangesPage()`（预判）已删除，避免两处规则不一致。
-- 页面表保留三列：`screen`、`init`、`destroy`（外加调试用的 `name`）。页面一旦创建就常驻 LVGL 内存池，**当前不做回收**；`UiNavigation_DestroyPage()` 作为页面回收的入口已公开声明，接入回收策略时由导航层调用。
-  - `destroy` 列是必要的：`ui_TouchCal_screen_destroy()` 内部要调用 `UiTouchCalView_Deinit()` 结束校准状态，删掉会导致校准状态永不清理。
-  - `UiNavigation_DestroyPage()` 当前无调用者，链接器会把它（48 字节）剔除，属预期。
-  - `name` 字段当前无读取者，为页面回收/调试输出预留。
+- 页面表保留 `destroy` 列是必要的：`ui_TouchCal_screen_destroy()` 内部要调用 `UiTouchCalView_Deinit()` 结束校准状态，删掉会导致校准状态永不清理；所有生成页的 `destroy` 必须删除屏幕并把屏幕/子控件全局指针置 NULL，回收后重新 `init` 才安全。
 - Home 的三个图片按钮（温度/湿度/心率）必须走 `UiNavigation_GoTo()`，不能直接调用 `_ui_screen_change()`。
 
 ### 2.3 任务划分
@@ -316,6 +333,7 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 - `UI/screens/ui_TouchCal.c` 只负责页面构建与薄事件包装（96 x 96 px 目标区域、红点、提示文字、`x/5` 进度标签）；校准状态与坐标记录逻辑统一放在 `User/Src/UI/ui_touchcal_view.c`。
 - `UI/screens/ui_Config.c` 增加“触摸校准”按钮，用于已校准设备重新校准。
 - 校准期间 `TaskDisplay()` 忽略滑动手势导航，防止校准点击被识别为页面切换。
+- 原计划的无定时器/右滑取消改造（Phase 3：5/5 后手动右滑返回、1~4 点右滑取消）已取消，当前仍保留完成后约 300 ms 自动返回、校准期间禁止右滑的流程；`ui_TouchCal_screen_destroy()` 在页面被回收时调用 `UiTouchCalView_Deinit()` 清理校准状态。
 
 **校准流程：**
 
@@ -685,6 +703,20 @@ ui_view_environment:   all 20 checks passed
 
 因此 `TouchCal_GetOffset` 与 `UiNavigation_GetCurrentPage` 这两个仅测试使用的只读访问器，也在清理测试时一并从固件中删除。
 
+### 2.18 页面管理与 LVGL 堆测量
+
+- LVGL 内存池 `LV_MEM_SIZE = 48 KB = 49152 B`；页面由 `User/Src/UI/ui_navigation.c` 状态机管理，启用 3 页缓存（Home 常驻 + 当前页 + 上一页）。
+- 测量使用 Info 页临时输出与 `UiInfoView_MemTrack()` 后台 250 ms 采样 `free_size`（峰值已用 = `49152 - min_free`）；临时测量接口、标签文本和 `TaskInit`/`TaskDisplay` 中的临时调用均已在 Phase 5 删除。
+- 注意：LVGL 8.3.11 的 `lv_mem_monitor_t.max_used` 不可信——`lv_mem_alloc()` 累加请求大小，`lv_mem_free()` 减去含头部的 TLSF 块大小，`lv_mem_realloc()` 完全不更新 `cur_used/max_used`（label 文本、obj 样式表、children 数组都走 realloc）。只使用 `free_size` / `used_pct` / `frag_pct`。
+
+| 场景 | free_size | 实际已用 | 占比 | frag |
+|---|---|---|---|---|
+| 开机只有 Home | 42004 B | 7148 B | 14.5% | — |
+| Phase 0：全部 11 页常驻 | 15992 B | 33160 B | 67.5% | 8% |
+| Phase 2：启用 3 页缓存（访问全部页面并反复切换后） | 34916 B | 当前 14236 B；峰值 21408 B | 当前约 29%；峰值 43.5% | 10%（连续切换 100 次不单调递增） |
+
+- Phase 2 峰值比全部页面常驻下降 11752 B（约 35.4%），最大连续空闲块约 31 KB，与其他 10 页平均约 2601 B/页的基线一起确认 3 页缓存满足目标。
+
 ---
 
 ## 三、问题排查记录
@@ -948,6 +980,18 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 
 ---
 
+### 4.10 页面生命周期与缓存回归
+
+1. 11 个页面分别进入、右滑返回、重复进入，显示正常；Home 上滑进 Setting。
+2. 连续切换多页后返回较早且已被回收重建的页面，确认回填正确：Home 时间/日期/温湿度 Arc、Clock roller、Environment 数值与 Bar、Config 开关/滑块/下拉框、Info 状态与栈占用。
+3. 快速返回（离开不足 1 s）应命中缓存不重建；离开超过 1 s 被淘汰后再进入应走重建且数据正确。
+4. 切页动画期间连续滑动不崩溃、不重复加载（250 ms 过渡保护）。
+5. 每个页面熄屏再唤醒后数据仍正确。
+6. 连续切换页面 100 次无崩溃，LVGL 堆 `frag` 不持续单调递增。
+7. 若临时重新加入 LVGL 堆测量，峰值已用应低于“全部页面常驻”的 33160 B（68%）基线；不要使用 `lv_mem_monitor_t.max_used`。
+
+---
+
 ## 五、后续计划
 
 1. **TaskSensor**：周期读取 AHT21，把温湿度快照交给显示任务。
@@ -959,5 +1003,6 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 7. **触摸校准增强**：当前已实现单区域 5 次平均的固定偏移校准；后续如边缘误差明显，可评估多点仿射校准。
 8. **设置持久化**：设置页当前只存 RAM，后续需要重新规划 EEPROM 配置区（触摸校准占用 `0x00–0x0F`），并考虑写入时机与擦写寿命。
 9. **抬腕唤醒**：待 `TaskMotion` 完成抬腕判定后，把事件接入 `UiConfigView` 的唤醒路径，受「抬腕亮屏」开关控制。
+10. **Timer / Heartrate / Compass 页面操作**：业务实际接入时，在对应 view 文件实现 `UiTimerView_Load/Tick`、`UiHeartrateView_Start/Stop/Tick`、`UiCompassView_Start/Stop/Tick`，并绑定到 `ui_navigation.c` 页面表预留的 `on_enter/on_exit/on_tick`；页面回调只发起操作请求，不直接创建/删除共享任务。
 
 > 运动功能接入时，建议新增独立任务，不要直接在 `TaskDisplay` 中读传感器；数据通过队列或快照传给显示任务，保持 LVGL 单线程访问。
