@@ -4,7 +4,7 @@
 // Project name: Watch_Screen
 
 #include "ui.h"
-#include "ui_view.h"
+#include "ui_clock_view.h"
 
 void MarkOnce(lv_event_t *e)
 {
@@ -30,8 +30,8 @@ void StopCounting(lv_event_t *e)
  *  @note 业务实现在 ui_clock_view.c，此处只做事件转发。
  *        SquareLine 重新导出后需要恢复这一行调用。
  */
-void ConfirmClock(lv_event_t *e)
+void ConfirmClockDate(lv_event_t *e)
 {
 	(void)e;
-	UiClockView_ConfirmFromRollers();
+	UiClockDateView_ConfirmFromRollers();
 }

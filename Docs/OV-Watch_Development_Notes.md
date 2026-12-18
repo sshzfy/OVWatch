@@ -30,22 +30,29 @@ Core/          CubeMX 生成，只改 USER CODE 区域
 BSP/           板级驱动：delay、lcd、soft_i2c、sensor_i2c、touch、bl24c02f、mpu6050、aht21、barometer、heartrate、wdog
 Task/          FreeRTOS 任务：task_init、task_input、task_display、task_sensor、config.h
 UI/            SquareLine 1.6.3 生成页面（不含业务逻辑）+ ui_events 转发
-User/          App（设置、系统状态、任务统计、时钟、显示电源、校准、EEPROM 记录）+ UI（五个视图文件、ui_navigation）
+User/          App（页面业务 + 共享服务）+ UI（六个视图文件、ui_navigation）
 UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 ```
 
 **User/Src/UI 的视图拆分**
 
-业务按页面拆成五个文件，`ui_view.h` 作为聚合头，调用方只包含它：
+业务按页面拆成六个文件，每个视图使用自己的 `.c/.h`，调用方只包含需要的视图头：
 
 | 文件 | 职责 |
 |---|---|
-| `ui_sensor_view.c` | 环境页温湿度、气压渲染；首页 Arc 刷新 |
-| `ui_clock_view.c` | 首页时间显示；时钟页日期编辑器；从滚轮读值并写入 RTC |
-| `ui_config_view.c` | 设置页回显；四个设置项写入 |
-| `ui_info_view.c` | 详细信息页系统状态与栈占用百分比 |
-| `ui_touchcal_view.c` | 触摸校准页进度、完成回调与返回动作 |
-| `ui_navigation.c` | 页面路由、返回栈、滑动开关判定、页面生命周期状态机（延迟回收/缓存） |
+| `ui_home_view.c` / `ui_home_view.h` | 首页时间/日期、当天进度条与温湿度 Arc/标签刷新 |
+| `ui_sensor_view.c` / `ui_sensor_view.h` | 环境页温湿度、气压渲染 |
+| `ui_clock_view.c` / `ui_clock_view.h` | 时钟页日期编辑器；从滚轮读值并写入 RTC |
+| `ui_config_view.c` / `ui_config_view.h` | 设置页回显；设置项写入；离开页面登记保存请求 |
+| `ui_info_view.c` / `ui_info_view.h` | 详细信息页系统状态与栈占用百分比 |
+| `ui_touchcal_view.c` / `ui_touchcal_view.h` | 触摸校准页进度、完成回调与返回动作 |
+| `ui_navigation.c` / `ui_navigation.h` | 页面路由、返回栈、滑动开关判定、页面生命周期状态机（延迟回收/缓存） |
+
+**App 模块对应关系**
+
+- 页面业务：`ui_clock_view.c ↔ app_clock.c`、`ui_config_view.c ↔ app_config.c`、`ui_info_view.c ↔ app_info.c`、`ui_touchcal_view.c ↔ app_touchcal.c`。
+- `ui_home_view.c` 与 `ui_sensor_view.c` 保持纯展示职责，分别使用 `app_clock` 和 Task 层传入的传感器快照数据；`task_sensor.h` / `task_motion.h` 只暴露 Task 自己的快照结构，不传递 BSP 驱动结构体。
+- 共享服务：`app_display.c`（显示电源/熄屏状态机，通过 `AppDisplay_SetStayAwake()` 接收保持亮屏请求）与 `eeprom_record.c`（EEPROM 记录读写与校验工具，App 模块不直接访问 BL24C02F）。
 
 拆分原则：生成文件（`UI/screens/*.c`、`UI/ui_events.c`）只保留控件构建与**一行**业务转发；所有业务逻辑都在 `User/Src/UI/` 下，重新导出 SquareLine 不会丢失功能。检查清单见 [SquareLine_Regeneration_Checklist.md](SquareLine_Regeneration_Checklist.md)。
 
@@ -57,7 +64,7 @@ UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 
 ```text
 0 Error(s), 21 Warning(s)
-Code=169232 RO-data=233288 RW-data=1364 ZI-data=106180
+Code=167052 RO-data=233204 RW-data=1320 ZI-data=105744
 ```
 
 当前工程完整编译通过。21 条警告构成：LVGL 上游 20 条、`heartrate.c` 1 条。项目自有代码（`Task/`、`User/`、`UI/`、`Core/`）零警告。页面生命周期状态机与 3 页缓存回收已启用；Info 页临时 LVGL 堆测量代码已在 Phase 5 清理，Info 页只显示系统状态和任务栈占用。
@@ -109,7 +116,7 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 ### 2.2 UI 导航与页面生命周期
 
 - 导航集中在 `User/Src/UI/ui_navigation.c` / `User/Inc/UI/ui_navigation.h`（旧文档写的 `UI/ui_navigation.c` 已过时），页面点击和手势都走导航接口。
-- 当前 11 个页面：Home、Setting、Clock、Calendar、Timer、Environment、Heartrate、Compass、Config、Info、TouchCal。
+- 当前 11 个页面：Home、Setting、ClockDate、Calendar、Timer、Environment、Heartrate、Compass、Config、Info、TouchCal。
 - 页面生命周期状态机（Phase 1 骨架 + Phase 2 回收）：
   - 状态：`UNINIT`（未创建）→ `READY`（已创建可缓存）→ `ACTIVE`（当前显示）→ `LEAVING`（已离开，等待宽限期）→ `DESTROY_PENDING`（等待下一轮 Tick 销毁）→ `UNINIT`；`DESTROY_PENDING` 期间重新进入时复用现有 screen 并取消销毁。
   - 页面表 `s_pages[]` 每项包含 `screen`、`init`、`destroy`、`on_enter`、`on_exit`、`on_tick`、`name`、`flags`；运行时状态单独放在 `s_page_runtime[]`（11 项，ZI 增加 132 B）。
@@ -117,20 +124,20 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
   - 过渡保护 250 ms；`LEAVING` 宽限期 300 ms；`READY` 页面离开满 1000 ms 后才允许淘汰；目标页创建成功后才压栈，`Back()` 成功后才出栈。
   - 回收开关 `UI_NAV_RECYCLING_ENABLE = 1`，缓存策略为 **3 页**：Home（`PINNED`，常驻且不占淘汰额度）+ 当前页 + 1 个非常驻缓存页（`UI_NAV_CACHE_PAGES = 1`）。切页瞬间可能短暂存在 4 页，下一轮 `Tick` 按离开时间最旧淘汰，先标 `DESTROY_PENDING`，下一轮 `Tick` 才真正 `destroy`。
   - `UiNavigation_Tick()` 由 `TaskDisplay` 每轮调用：处理 `LEAVING -> READY`、销毁 `DESTROY_PENDING`、缓存淘汰，并只调用当前页的 `on_tick`。
-  - `UiNavigation_DestroyPage()` 拒绝销毁当前活动页；`UiNavigation_DestroyAll()` 仅用于关机/重启停止 UI 的场景。生成文件里的 `UI/ui.c::ui_destroy()` 未使用且漏了 Clock，不依赖它。
+  - `UiNavigation_DestroyPage()` 拒绝销毁当前活动页；`UiNavigation_DestroyAll()` 仅用于关机/重启停止 UI 的场景。生成文件里的 `UI/ui.c::ui_destroy()` 未使用且漏了 ClockDate，不依赖它。
 - 页面 hook 与重建回填：
 
 | 页面 | on_enter | on_exit | on_tick | 说明 |
 |---|---|---|---|---|
-| Home | `UiHomeView_Load()` | — | `UiHomeView_UpdateTime()` | `Load` 重置时间/日期缓存并重绘，调用 `UiSensorView_LoadHomePage()` 强制刷新温湿度 Arc/标签 |
-| Clock | `UiClockDateView_LoadClockDateEditor()` | — | — | 重建后重新回填 roller |
+| Home | `UiHomeView_Load()` | — | `UiHomeView_UpdateTime()` | `Load` 重置时间/日期缓存，刷新时间并从 Home 自身缓存回填温湿度 Arc/标签 |
+| ClockDate | `UiClockDateView_LoadClockDateEditor()` | — | — | 重建后重新回填 roller |
 | Environment | `UiSensorView_LoadEnvironmentPage()` | — | — | 从最近缓存重绘温湿度/气压 Bar |
-| Config | `UiConfigView_Load()` | — | — | 从 AppSettings 回显 |
-| Info | `UiInfoView_Load()` | — | `UiInfoView_Update()` | `Load` 置空屏幕缓存强制重置“上次值”，再刷新状态与栈占用 |
-| TouchCal | — | — | — | 保持现有 300 ms 定时器流程；原计划的无定时器改造（Phase 3）已取消 |
-| Timer / Heartrate / Compass | 预留 | 预留 | 预留 | 业务未接入，`ui_view.h` 与页面表只保留接口位置注释，不提供空实现 |
+| Config | `UiConfigView_Load()` | `UiConfigView_OnExit()` | — | 进入时从 AppConfig 回显；离开时登记保存请求 |
+| Info | `UiInfoView_Load()` | — | `UiInfoView_Update()` | `Load` 重置“上次显示值”缓存并立即刷新；`Update` 按变化刷新状态与栈占用 |
+| TouchCal | `UiTouchCalView_Load()` | — | — | 进入时配置目标框并重置进度；300 ms 定时器与返回动作在视图内管理 |
+| Timer / Heartrate / Compass | 预留 | 预留 | 预留 | 业务未接入，各视图头文件与页面表只保留接口位置注释，不提供空实现 |
 
-- 重建回填要点：`UiSensorView_RepaintHomePage()` 是统一的首页 Arc/标签绘制入口，`UiSensorView_LoadHomePage()` 重置 `s_last_home_screen` 后从缓存强制重绘，避免页面指针复用导致“上次屏幕相同”而不刷新；`UiInfoView_Load()` 置空 `s_info_screen` 强制走缓存重置分支。
+- 重建回填要点：`UiHomeView_RepaintTemperatureHumidity()` 是 Home 页 Arc/标签的统一绘制入口，首次有效数据时设置 Arc 范围（Home 页生成代码中的 Arc 默认量程为 0–100）；`UiHomeView_Load()` 重置时间/日期缓存并从 Home 自身缓存强制重绘时间与温湿度，供页面重建/重新进入时兜底；`UiInfoView_Load()` 重置“上次显示值”缓存并立即刷新。Home 常驻不销毁后不再保存 Home 屏幕指针缓存。`UiNavigation_GoTo()` 返回是否切换成功，供触摸校准入口判断是否真正进入了校准页。
 - 导航规则：
   - Home 上滑 / 右滑 -> Setting；
   - 非 Home 右滑 -> 返回上一页；
@@ -209,7 +216,7 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 - `soft_i2c.h` 直接包含 `stm32f4xx_hal.h`（只为 `GPIO_TypeDef`），**不**包含 `main.h`。`main.h` 是 CubeMX 的总汇头，会把全部外设句柄拖进每个 I2C 驱动。
 - `delay.h` 只包含 `<stdint.h>`；`DWT`/HAL 只由 `delay.c` 内部使用。早期版本让 `delay.h` 包含 HAL，导致所有 include `soft_i2c.h` 的文件被动依赖 HAL 实现细节。
 - `touch.h`、`wdog.h` 不包含任何 HAL 头；需要 GPIO 宏的 `.c` 自己包含 `main.h`。
-- `app_task_stats.c` 为了换算栈占用百分比，只读取 `Task/Inc/config.h` 的 `TASK_*_STACK_WORDS`，不调用任何 Task 层函数；这是有意保留的只读配置依赖。
+- `app_info.c` 为了换算栈占用百分比，只读取 `Task/Inc/config.h` 的 `TASK_*_STACK_WORDS`，不调用任何 Task 层函数；这是有意保留的只读配置依赖。
 
 ### 2.5 MPU6050 与 DMP
 
@@ -235,20 +242,21 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 
 ### 2.7 系统状态显示
 
-- `User/Src/App/app_status.c` + `User/Inc/App/app_status.h` 保存最近一次错误码；完整使用指南见 [System_Status_Usage.md](System_Status_Usage.md)。
+- `User/Src/App/app_info.c` + `User/Inc/App/app_info.h` 保存最近一次错误码（并同时提供任务栈占用统计）；完整使用指南见 [System_Status_Usage.md](System_Status_Usage.md)。
 - 任意普通任务可调用 `AppStatus_Report(code)` 上报错误码，`code` 为 0 时表示恢复正常。
 - 状态存储在单个 `volatile uint32_t` 中。Cortex-M4 上对齐 32 位读写是原子的，因此不需要临界区；上报方只赋值，显示任务只读取。
 - 状态显示在“设置 -> 详细信息”页面底部：绿色“系统状态:正常”或红色“系统状态:故障 E<code>”。
 - 上报函数不操作 LVGL；显示任务每轮调用 `UiInfoView_Update()`，由它填充 `ui_Info` 页的 `ui_StatusLabel` 和 `ui_SystemLabel`。
 - Info 页的 `ui_StatusLabel` / `ui_SystemLabel` 是生成文件中的占位标签，由 `ui_info_view.c` 在运行时填充；重新导出时必须保留这两个控件和可垂直滚动的 `ui_Panel3`。
 - **只在失败路径上报**：成功路径不再写状态码（2026-12-08 清理）。早期版本在 AHT21 初始化成功、任务创建成功、每轮读取成功时也上报，导致首页长期停留 `E41`/`E43` 红点并持续重绘；该临时轨迹已删除。
-- **错误码用枚举定义**：码值集中在 `User/Inc/App/app_status.h` 的 `AppStatus_Code_t`，调用点不再写裸数字。固定码 1–8；区间基址 30/50/70/80/100，前四段各 10 个值，MPU 段为 100–129。
+- **错误码用枚举定义**：码值集中在 `User/Inc/App/app_info.h` 的 `AppStatus_Code_t`，调用点不再写裸数字。固定码 1–8；区间基址 30/50/70/80/100，前四段各 10 个值，MPU 段为 100–129。
 
 **栈占用百分比与栈溢出检测**
 
-- `configUSE_TRACE_FACILITY=1`；`User/Src/App/app_task_stats.c` 通过 `uxTaskGetSystemState()` 读取 Display/Input/Sensor/Motion/Datasave 的 `usStackHighWaterMark`，换算成“已用栈 / 配置栈大小”的百分比，每秒缓存一次。
+- `configUSE_TRACE_FACILITY=1`；`User/Src/App/app_info.c` 通过 `uxTaskGetSystemState()` 读取 Display/Input/Sensor/Motion/Datasave 的 `usStackHighWaterMark`，换算成“已用栈 / 配置栈大小”的百分比，每秒缓存一次。
 - Info 页底部 `ui_SystemLabel` 第一行显示 `总占用:xx%`，后面是 5 个任务各自的占用百分比；任务未创建或统计不到时显示 `--`。
 - 总占用 = 实际统计到的任务已用栈之和 / 这些任务栈大小之和 × 100%，不是各任务百分比的简单相加；任务缺失时只统计实际存在的任务。
+- **可选调试功能**：任务栈占用统计与 Info 页显示由 `User/Inc/App/app_info.h` 的 `APP_DEBUG_TASK_STACK_USAGE` 控制，当前工程设为 `0U`（关闭），调试时改为 `1U` 启用。启用时 `AppTaskStats_*` 与 `ui_info_view.c` 的栈占用文本参与编译，需要 `configUSE_TRACE_FACILITY = 1`；设为 `0U` 时 `AppTaskStats_*` 声明、实现和静态缓存被条件编译剔除，`ui_info_view.c` 隐藏 `ui_SystemLabel`，Info 页只显示系统状态。
 - 当前只测量，不自动调整 `config.h` 里的栈大小。
 - `configCHECK_FOR_STACK_OVERFLOW=2`：上下文切换时检查栈末端填充。溢出时 `vApplicationStackOverflowHook()` 把任务名写入 `g_stack_overflow_task`、检测点写入 `g_stack_overflow_detect_file/line`，然后进入 `Error_Handler()`。
 - FreeRTOS 只能在上下文切换时发现溢出，无法还原最初的溢出调用点；`configASSERT` 失败的真实文件/行记录在 `g_assert_file` / `g_assert_line`，用调试器查看。
@@ -327,20 +335,20 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 
 **实现结构：**
 
-- 校准逻辑在 `User/Src/App/touch_cal.c` 与 `User/Inc/App/touch_cal.h`；驱动 `BSP/Src/touch.c` 只保留偏移的应用，通过 `Touch_SetCalOffset()` 接收上层推入的值，避免 BSP 反向依赖应用层。
+- 校准逻辑在 `User/Src/App/app_touchcal.c` 与 `User/Inc/App/app_touchcal.h`；驱动 `BSP/Src/touch.c` 只保留偏移的应用，通过 `Touch_SetCalOffset()` 接收上层推入的值，避免 BSP 反向依赖应用层。
 - `TaskInit()` 调用 `BL24C02F_Init()`，EEPROM 初始化失败时不阻塞启动，校准模块使用零偏移兜底。
 - `TaskDisplay()` 在初始化 LVGL 后调用 `TouchCal_Load()`；无有效记录时自动进入校准页面。
-- `UI/screens/ui_TouchCal.c` 只负责页面构建与薄事件包装（96 x 96 px 目标区域、红点、提示文字、`x/5` 进度标签）；校准状态与坐标记录逻辑统一放在 `User/Src/UI/ui_touchcal_view.c`。
+- `UI/screens/ui_TouchCal.c` 只负责控件构建/销毁和单行事件转发；`User/Src/UI/ui_touchcal_view.c` 统一管理目标框尺寸、进度文本、点击坐标处理、完成后的 300 ms 返回定时器和返回动作。
 - `UI/screens/ui_Config.c` 增加“触摸校准”按钮，用于已校准设备重新校准。
 - 校准期间 `TaskDisplay()` 忽略滑动手势导航，防止校准点击被识别为页面切换。
-- 原计划的无定时器/右滑取消改造（Phase 3：5/5 后手动右滑返回、1~4 点右滑取消）已取消，当前仍保留完成后约 300 ms 自动返回、校准期间禁止右滑的流程；`ui_TouchCal_screen_destroy()` 在页面被回收时调用 `UiTouchCalView_Deinit()` 清理校准状态。
+- 原计划的无定时器/右滑取消改造（Phase 3：5/5 后手动右滑返回、1~4 点右滑取消）已取消，当前仍保留完成后约 300 ms 自动返回、校准期间禁止右滑的流程；`ui_TouchCal_screen_destroy()` 在页面被回收时调用 `UiTouchCalView_Deinit()` 清理定时器和校准状态。
 
 **校准流程：**
 
-1. `UiTouchCalView_Start()` 调用 `TouchCal_Begin()`；该函数先向 EEPROM `0x00` 写入 16 字节零记录，清除旧参数，然后进入校准模式。
+1. `UiTouchCalView_Start()` 调用 `TouchCal_Begin()` 清空内存累加状态并临时清零驱动偏移（不擦除 EEPROM 中的旧记录）；随后 `UiNavigation_GoTo(UI_PAGE_TOUCH_CALIBRATION)` 返回是否真正切入校准页，失败时立即 `TouchCal_End()`。
 2. 校准期间 `Touch_Read()` 返回 CST816 原始坐标，不做偏移转换；正常模式下才应用已保存偏移。
-3. 整个校准屏幕接收 `LV_EVENT_CLICKED`，点击坐标通过 `lv_event_get_indev()` 和 `lv_indev_get_point()` 获取。
-4. `TouchCal_AddPoint()` 只接受目标框内的原始坐标。目标框中心为屏幕中心 `(120,140)`，半宽/半高为 48 px，即 X 范围 `72..168`、Y 范围 `92..188`。
+3. 整个校准屏幕接收 `LV_EVENT_CLICKED`，`UiTouchCalView_OnClick()` 通过 `lv_indev_get_act()` 和 `lv_indev_get_point()` 获取点击坐标。
+4. `TouchCal_AddPoint()` 接收屏幕坐标，只接受目标框内的点（同时拦截负坐标与越界坐标）。目标框中心为屏幕中心 `(120,140)`，半宽/半高为 48 px，即 X 范围 `72..168`、Y 范围 `92..188`；目标框像素尺寸由视图进入页面时按同一常量设置。
 5. 框外点击不累加，进度保持不变。
 6. 第 5 次有效点击后计算 5 次原始坐标的整数平均值，并求：
 
@@ -350,7 +358,7 @@ offset_y = 140 - average_raw_y
 ```
 
 7. 偏移限制为 `-60..60`。超限时清空本次累计并回到 `0/5`。
-8. 有效结果先更新 RAM 偏移，再写入 BL24C02F 并回读比较；完成约 300 ms 后调用 `TouchCal_End()` 并返回上一页面。
+8. 有效结果先更新 RAM 和驱动偏移并置待写标志，由后台保存任务写入 EEPROM 并回读校验；完成约 300 ms 后调用 `TouchCal_End()` 并返回上一页面。
 
 **正常触摸转换：**
 
@@ -439,16 +447,16 @@ y_calibrated = clamp(raw_y + offset_y, 0, 279)
 
 **设置页业务：**
 
-- SquareLine 导出的设置页只有「触摸校准」按钮有真实绑定；`ui_ConfigSwitch1` 原来的回调把开关自身的 `LV_OBJ_FLAG_CLICKABLE` 标志取反，点一次后开关就点不动，属于错误绑定，已删除。
-- 四个控件现在各自绑定真实回调：`ui_Slider1`（亮度）、`ui_ConfigDropdown0`（亮屏时间）、`ui_ConfigSwitch0`（抬腕亮屏）、`ui_ConfigSwitch1`（屏幕常亮）。
+- SquareLine 导出的设置页只有「屏幕常亮」开关带一个错误回调：`ui_event_AlwaysOnSwitch` 把 `ui_WristWakeSwitch` 的 `LV_OBJ_FLAG_CLICKABLE` 标志取反，点一次后开关就点不动，属于错误绑定，已替换为真实业务回调。
+- 控件现在各自绑定真实回调：`ui_BrightnessSlider`（亮度）、`ui_AutolockDropdown`（亮屏时间）、`ui_WristWakeSwitch`（抬腕亮屏）、`ui_AlwaysOnSwitch`（屏幕常亮）、`ui_TouchCalButton`（触摸校准，调用 `UiTouchCalView_Start()`）。
 - 业务实现统一放在 `User/Src/UI/ui_config_view.c`，`UI/screens/ui_Config.c` 只保留从 LVGL 控件读值的薄包装函数，保持与 SquareLine 生成代码一致的风格。
-- `ui_view.h` 不引入 LVGL 头文件，对外只暴露按值传参的 setter 与查询接口，避免所有包含者被动依赖 LVGL。它是五个视图文件的**聚合头**，调用方不需要知道实现落在哪个文件。
+- 每个视图使用独立的 `.c/.h` 头文件，头文件不引入 LVGL，对外只暴露按值传参的接口，调用方只包含自己使用的视图头，避免所有包含者被动依赖其他页面。
 
 **存储策略：**
 
-- 设置值通过 `AppSettings` 缓存在 RAM，离开设置页时统一写入 EEPROM，详见 2.15。
-- 所有修改都必须走 `AppSettings_Set*` 接口，它在一次调用内完成“夹紧到合法范围 + 改值 + 置脏”；同值不置脏，避免无谓的 EEPROM 写入。`AppSettings_Get()` 返回副本，不再允许直接写字段。
-- `ui_config_view.c` 的 setter 只调用 `AppSettings_Set*`，不直接访问 EEPROM。
+- 设置值通过 `AppConfig` 缓存在 RAM，离开设置页时统一写入 EEPROM，详见 2.15。
+- 所有修改都必须走 `AppConfig_Set*` 接口，它在一次调用内完成“夹紧到合法范围 + 改值 + 置脏”；同值不置脏，避免无谓的 EEPROM 写入。`AppConfig_Get()` 返回副本，不再允许直接写字段。
+- `ui_config_view.c` 的 setter 只调用 `AppConfig_Set*`，不直接访问 EEPROM。
 
 **默认值与范围：**
 
@@ -491,21 +499,21 @@ y_calibrated = clamp(raw_y + offset_y, 0, 279)
 - 三列等宽布局：左右留白 10/11 px，列间距 12 px，列宽 65 px，所有控件都在 240×280 屏幕内。
 - 垂直分三段：时间行（y=25..105）、日期行（标题 111、单位 128、滚轮 145..225）、确认按钮（y=233..265），段间留 6-8 px，底部留白 15 px。
 - `ui_Panel2` 的 `pad_all` 显式设为 0，避免默认主题内边距让绝对坐标偏移；同时关闭面板滚动。
-- 滚轮和标签的尺寸/位置/样式在 `ui_Clock_screen_init()` 里逐控件平铺设置（SquareLine 导出风格，未抽公共 helper）。
+- 滚轮和标签的尺寸/位置/样式在 `ui_ClockDate_screen_init()` 里逐控件平铺设置（SquareLine 导出风格，未抽公共 helper）。
 
 **日期写入 RTC：**
 
-- 全部 RTC 访问集中在 `User/Src/App/app_clock.c`：`AppClock_Get()` 读时间+日期，`AppClock_Set()` 写时间+日期。`UI/ui_events.c` 与各视图文件不再包含 `rtc.h` 或调用 `HAL_RTC_*`。
-- `AppClock_Set()` 先写时间再写日期，年份换算为 `RTC_DateTypeDef.Year = 完整年份 - 2000`。
-- `WeekDay` 是 RTC 的必填字段，页面不向用户暴露星期选择，由 `AppClock_WeekDay()` 用 Sakamoto 算法从年月日反推，保证与日期自洽。`AppClock_Set()` 忽略调用方传入的星期，一律重新推算。
+- 全部 RTC 访问集中在 `User/Src/App/app_clock.c`：`AppClockDate_Get()` 读时间+日期并校验字段合法性后计算星期，`AppClockDate_Set()` 校验时间/日期后再写 RTC。`UI/ui_events.c` 与各视图文件不再包含 `rtc.h` 或调用 `HAL_RTC_*`。
+- `AppClockDate_Set()` 先校验输入，再写时间、写日期；输入非法时不产生任何 RTC 写入。年份换算为 `RTC_DateTypeDef.Year = 完整年份 - 2000`。
+- `WeekDay` 是 RTC 的必填字段，页面不向用户暴露星期选择，由 `AppClockDate_WeekDay()` 用 Sakamoto 算法从年月日反推，保证与日期自洽。`AppClockDate_Set()` 忽略调用方传入的星期，一律重新推算；`AppClockDate_Get()` 也按日期重新计算，不信任 RTC 寄存器中的星期值。
 - 任何一步失败（时间非法、日期非法、`SetTime`/`SetDate` 失败）都会把确认按钮置红，成功置绿。使用颜色而非文字反馈，因为 `ui_font_Cn16`/`Cn32` 未包含「已保存/失败/无效」等字形，直接显示会出现空白方块。
 
 **闰年与月份天数校验：**
 
-- `AppClock_IsLeapYear()`（`app_clock.c` 内静态函数）：能被 400 整除，或能被 4 整除且不能被 100 整除。
-- `AppClock_DaysInMonth()`：返回 1–12 月的天数，2 月按闰年返回 28 或 29；非法月份返回 0。
-- `AppClock_DateIsValid()`：限定年份 2000–2099，校验日不为 0 且不超过当月天数。
-- `ui_clock_view.c` 保留的 `UiClockDateView_*` 只是转发包装，供 UI 层沿用原有命名；日期滚轮读值与写入 RTC 由 `UiClockView_ConfirmFromRollers()` 承担，生成文件只做一行转发。
+- `AppClockDate_IsLeapYear()`（`app_clock.c` 内静态函数）：能被 400 整除，或能被 4 整除且不能被 100 整除。
+- `AppClockDate_DaysInMonth()`（静态函数）：返回 1–12 月的天数，2 月按闰年返回 28 或 29。
+- `AppClockDate_DateIsValid()`（静态函数）：限定年份 2000–2099，校验月份 1–12、日不为 0 且不超过当月天数；`AppClockDate_TimeIsValid()` 校验 24 小时制时间。
+- `ui_clock_view.c` 只根据 `AppClockDate_Get()` / `AppClockDate_Set()` 的返回值回填或置色，不再单独调用校验函数；日期滚轮读值与写入 RTC 由 `UiClockDateView_ConfirmFromRollers()` 承担，生成文件只做事件转发。
 
 验证结果：2026-02-29 拒绝、2024-02-29 通过、2000-02-29 通过、2100-02-29 拒绝、2026-04-31 拒绝；Sakamoto 星期推算与 Python `datetime.isoweekday()` 在 2000–2026 全部日期上零误差。迁移到 `app_clock` 后已用主机测试穷举验证：1996–2104 全部年月天数、1999–2101 全部日期合法性、2000–2099 全部日期星期，与迁移前实现逐值一致。
 
@@ -513,9 +521,9 @@ y_calibrated = clamp(raw_y + offset_y, 0, 279)
 
 - 日期滚轮选项固定为 `01`–`31`，与 SquareLine 导出的原始设置一致，运行期不调用 `lv_roller_set_options()`。
 - 闰年**不影响滚轮选项**：2 月仍然显示 01–31，用户可以选到 29/30/31 日。
-- 手动设置日期时，`ConfirmClock()` 用 `UiClockDateView_DateIsValid()` 拦截非法日期，例如 2026-02-29、2026-04-31 都会被拒绝，确认按钮变红，RTC 不变。
+- 手动设置日期时，`UiClockDateView_ConfirmFromRollers()` 把滚轮快照交给 `AppClockDate_Set()`；后者拦截非法日期，例如 2026-02-29、2026-04-31 都会被拒绝，确认按钮变红，RTC 不变。
 - 自然运行时（用户不手动改日期）由 RTC 自己在月份切换时维护正确天数。首页日期直接读 RTC 的 `Date` 字段显示，闰年 2 月 29 日能正常显示。
-- `UiClockDateView_LoadClockDateEditor()` 不重建选项，只把选中项钳到当前月实际天数内，防止异常 RTC 值导致滚轮索引越界。
+- `UiClockDateView_LoadClockDateEditor()` 直接使用 `AppClockDate_Get()` 已校验的小时、分钟、秒、月、日；年滚轮只覆盖 2026–2030，年份越界时钳位避免无符号减法下溢，不重建滚轮选项。
 
 **为什么不在滚轮上禁用非法日期**
 
@@ -528,7 +536,7 @@ SquareLine 的滚轮是静态字符串，运行期重建会覆盖导出的原始
 **SquareLine 重新生成后的修复项：**
 
 - `ui_DayRoller` 的导出选项在 `31` 之后多出 `06 07 08 09 10 11 12` 共 7 个错误项，已删除；这会导致按索引定位选中日时取到错误日期。
-- 重新生成会覆盖 `ui_Config.c` 的手工回调。本次生成未覆盖，但每次导出后都需要检查 `ui_event_ConfigBrightness/Timeout/Wrist/AlwaysOn` 与 `ui_ConfigLabel5` 的 `"10%"` 是否仍在。
+- 重新生成会覆盖 `ui_Config.c` 的手工回调。每次导出后都需要检查 `ui_event_BrightnessSlider / AutolockDropdown / WristWakeSwitch / AlwaysOnSwitch / TouchCalButton`、对应事件注册以及 `ui_AlwaysOnSwitch` 的 `LV_EVENT_VALUE_CHANGED` 绑定是否仍在。
 
 
 ### 2.15 设置持久化（EEPROM 单页槽）
@@ -537,11 +545,11 @@ SquareLine 的滚轮是静态字符串，运行期重建会覆盖导出的原始
 
 **EEPROM 分区表**
 
-`BL24C02F` 共 256 字节、16 字节一页。记录按页存放，各自带魔数与 CRC，加载时按魔数识别归属，互不干扰。分区表集中在 **`User/Inc/App/eeprom_map.h`**，各模块只引用其中的宏：
+`BL24C02F` 共 256 字节、16 字节一页。记录按页存放，各自带魔数与 CRC，加载时按魔数识别归属，互不干扰。分区表与记录工具统一在 **`User/Inc/App/eeprom_record.h`**，各模块只引用其中的宏：
 
 ```text
-0x00 - 0x0F  触摸校准记录   touch_cal.c    魔术 "TCAL"
-0x10 - 0x1F  显示设置记录   app_settings.c 魔术 "CONFIG"
+0x00 - 0x0F  触摸校准记录   app_touchcal.c    魔术 "TCAL"
+0x10 - 0x1F  显示设置记录   app_config.c 魔术 "CONFIG"
 0x20 - 0x2F  预留：运动参数
 0x30 - 0x3F  预留：闹钟 / 日程
 0x40 - 0xFF  预留
@@ -551,7 +559,7 @@ SquareLine 的滚轮是静态字符串，运行期重建会覆盖导出的原始
 
 **公共记录工具**
 
-`User/Src/App/eeprom_record.c` 提供 CRC16（poly 0x1021、init 0xFFFF、不反射）、记录头匹配、指定偏移的 CRC 校验与写入、16 位小端读写，以及 **`Eeprom_WriteRecordVerified()`**（写入 + 回读比对，所有持久化模块共用的唯一写入入口）。触摸校准与显示设置共用同一套实现，避免各抄一份。
+`User/Src/App/eeprom_record.c` 提供 CRC16（poly 0x1021、init 0xFFFF、不反射）、记录头匹配、CRC 校验与写入（CRC 位于偏移处并覆盖其前全部字节）、16 位小端读写，以及 **`Eeprom_ReadRecord()` / `Eeprom_WriteRecordVerified()`**（唯一读取/写入入口，写入后回读比对）。触摸校准与显示设置共用同一套实现，避免各抄一份；公共工具要求调用方传入 16 字节记录缓冲和合法参数，不再重复做长度/空指针兜底，记录内容合法性由各模块的解析函数负责。
 
 **记录格式的统一约定**
 
@@ -570,8 +578,8 @@ SquareLine 的滚轮是静态字符串，运行期重建会覆盖导出的原始
 
 **迁移内容**
 
-- 新建 `User/Src/App/touch_cal.c` + `User/Inc/App/touch_cal.h`，承接全部校准逻辑与 EEPROM 记录。
-- `BSP/Src/touch.c` 只保留两个 `int16_t` 偏移和一个 `Touch_ApplyOffset()`，通过新增的 `Touch_SetCalOffset()` 接收上层推入的值。依赖方向变为 `touch_cal.o → touch.o` 单向，BSP 不再反向依赖应用层。
+- 新建 `User/Src/App/app_touchcal.c` + `User/Inc/App/app_touchcal.h`，承接全部校准逻辑与 EEPROM 记录。
+- `BSP/Src/touch.c` 只保留两个 `int16_t` 偏移和一个 `Touch_ApplyOffset()`，通过新增的 `Touch_SetCalOffset()` 接收上层推入的值。依赖方向变为 `app_touchcal.o → touch.o` 单向，BSP 不再反向依赖应用层。
 - 原先 `Touch_Read()` 里的 `if (active) 返回原始坐标` 分支被删除：进入校准时业务层直接把偏移置 0，驱动自然返回原始坐标，热路径少一个判断。
 - 接口改名：`Touch_Cal*` → `TouchCal_*`，调用点同步更新（`task_display.c`、`ui_touchcal_view.c`、`ui_navigation.c`）。
 
@@ -597,7 +605,7 @@ SquareLine 的滚轮是静态字符串，运行期重建会覆盖导出的原始
 
 | 数据 | 触发点 | 原实现 |
 |---|---|---|
-| 显示设置 | 离开 Config 页 | `AppSettings_Flush()`：写一页 + 5 ms 写周期 + 回读比对 |
+| 显示设置 | 离开 Config 页 | `AppConfig_Flush()`：写一页 + 5 ms 写周期 + 回读比对 |
 | 触摸校准 | 第 5 次点击 | `TouchCal_SaveRecord()`：同上 |
 
 结果是切页动画开始前先有一次 I2C 写阻塞，且写入逻辑分散在两个模块里，将来新增记录还要再抄一遍写+回读+校验。
@@ -606,14 +614,15 @@ SquareLine 的滚轮是静态字符串，运行期重建会覆盖导出的原始
 
 - 后台任务 `TaskDatasave` 是 EEPROM 的**唯一写入者**。
 - 持久化模块只维护内存状态与"待写"标志，提供幂等的 `bool Xxx_Flush(void)`：干净时立即返回 `true`，不产生任何 I2C 事务。
+- 所有持久化记录统一经 `eeprom_record.c` 的 `Eeprom_ReadRecord()` / `Eeprom_WriteRecordVerified()` 访问 BL24C02F；`app_config` 与 `app_touchcal` 的公开头文件不再传递 EEPROM 记录布局或驱动头文件。
 - 数据变化处只置内存脏标志；需要尽快落盘时由**显示任务**调用 `TaskDatasave_Request()`，它发一次任务通知，不做 I/O。
-  - UI 层不直接依赖任务层：`UiNavigation_LoadPage()` 只在离开 Config 页时置 `s_save_request`，`TaskDisplay` 每轮调用 `UiNavigation_ConsumeSaveRequest()` 取走标志后再通知后台任务。
+  - UI 层不直接依赖任务层：离开 Config 页时由页面表的 `on_exit` 调用 `UiConfigView_OnExit()` 登记保存请求，`TaskDisplay` 每轮调用 `UiConfigView_TakeSaveRequest()` 取走标志后再通知后台任务。
 
 ```c
 /* Task/Src/task_datasave.c */
 static const TaskDatasave_FlushFn_t s_flush_items[] =
 {
-    AppSettings_Flush,
+    AppConfig_Flush,
     TouchCal_Flush,
 };
 ```
@@ -631,14 +640,14 @@ static const TaskDatasave_FlushFn_t s_flush_items[] =
 
 **竞态修复：写入期间的修改不能被误清**
 
-原 `AppSettings_Flush()` 在写+回读成功后无条件清脏标志。由于 `BL24C02F_Program()` 内部有 `vTaskDelay(5 ms)`，写入期间其他任务完全可能修改配置——这些修改会被这次写入错误地标记为"已保存"，永久丢失。
+原 `AppConfig_Flush()` 在写+回读成功后无条件清脏标志。由于 `BL24C02F_Program()` 内部有 `vTaskDelay(5 ms)`，写入期间其他任务完全可能修改配置——这些修改会被这次写入错误地标记为"已保存"，永久丢失。
 
 现在引入单调递增的修改序号：
 
 ```c
 static uint32_t s_settings_dirty_seq;
 
-void AppSettings_MarkDirty(void)
+void AppConfig_MarkDirty(void)
 {
     s_settings_dirty = true;
     s_settings_dirty_seq++;
@@ -662,9 +671,9 @@ if (s_settings_dirty_seq == seq_before)   /* 期间无人改动才清账 */
 
 **启动时的默认值落盘**
 
-空白 EEPROM 首次启动时 `AppSettings_Load()` 回落默认值并置脏，但此时还没有任何用户操作，没人会调用 `Request()`。因此 `TaskDatasave_Create()` 在创建任务后主动请求一次，保证默认记录能写进去。
+空白 EEPROM 首次启动时 `AppConfig_Load()` 回落默认值并置脏，但此时还没有任何用户操作，没人会调用 `Request()`。因此 `TaskDatasave_Create()` 在创建任务后主动请求一次，保证默认记录能写进去。
 
-`TaskDatasave_Create()` 必须在 `TaskDisplay_Create()` 之前调用：`TaskDisplay` 每轮会把 `UiNavigation_ConsumeSaveRequest()` 取到的请求转成 `TaskDatasave_Request()`，若保存任务尚未创建，通知会被静默丢弃。
+`TaskDatasave_Create()` 必须在 `TaskDisplay_Create()` 之前调用：`TaskDisplay` 每轮会把 `UiConfigView_TakeSaveRequest()` 取到的请求转成 `TaskDatasave_Request()`，若保存任务尚未创建，通知会被静默丢弃。
 
 **调用链（Keil map 实测）**
 
@@ -672,12 +681,12 @@ if (s_settings_dirty_seq == seq_before)   /* 期间无人改动才清账 */
 task_init.o(i.TaskInit)                 refers to task_datasave.o(i.TaskDatasave_Create)
 task_display.o(i.TaskDisplay)           refers to task_datasave.o(i.TaskDatasave_Request)
 ui_navigation.o(i.UiNavigation_LoadPage) 只置标志，不引用 task_datasave.o
-task_datasave.o(.constdata)             refers to app_settings.o(i.AppSettings_Flush)
-task_datasave.o(.constdata)             refers to touch_cal.o(i.TouchCal_Flush)
-touch_cal.o(i.TouchCal_Flush)           refers to touch_cal.o(i.TouchCal_SaveRecord)
+task_datasave.o(.constdata)             refers to app_config.o(i.AppConfig_Flush)
+task_datasave.o(.constdata)             refers to app_touchcal.o(i.TouchCal_Flush)
+app_touchcal.o(i.TouchCal_Flush)           refers to app_touchcal.o(i.TouchCal_SaveRecord)
 ```
 
-`AppSettings_Flush` 与 `TouchCal_Flush` 的唯一引用者都是后台任务的函数表，显示任务路径上已不存在 EEPROM 写操作。UI 导航层与任务层之间也不再存在直接引用。
+`AppConfig_Flush` 与 `TouchCal_Flush` 的唯一引用者都是后台任务的函数表，显示任务路径上已不存在 EEPROM 写操作。UI 导航层与任务层之间也不再存在直接引用。
 
 **记录格式未变**
 
@@ -688,9 +697,9 @@ touch_cal.o(i.TouchCal_Flush)           refers to touch_cal.o(i.TouchCal_SaveRec
 本轮验证用的 9 套主机测试（gcc + 内存 EEPROM / 脚本 I2C / LVGL 录制桩，共 234 项检查）放在 `tmp/host/`，**验证通过后已随 `tmp/` 一起删除**，不留在仓库里。当时的结果：
 
 ```text
-app_settings:          all 16 checks passed
-app_settings_setters:  all 33 checks passed
-touch_cal:             all 29 checks passed
+app_config:          all 16 checks passed
+app_config_setters:  all 33 checks passed
+app_touchcal:             all 29 checks passed
 task_datasave:         all 28 checks passed
 aht21:                 all 19 checks passed
 bl24c02f:              all 44 checks passed
@@ -781,7 +790,7 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 
 **根因**
 
-- 亮度控件 `ui_Slider1` 是横向滑块（`UI/screens/ui_Config.c`），向右拖动是唯一的调高操作。
+- 亮度控件 `ui_BrightnessSlider` 是横向滑块（`UI/screens/ui_Config.c`），向右拖动是唯一的调高操作。
 - CST816 在固件层面把“手指向右划”识别为 `RIGHTGLIDE (0x04)`，并不会因为落在滑块上而改变判定。
 - `Touch_FilterGesture()` 每次接触只发布一次滑动手势，`TaskDisplay` 收到后调用 `UiNavigation_GestureChangesPage(RIGHTGLIDE)`；非 Home 页面恒返回 `true`，于是执行 `UiNavigation_Back()`。
 - 因此“水平拖动数值控件”和“右滑返回”在纯手势层面无法区分，必须在分发手势前判断按压对象。
@@ -845,7 +854,7 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 
 **现象**
 
-`UI/ui_events.c` 曾被标为 SquareLine 生成文件，但里面写了 65 行 RTC 读取、闰年校验与 `HAL_RTC_SetTime/SetDate`。一旦重新导出，整个时钟设置功能消失，编译器不会报错（`ConfirmClock` 仍在头文件声明）。
+`UI/ui_events.c` 曾被标为 SquareLine 生成文件，但里面写了 65 行 RTC 读取、闰年校验与 `HAL_RTC_SetTime/SetDate`。一旦重新导出，整个时钟设置功能消失，编译器不会报错（`ConfirmClockDate` 仍在头文件声明）。
 
 **根因**
 
@@ -853,7 +862,7 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 
 **修改**
 
-`ConfirmClock()` 收缩为一行转发，业务迁到 `User/Src/UI/ui_clock_view.c` 的 `UiClockView_ConfirmFromRollers()`。生成文件里只剩控件构建与调用。
+`ConfirmClockDate()` 收缩为一行转发，业务迁到 `User/Src/UI/ui_clock_view.c` 的 `UiClockDateView_ConfirmFromRollers()`。生成文件里只剩控件构建与调用。
 
 **防回归**
 
@@ -983,7 +992,7 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 ### 4.10 页面生命周期与缓存回归
 
 1. 11 个页面分别进入、右滑返回、重复进入，显示正常；Home 上滑进 Setting。
-2. 连续切换多页后返回较早且已被回收重建的页面，确认回填正确：Home 时间/日期/温湿度 Arc、Clock roller、Environment 数值与 Bar、Config 开关/滑块/下拉框、Info 状态与栈占用。
+2. 连续切换多页后返回较早且已被回收重建的页面，确认回填正确：Home 时间/日期/温湿度 Arc、ClockDate roller、Environment 数值与 Bar、Config 开关/滑块/下拉框、Info 状态与栈占用。
 3. 快速返回（离开不足 1 s）应命中缓存不重建；离开超过 1 s 被淘汰后再进入应走重建且数据正确。
 4. 切页动画期间连续滑动不崩溃、不重复加载（250 ms 过渡保护）。
 5. 每个页面熄屏再唤醒后数据仍正确。

@@ -1,8 +1,7 @@
 #include "app_display.h"
 
-#include "app_settings.h"
+#include "app_config.h"
 #include "lcd.h"
-#include "touch_cal.h"
 
 #include "FreeRTOS.h"
 #include "task.h"
@@ -13,6 +12,7 @@
 #define APP_DISPLAY_RELEASE_SAMPLES 2U // 连续两帧松手才解除手势拦截
 
 static bool s_screen_on = true;          // 屏幕当前是否点亮
+static bool s_stay_awake = false;        // 外部业务要求保持亮屏（例如触摸校准期间）
 static bool s_wake_touch_active = false; // 唤醒后的接触是否仍在拦截手势
 static uint8_t s_released_samples = 0U;  // 连续松手采样计数
 static TickType_t s_last_activity = 0U;  // 最近一次触摸活动时间
@@ -20,9 +20,9 @@ static TickType_t s_last_activity = 0U;  // 最近一次触摸活动时间
 /** @brief 点亮屏幕并应用当前亮度 */
 static void AppDisplay_BacklightOn(void)
 {
-    AppSettings_t settings;
+    AppConfig_t settings;
 
-    AppSettings_Get(&settings);
+    AppConfig_Get(&settings);
     Lcd_SetBacklightPercent(settings.brightness);
 }
 
@@ -30,6 +30,7 @@ static void AppDisplay_BacklightOn(void)
 void AppDisplay_Init(void)
 {
     s_screen_on = true;
+    s_stay_awake = false;
     s_wake_touch_active = false;
     s_released_samples = 0U;
     s_last_activity = xTaskGetTickCount();
@@ -43,15 +44,23 @@ void AppDisplay_Init(void)
  */
 void AppDisplay_SetBrightness(uint8_t percent)
 {
-    AppSettings_t settings;
+    AppConfig_t settings;
 
-    AppSettings_SetBrightness(percent);
-    AppSettings_Get(&settings);
+    AppConfig_SetBrightness(percent);
+    AppConfig_Get(&settings);
 
     if (s_screen_on == true)
     {
         Lcd_SetBacklightPercent(settings.brightness);
     }
+}
+
+/** @brief 设置是否由外部业务保持亮屏
+ *  @param enabled true 表示业务进行中，不触发超时熄屏
+ */
+void AppDisplay_SetStayAwake(bool enabled)
+{
+    s_stay_awake = enabled;
 }
 
 /** @brief 每轮主循环调用：处理熄屏超时与触摸唤醒
@@ -62,10 +71,10 @@ bool AppDisplay_Tick(bool touched)
 {
     bool wake = false;
     TickType_t now = xTaskGetTickCount();
-    AppSettings_t settings;
+    AppConfig_t settings;
 
-    /* 校准期间用户可能长时间不操作，强制保持亮屏；校准层自己拦截输入 */
-    if (TouchCal_IsActive() == true)
+    /* 业务要求保持亮屏期间（如触摸校准）不做超时熄屏，手势由调用方拦截 */
+    if (s_stay_awake == true)
     {
         s_last_activity = now;
         s_wake_touch_active = false;
@@ -99,10 +108,9 @@ bool AppDisplay_Tick(bool touched)
 
         if (s_screen_on == true)
         {
-            AppSettings_Get(&settings);
+            AppConfig_Get(&settings);
             if ((settings.always_on == false) &&
-                ((uint32_t)(now - s_last_activity) >=
-                 pdMS_TO_TICKS(AppSettings_GetTimeoutMs(settings.timeout_index))))
+                ((uint32_t)(now - s_last_activity) >= pdMS_TO_TICKS(AppConfig_GetTimeoutMs(settings.timeout_index))))
             {
                 s_screen_on = false;
                 Lcd_SetBacklightPercent(0U);

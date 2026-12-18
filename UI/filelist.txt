@@ -7,7 +7,7 @@ screens/ui_Calendar.c
 screens/ui_Compass.c
 screens/ui_Config.c
 screens/ui_Info.c
-screens/ui_Clock.c
+screens/ui_ClockDate.c
 screens/ui_TouchCal.c
 ui.c
 components/ui_comp_hook.c

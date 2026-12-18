@@ -4,17 +4,16 @@
 // Project name: Watch_Screen
 
 #include "../ui.h"
-#include "ui_view.h"
 
-lv_obj_t *ui_Clock = NULL;
+lv_obj_t *ui_ClockDate = NULL;
 lv_obj_t *ui_Panel2 = NULL;
-lv_obj_t *ui_Label1 = NULL;
+lv_obj_t *ui_TimeLabel1 = NULL;
 lv_obj_t *ui_Hour24Roller = NULL;
 lv_obj_t *ui_MinRoller = NULL;
 lv_obj_t *ui_SecRoller = NULL;
 lv_obj_t *ui_ColonLabel1 = NULL;
 lv_obj_t *ui_ColonLabel2 = NULL;
-lv_obj_t *ui_Label2 = NULL;
+lv_obj_t *ui_DateLabel1 = NULL;
 lv_obj_t *ui_YearLabel = NULL;
 lv_obj_t *ui_YearRoller = NULL;
 lv_obj_t *ui_MonthLabel = NULL;
@@ -30,20 +29,20 @@ void ui_event_ConfirmButton(lv_event_t *e)
 
     if (event_code == LV_EVENT_CLICKED)
     {
-        ConfirmClock(e);
+        ConfirmClockDate(e);
     }
 }
 
 // build funtions
 
-void ui_Clock_screen_init(void)
+void ui_ClockDate_screen_init(void)
 {
-    ui_Clock = lv_obj_create(NULL);
-    lv_obj_clear_flag(ui_Clock, LV_OBJ_FLAG_SCROLLABLE); /// Flags
-    lv_obj_set_style_bg_color(ui_Clock, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_Clock, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    ui_ClockDate = lv_obj_create(NULL);
+    lv_obj_clear_flag(ui_ClockDate, LV_OBJ_FLAG_SCROLLABLE); /// Flags
+    lv_obj_set_style_bg_color(ui_ClockDate, lv_color_hex(0x000000), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_ClockDate, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_Panel2 = lv_obj_create(ui_Clock);
+    ui_Panel2 = lv_obj_create(ui_ClockDate);
     lv_obj_set_width(ui_Panel2, 240);
     lv_obj_set_height(ui_Panel2, 280);
     lv_obj_set_align(ui_Panel2, LV_ALIGN_CENTER);
@@ -52,13 +51,14 @@ void ui_Clock_screen_init(void)
     lv_obj_set_style_bg_opa(ui_Panel2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_border_width(ui_Panel2, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_Label1 = lv_label_create(ui_Panel2);
-    lv_obj_set_width(ui_Label1, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label1, LV_SIZE_CONTENT); /// 1
-    lv_label_set_text(ui_Label1, "时间");
-    lv_obj_set_style_text_color(ui_Label1, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_Label1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_Label1, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    ui_TimeLabel1 = lv_label_create(ui_Panel2);
+    lv_obj_set_width(ui_TimeLabel1, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_TimeLabel1, LV_SIZE_CONTENT); /// 1
+    lv_label_set_text(ui_TimeLabel1, "时间");
+    lv_obj_set_style_text_color(ui_TimeLabel1, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_TimeLabel1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_TimeLabel1, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_Hour24Roller = lv_roller_create(ui_Panel2);
     lv_roller_set_options(ui_Hour24Roller,
@@ -138,15 +138,16 @@ void ui_Clock_screen_init(void)
     lv_obj_set_style_text_opa(ui_ColonLabel2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_ColonLabel2, &ui_font_Cn32, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    ui_Label2 = lv_label_create(ui_Panel2);
-    lv_obj_set_width(ui_Label2, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label2, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_Label2, 0);
-    lv_obj_set_y(ui_Label2, 130);
-    lv_label_set_text(ui_Label2, "日期");
-    lv_obj_set_style_text_color(ui_Label2, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_Label2, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_Label2, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    ui_DateLabel1 = lv_label_create(ui_Panel2);
+    lv_obj_set_width(ui_DateLabel1, LV_SIZE_CONTENT);  /// 1
+    lv_obj_set_height(ui_DateLabel1, LV_SIZE_CONTENT); /// 1
+    lv_obj_set_x(ui_DateLabel1, 0);
+    lv_obj_set_y(ui_DateLabel1, 130);
+    lv_label_set_text(ui_DateLabel1, "日期");
+    lv_obj_set_style_text_color(ui_DateLabel1, lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(ui_DateLabel1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_DateLabel1, &ui_font_Cn16, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_YearLabel = lv_label_create(ui_Panel2);
     lv_obj_set_width(ui_YearLabel, LV_SIZE_CONTENT);  /// 1
@@ -215,7 +216,7 @@ void ui_Clock_screen_init(void)
 
     ui_DayRoller = lv_roller_create(ui_Panel2);
     lv_roller_set_options(ui_DayRoller,
-                          "01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n06\n07\n08\n09\n10\n11\n12",
+                          "01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31",
                           LV_ROLLER_MODE_NORMAL);
     lv_obj_set_height(ui_DayRoller, 100);
     lv_obj_set_width(ui_DayRoller, LV_SIZE_CONTENT); /// 1
@@ -256,21 +257,21 @@ void ui_Clock_screen_init(void)
     lv_obj_add_event_cb(ui_ConfirmButton, ui_event_ConfirmButton, LV_EVENT_ALL, NULL);
 }
 
-void ui_Clock_screen_destroy(void)
+void ui_ClockDate_screen_destroy(void)
 {
-    if (ui_Clock)
-        lv_obj_del(ui_Clock);
+    if (ui_ClockDate)
+        lv_obj_del(ui_ClockDate);
 
     // NULL screen variables
-    ui_Clock = NULL;
+    ui_ClockDate = NULL;
     ui_Panel2 = NULL;
-    ui_Label1 = NULL;
+    ui_TimeLabel1 = NULL;
     ui_Hour24Roller = NULL;
     ui_MinRoller = NULL;
     ui_SecRoller = NULL;
     ui_ColonLabel1 = NULL;
     ui_ColonLabel2 = NULL;
-    ui_Label2 = NULL;
+    ui_DateLabel1 = NULL;
     ui_YearLabel = NULL;
     ui_YearRoller = NULL;
     ui_MonthLabel = NULL;

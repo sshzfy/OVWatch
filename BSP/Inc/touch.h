@@ -73,7 +73,6 @@ extern "C"
     } IrqCtl_t;
 
 	Sensor_Status_t Touch_Init(void);
-	void Touch_Reset(void);
 	Sensor_Status_t Touch_Read(CST816_Info_t *touch_info);
 	GestureID_t Touch_GetGesture(void);
 	uint8_t Touch_GetFingerNum(void);

@@ -33,7 +33,7 @@ SquareLine Studio 1.6.3 导出会**覆盖** `UI/` 下所有生成文件，包括
 
 | 控件 | 目标页 |
 |---|---|
-| Clock | `UI_PAGE_CLOCK` |
+| ClockDate | `UI_PAGE_CLOCK_DATE` |
 | Timer | `UI_PAGE_TIMER` |
 | Calendar | `UI_PAGE_CALENDAR` |
 | Environment | `UI_PAGE_ENVIRONMENT` |
@@ -49,45 +49,42 @@ SquareLine Studio 1.6.3 导出会**覆盖** `UI/` 下所有生成文件，包括
 ### `UI/screens/ui_Config.c`
 
 ```c
-#include "ui_view.h"
+#include "ui_config_view.h"
+#include "ui_touchcal_view.h"
 ```
 
-5 个回调体必须保留：
+5 个业务回调必须保留并注册到对应事件：
 
-| 回调 | 调用 |
-|---|---|
-| `ui_event_ConfigBrightness` | `UiConfigView_SetBrightness((uint8_t)lv_slider_get_value(...))` |
-| `ui_event_ConfigTimeout` | `UiConfigView_SetTimeoutIndex((uint8_t)lv_dropdown_get_selected(...))` |
-| `ui_event_ConfigWrist` | `UiConfigView_SetWristWake(lv_obj_has_state(..., LV_STATE_CHECKED))` |
-| `ui_event_ConfigAlwaysOn` | `UiConfigView_SetAlwaysOn(lv_obj_has_state(..., LV_STATE_CHECKED))` |
-| `ui_event_TouchCalibrationButton` | `(void)UiTouchCalView_Start();` |
+| 回调 | 控件 / 事件 | 调用 |
+|---|---|---|
+| `ui_event_BrightnessSlider` | `ui_BrightnessSlider` / `LV_EVENT_VALUE_CHANGED` | `UiConfigView_SetBrightness((uint8_t)lv_slider_get_value(...))` |
+| `ui_event_AutolockDropdown` | `ui_AutolockDropdown` / `LV_EVENT_VALUE_CHANGED` | `UiConfigView_SetTimeoutIndex((uint8_t)lv_dropdown_get_selected(...))` |
+| `ui_event_WristWakeSwitch` | `ui_WristWakeSwitch` / `LV_EVENT_VALUE_CHANGED` | `UiConfigView_SetWristWake(lv_obj_has_state(..., LV_STATE_CHECKED))` |
+| `ui_event_AlwaysOnSwitch` | `ui_AlwaysOnSwitch` / `LV_EVENT_VALUE_CHANGED` | `UiConfigView_SetAlwaysOn(lv_obj_has_state(..., LV_STATE_CHECKED))` |
+| `ui_event_TouchCalButton` | `ui_TouchCalButton` / `LV_EVENT_CLICKED` | `(void)UiTouchCalView_Start();` |
 
-另需确认 `ui_ConfigLabel5` 的文本仍为 `"10%"`。
+> SquareLine 导出可能给 `ui_AlwaysOnSwitch` 生成错误的 `LV_EVENT_CLICKED` 回调（切换 `ui_WristWakeSwitch` 的 clickable 标志）；导出后必须替换为上面的 `UiConfigView_SetAlwaysOn` 回调，并确保注册事件为 `LV_EVENT_VALUE_CHANGED`。另需确认 `ui_BrightnessSlider` 范围为 10–100、`ui_BrightnessLabel` 初始文本为 `"屏幕亮度:--%"`。
+> 重新导出若恢复成旧聚合头 `ui_view.h`，必须改回 `ui_config_view.h` + `ui_touchcal_view.h`。
 
-### `UI/screens/ui_Clock.c`
+### `UI/screens/ui_ClockDate.c`
 
-```c
-#include "ui_view.h"
-```
-
-`ui_event_ConfirmButton` 的 `LV_EVENT_CLICKED` 分支必须调用：
-
-```c
-UiClockView_ConfirmFromRollers();
-```
-
-> 该调用只有一行。时钟业务（滚轮读值、闰年校验、`AppClock_Set`）已在
-> `User/Src/UI/ui_clock_view.c`，重新导出不会丢失。
+这个页面不需要额外 include；`ui_event_ConfirmButton` 的 `LV_EVENT_CLICKED` 分支必须调用 `ConfirmClockDate(e)`，由 `UI/ui_events.c` 转发到 `User/Src/UI/ui_clock_view.c`。重新导出后请确认回调名未被恢复成旧名，并检查 `ui_DayRoller` 选项（见第 2 节）。
 
 ### `UI/ui_events.c`
 
-`ConfirmClock()` 必须保留转发（只有一行）：
+文件包含：
 
 ```c
-void ConfirmClock(lv_event_t *e)
+#include "ui_clock_view.h"
+```
+
+`ConfirmClockDate()` 必须保留转发（只有一行）：
+
+```c
+void ConfirmClockDate(lv_event_t *e)
 {
     (void)e;
-    UiClockView_ConfirmFromRollers();
+    UiClockDateView_ConfirmFromRollers();
 }
 ```
 
@@ -98,16 +95,15 @@ void ConfirmClock(lv_event_t *e)
 
 这个页面是**手工维护**的，不属于标准导出结果。整文件都要检查：
 
-- `s_return_timer` 定时器逻辑（校准完成后延时返回；原计划的无定时器改造 Phase 3 已取消，此流程保留）
-- `ui_event_TouchCalClicked()` 点击转发与 `UiTouchCalView_AddPoint()` 调用
-- `UiTouchCalView_SetProgressHandler(UiTouchCal_ProgressHandler)`
-- `UiTouchCalView_SetCompleteHandler(UiTouchCal_ReturnHandler)`
-- `UiTouchCalView_ResetPage()` 在 `ui_TouchCal_screen_init()` 末尾调用
-- `ui_TouchCal_screen_init()` 开头的 `if (ui_TouchCal != NULL) return;` 重入保护
-- `UiTouchCalView_Deinit()` 在 `ui_TouchCal_screen_destroy()` 中调用，且先删除 `s_return_timer`
+- 头文件只包含 `ui_TouchCal.h`、`ui.h`、`ui_touchcal_view.h`；不要再包含 `app_touchcal.h`、`ui_navigation.h` 或已删除的 `ui_view.h`
+- 页面文件不再包含返回定时器、进度回调、坐标校验或目标框尺寸计算；这些内容都在 `User/Src/UI/ui_touchcal_view.c`
+- `ui_event_TouchCalClicked()` 在 `LV_EVENT_CLICKED` 时只调用 `UiTouchCalView_OnClick()`
+- `ui_TouchCal_screen_init()` 开头保留 `if (ui_TouchCal != NULL) return;` 重入保护，末尾不注册任何回调
+- `ui_TouchCal_screen_destroy()` 先调用 `UiTouchCalView_Deinit()`，再删除屏幕并把所有全局指针置 `NULL`
+- 页面表的 TouchCal 项 `on_enter` 必须是 `UiTouchCalView_Load()`（在 `User/Src/UI/ui_navigation.c`）
 
 > 页面回收启用后，`ui_TouchCal_screen_destroy()` 会在页面离开 1 s 后被调用，必须保证
-> 定时器删除、`UiTouchCalView_Deinit()` 和所有全局指针置 NULL 都存在，否则会悬挂指针或残留校准状态。
+> `UiTouchCalView_Deinit()`（内部删除返回定时器并结束校准）和所有全局指针置 NULL 都存在，否则会悬挂指针或残留校准状态。
 
 ### `UI/screens/ui_Info.c`
 
@@ -129,7 +125,7 @@ void ConfirmClock(lv_event_t *e)
 - 11 个页面的 `ui_<Page>_screen_init()` / `ui_<Page>_screen_destroy()` 名称不能改；`ui_navigation.c` 的 `s_pages[]` 直接引用它们。
 - 每个 `ui_<Page>_screen_destroy()` 必须 `lv_obj_del(ui_<Page>)` 并把该页所有屏幕/子控件全局指针置 `NULL`（部分页面还应在 `screen_init` 开头保留 `if (ui_<Page> != NULL) return;`）。
 - 页面业务逻辑仍放在 `User/Src/UI/ui_*_view.c`；`ui_StatusLabel` / `ui_SystemLabel` 只作为 Info 页占位标签，不要在生成文件里加入 LVGL 堆调试文本。
-- `UI/ui.c::ui_destroy()` 是生成函数且漏了 `ui_Clock_screen_destroy()`，当前未使用；关闭/重启路径应使用 `UiNavigation_DestroyAll()`，不要依赖 `ui_destroy()`。
+- `UI/ui.c::ui_destroy()` 是生成函数且漏了 `ui_ClockDate_screen_destroy()`，当前未使用；关闭/重启路径应使用 `UiNavigation_DestroyAll()`，不要依赖 `ui_destroy()`。
 - 页面表 `s_pages[]` 中 Timer/Heartrate/Compass 的 hook 位置为预留注释，实际接入时在 view 层实现再绑定，不需要改生成文件。
 
 ---
@@ -157,7 +153,7 @@ void ConfirmClock(lv_event_t *e)
 
 ```powershell
 # 1. 手工调用是否还在
-Select-String -Path UI/screens/*.c,UI/ui_events.c -Pattern 'UiNavigation_GoTo|UiConfigView_|UiTouchCalView_|UiClockView_'
+Select-String -Path UI/screens/*.c,UI/ui_events.c -Pattern 'UiNavigation_GoTo|UiConfigView_|UiTouchCalView_|UiClockDateView_'
 
 # 2. 是否混入了坏的相对路径
 Select-String -Path UI/screens/*.c,UI/*.c -Pattern '\.\./User'
@@ -180,8 +176,8 @@ Select-String -Path User/Src/UI/ui_navigation.c -Pattern 'ui_.*_screen_(init|des
 | `ui_Home.c` | 3 |
 | `ui_Setting.c` | 8 |
 | `ui_Config.c` | 5 |
-| `ui_Clock.c` | 0（业务已迁到 `ui_clock_view.c`） |
-| `ui_TouchCal.c` | 7 |
+| `ui_ClockDate.c` | 0（业务已迁到 `ui_clock_view.c`） |
+| `ui_TouchCal.c` | 2 |
 | `ui_Info.c` | 0（`ui_StatusLabel`/`ui_SystemLabel` 为手工占位标签，非函数调用） |
 | `ui_events.c` | 1 |
 

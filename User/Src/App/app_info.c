@@ -1,11 +1,38 @@
-#include "app_task_stats.h"
+#include "app_info.h"
 
+#if APP_DEBUG_TASK_STACK_USAGE
 #include "config.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
 #include <stdbool.h>
 #include <string.h>
+#endif
+
+/* ================ 系统状态码 ================ */
+
+static volatile uint32_t s_error_code = 0U;
+
+/** @brief 上报系统状态码；0 表示恢复正常
+ *  @param code 状态码
+ *  @note 任意普通任务可调用，只保留最后一次写入的值
+ */
+void AppStatus_Report(uint32_t code)
+{
+    s_error_code = code;
+}
+
+/** @brief 读取当前系统状态码；0 表示正常
+ *  @return 状态码
+ *  @note 供显示任务刷新 Info 页使用
+ */
+uint32_t AppStatus_Get(void)
+{
+    return s_error_code;
+}
+
+#if APP_DEBUG_TASK_STACK_USAGE
+/* ================ 任务栈占用百分比 ================ */
 
 #define APP_TASK_STATS_PERIOD_MS 1000U     // 刷新周期
 #define APP_TASK_STATS_MAX_TASKS 12U       // 当前任务数远小于此值，留扩展余量
@@ -52,7 +79,7 @@ static uint8_t AppTaskStats_UsagePercent(uint16_t stack_words, uint16_t hwm_word
 {
     uint32_t used_words;
 
-    if ((hwm_words == APP_TASK_STATS_HWM_INVALID) || (stack_words == 0U))
+    if (hwm_words == APP_TASK_STATS_HWM_INVALID)
     {
         return APP_TASK_STATS_PERCENT_INVALID;
     }
@@ -85,7 +112,7 @@ static void AppTaskStats_UpdateItem(const TaskStatus_t *status, UBaseType_t coun
 }
 
 /** @brief 取最近一次任务栈占用百分比
- *  @param out 输出结构体，不能为 NULL
+ *  @param out 输出结构体
  *  @note 内部最多每秒刷新一次；只应由显示任务调用。
  *        依赖 FreeRTOSConfig.h 的 configUSE_TRACE_FACILITY = 1。
  */
@@ -93,11 +120,6 @@ void AppTaskStats_GetStackUsage(AppTaskStats_t *out)
 {
     TickType_t now;
     UBaseType_t count;
-
-    if (out == NULL)
-    {
-        return;
-    }
 
     now = xTaskGetTickCount();
     if ((s_cache_valid == false) ||
@@ -110,19 +132,19 @@ void AppTaskStats_GetStackUsage(AppTaskStats_t *out)
             uint32_t size_sum = 0U;
 
             AppTaskStats_UpdateItem(s_task_status, count, TASK_DISPLAY_NAME,
-                                    (uint16_t)TASK_DISPLAY_STACK_WORDS, &s_cached.display, &used_sum, &size_sum);
+                                    (uint16_t)TASK_DISPLAY_STACK_WORDS, &s_cached.percent_display, &used_sum, &size_sum);
             AppTaskStats_UpdateItem(s_task_status, count, TASK_INPUT_NAME,
-                                    (uint16_t)TASK_INPUT_STACK_WORDS, &s_cached.input, &used_sum, &size_sum);
+                                    (uint16_t)TASK_INPUT_STACK_WORDS, &s_cached.percent_input, &used_sum, &size_sum);
             AppTaskStats_UpdateItem(s_task_status, count, TASK_SENSOR_NAME,
-                                    (uint16_t)TASK_SENSOR_STACK_WORDS, &s_cached.sensor, &used_sum, &size_sum);
+                                    (uint16_t)TASK_SENSOR_STACK_WORDS, &s_cached.percent_sensor, &used_sum, &size_sum);
             AppTaskStats_UpdateItem(s_task_status, count, TASK_MOTION_NAME,
-                                    (uint16_t)TASK_MOTION_STACK_WORDS, &s_cached.motion, &used_sum, &size_sum);
+                                    (uint16_t)TASK_MOTION_STACK_WORDS, &s_cached.percent_motion, &used_sum, &size_sum);
             AppTaskStats_UpdateItem(s_task_status, count, TASK_DATASAVE_NAME,
-                                    (uint16_t)TASK_DATASAVE_STACK_WORDS, &s_cached.datasave, &used_sum, &size_sum);
+                                    (uint16_t)TASK_DATASAVE_STACK_WORDS, &s_cached.percent_datasave, &used_sum, &size_sum);
 
-            s_cached.total = (size_sum > 0U)
-                                 ? (uint8_t)((used_sum * 100U) / size_sum)
-                                 : APP_TASK_STATS_PERCENT_INVALID;
+            s_cached.percent_total = (size_sum > 0U)
+                                         ? (uint8_t)((used_sum * 100U) / size_sum)
+                                         : APP_TASK_STATS_PERCENT_INVALID;
             s_cache_valid = true;
         }
         s_last_update_tick = now;
@@ -130,3 +152,4 @@ void AppTaskStats_GetStackUsage(AppTaskStats_t *out)
 
     *out = s_cached;
 }
+#endif

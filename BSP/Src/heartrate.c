@@ -46,11 +46,6 @@ static void HeartRate_LedApply(bool enabled)
 
 static Sensor_Status_t HeartRate_WriteRegister(Soft_I2C_t *i2c, uint8_t reg_addr, uint8_t value)
 {
-    if ((i2c == NULL) || (i2c->mutex == NULL))
-    {
-        return SENSOR_ERR_MUTEX;
-    }
-
     if (Soft_I2C_SendBytes(i2c, EM7028_ADDR, reg_addr, &value, 1U) != SENSOR_OK)
     {
         return SENSOR_ERR_I2C;
@@ -61,15 +56,6 @@ static Sensor_Status_t HeartRate_WriteRegister(Soft_I2C_t *i2c, uint8_t reg_addr
 
 static Sensor_Status_t HeartRate_ReadRegister(Soft_I2C_t *i2c, uint8_t reg_addr, uint8_t *value)
 {
-    if ((i2c == NULL) || (i2c->mutex == NULL))
-    {
-        return SENSOR_ERR_MUTEX;
-    }
-    if (value == NULL)
-    {
-        return SENSOR_ERR_PARAM;
-    }
-
     if (Soft_I2C_ReceiveBytes(i2c, EM7028_ADDR, reg_addr, value, 1U) != SENSOR_OK)
     {
         return SENSOR_ERR_I2C;

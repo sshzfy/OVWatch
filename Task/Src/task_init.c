@@ -1,8 +1,8 @@
 #include "task_init.h"
 #include "config.h"
 #include "app_display.h"
-#include "app_settings.h"
-#include "app_status.h"
+#include "app_config.h"
+#include "app_info.h"
 #include "aht21.h"
 #include "barometer.h"
 #include "bl24c02f.h"
@@ -19,10 +19,11 @@
 #include "task_input.h"
 #include "task_datasave.h"
 #include "touch.h"
-#include "touch_cal.h"
+#include "app_touchcal.h"
 #include "ui.h"
 #include "ui_navigation.h"
-#include "ui_view.h"
+#include "ui_home_view.h"
+#include "ui_touchcal_view.h"
 #include "wdog.h"
 
 #include "FreeRTOS.h"
@@ -48,7 +49,7 @@ static void TaskInit(void *pvParameters)
     uint8_t sensor_ready_flags = 0U; // 传感器初始化标志位
     bool mpu_ready = false;
     bool cal_loaded;
-    AppSettings_t settings;
+    AppConfig_t settings;
 
     (void)pvParameters;
 
@@ -87,8 +88,8 @@ static void TaskInit(void *pvParameters)
     (void)BL24C02F_Init();
 
     /* 加载显示设置 */
-    (void)AppSettings_Load();
-    AppSettings_Get(&settings);
+    (void)AppConfig_Load();
+    AppConfig_Get(&settings);
     Lcd_SetBacklightPercent(settings.brightness);
 
     /* LVGL 与界面初始化 */

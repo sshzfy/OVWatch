@@ -2,20 +2,19 @@
 
 > 适用工程：OV-Watch（STM32F411 + FreeRTOS + LVGL 8.3）
 >
-> 相关文件：`User/Inc/App/app_status.h`、`User/Src/App/app_status.c`、
-> `User/Inc/App/app_task_stats.h`、`User/Src/App/app_task_stats.c`、
+> 相关文件：`User/Inc/App/app_info.h`、`User/Src/App/app_info.c`、
 > `User/Src/UI/ui_info_view.c`
 
 ## 1. 功能说明
 
-`app_status` 保存最近一次错误码，Info（详细信息）页把它显示为“系统状态”行：
+`app_info` 中的状态部分保存最近一次错误码，Info（详细信息）页把它显示为“系统状态”行：
 
 - 无错误：绿色 `系统状态:正常`；
 - 有错误：红色 `系统状态:故障 E<code>`，例如 `故障 E35`；
 - 上报函数可以在任意普通任务中调用；
 - 只有显示任务可以执行 LVGL 绘制，避免跨任务访问 LVGL；
 - 只保留最后一次错误码，不保存历史记录；
-- Info 页底部还显示 5 个任务的栈占用百分比，第一行是总占用。
+- Info 页底部在开启调试开关时显示 5 个任务的栈占用百分比，第一行是总占用。
 
 Info 页的 `ui_StatusLabel` / `ui_SystemLabel` 是 `UI/screens/ui_Info.c` 里的占位标签，
 由 `ui_info_view.c` 在运行时填充；重新导出 SquareLine 时必须保留这两个控件和可垂直滚动的 `ui_Panel3`。
@@ -24,18 +23,16 @@ Info 页的 `ui_StatusLabel` / `ui_SystemLabel` 是 `UI/screens/ui_Info.c` 里�
 
 | 文件 | 作用 |
 |---|---|
-| `User/Inc/App/app_status.h` | 错误码枚举与对外接口 |
-| `User/Src/App/app_status.c` | 单字状态存储（无锁） |
-| `User/Inc/App/app_task_stats.h` | 栈占用百分比结构体与接口 |
-| `User/Src/App/app_task_stats.c` | `uxTaskGetSystemState()` 读取、百分比换算与 1 秒缓存 |
-| `User/Inc/UI/ui_view.h` | `UiInfoView_Update()` 声明（聚合头） |
+| `User/Inc/App/app_info.h` | 错误码枚举、任务栈占用百分比结构体与对外接口 |
+| `User/Src/App/app_info.c` | 单字状态存储（无锁）；`uxTaskGetSystemState()` 读取、百分比换算与 1 秒缓存 |
+| `User/Inc/UI/ui_info_view.h` | `UiInfoView_Load()` / `UiInfoView_Update()` 声明 |
 | `User/Src/UI/ui_info_view.c` | Info 页状态行与栈占用百分比填充 |
 | `UI/screens/ui_Info.c` | 生成文件中的状态/栈占用占位标签 |
 | `Task/Src/task_display.c` | 显示任务中周期调用 `UiInfoView_Update()` |
 
 Keil 工程配置：
 
-- `app_status.c`、`app_task_stats.c` 位于 `Application/User/App` 分组；
+- `app_info.c` 位于 `Application/User/App` 分组；
 - `ui_info_view.c` 位于 `Application/User/App` 分组（与其它视图文件一起）；
 - 头文件搜索路径包含 `User/Inc/App` 和 `User/Inc/UI`；
 - `FreeRTOSConfig.h` 中 `configUSE_TRACE_FACILITY = 1`（栈占用百分比显示的前提）。
@@ -43,8 +40,21 @@ Keil 工程配置：
 业务代码直接包含：
 
 ```c
-#include "app_status.h"
+#include "app_info.h"
 ```
+
+### 2.1 调试开关：任务栈占用可视化
+
+任务栈占用统计与 Info 页显示是可选调试功能，开关在 `User/Inc/App/app_info.h`：
+
+```c
+#define APP_DEBUG_TASK_STACK_USAGE 0U  /* 0=关闭；调试时改为 1U 启用 */
+```
+
+- `1U`（调试开启）：编译 `AppTaskStats_GetStackUsage()` 与 `ui_info_view.c` 的栈占用文本，Info 页显示 `total usage / Display / Input / Sensor / Motion / Datasave`，需要 `configUSE_TRACE_FACILITY = 1`。
+- `0U`（当前工程配置）：`AppTaskStats_*` 的类型、实现和静态缓存全部不编译，`ui_info_view.c` 隐藏生成的 `ui_SystemLabel` 占位标签，Info 页只显示“系统状态”；不再调用 `uxTaskGetSystemState()`。
+
+修改开关后需要完整重新编译；当前工程 `FreeRTOSConfig.h` 的 `configUSE_TRACE_FACILITY` 保持为 1，即使关闭调试开关也不影响功能（仅不再使用该统计）。
 
 ## 3. 对外接口
 
@@ -52,13 +62,13 @@ Keil 工程配置：
 |---|---|---|
 | `AppStatus_Report(uint32_t code)` | 任意普通任务 | 写入错误码；`0` 表示恢复正常 |
 | `AppStatus_Get(void)` | 显示任务 | 读取当前错误码 |
-| `AppTaskStats_Get(AppTaskStats_t *out)` | 显示任务 | 读取 6 个栈占用百分比（总 + 5 任务） |
+| `AppTaskStats_GetStackUsage(AppTaskStats_t *out)` | 显示任务 | 开启 `APP_DEBUG_TASK_STACK_USAGE` 时可用；读取 6 个栈占用百分比（总 + 5 任务） |
 | `UiInfoView_Update(void)` | 仅显示任务 | 填充 Info 页状态行和栈占用百分比 |
 
 ### 3.1 上报错误码
 
 ```c
-#include "app_status.h"
+#include "app_info.h"
 
 if (SensorI2C_Init() == false)
 {
@@ -100,7 +110,7 @@ vTaskDelay(pdMS_TO_TICKS(lvgl_delay_ms));
 
 ### 3.3 栈占用百分比
 
-`UiInfoView_Update()` 还会调用 `AppTaskStats_Get()`，把 6 个百分比写入 `ui_SystemLabel`：
+开启 `APP_DEBUG_TASK_STACK_USAGE`（调试时设为 `1U`）时，`UiInfoView_Update()` 还会调用 `AppTaskStats_GetStackUsage()`，把 6 个百分比写入 `ui_SystemLabel`：
 
 ```text
 总占用:21%
@@ -114,8 +124,8 @@ Datasave:53%
 每个任务 = (配置栈大小 - `usStackHighWaterMark`) / 配置栈大小 × 100%；
 总占用 = 实际统计到的任务已用栈之和 / 这些任务栈大小之和 × 100%，不是各任务百分比的简单相加；任务缺失时只统计实际存在的任务。
 任务未创建或统计不到时显示 `--`。
-`AppTaskStats_Get()` 内部最多每秒调用一次 `uxTaskGetSystemState()`，其余时间返回缓存。
-前提是 `FreeRTOSConfig.h` 中 `configUSE_TRACE_FACILITY = 1`。
+`AppTaskStats_GetStackUsage()` 内部最多每秒调用一次 `uxTaskGetSystemState()`，其余时间返回缓存。
+前提是 `FreeRTOSConfig.h` 中 `configUSE_TRACE_FACILITY = 1`。关闭调试开关后不调用该接口，`ui_SystemLabel` 会被隐藏。
 
 ## 4. 使用约束
 
@@ -130,7 +140,7 @@ Datasave:53%
 
 ## 5. 当前错误码表
 
-码值定义在 `User/Inc/App/app_status.h` 的 `AppStatus_Code_t`，调用点使用枚举名，不再写裸数字。`rc` 表示 `Sensor_Status_t`：1=设备锁、2=I2C、3=ID、4=未就绪、5=未初始化、6=参数、7=CRC、8=超时；MPU 初始化还可能返回 `MPU_ErrorCode_t` 的 16~25。
+码值定义在 `User/Inc/App/app_info.h` 的 `AppStatus_Code_t`，调用点使用枚举名，不再写裸数字。`rc` 表示 `Sensor_Status_t`：1=设备锁、2=I2C、3=ID、4=未就绪、5=未初始化、6=参数、7=CRC、8=超时；MPU 初始化还可能返回 `MPU_ErrorCode_t` 的 16~25。
 
 | 代码 | 枚举名 | 含义 |
 |---|---|---|
@@ -201,7 +211,7 @@ MPU 自检的某个轴不通过时（常见于启动时设备被移动或克隆�
 
 ## 8. 编译检查
 
-修改 `app_status.c/.h`、`ui_info_view.c` 或 Keil 文件分组后，至少执行一次 Keil 编译，并确认：
+修改 `app_info.c/.h`、`ui_info_view.c` 或 Keil 文件分组后，至少执行一次 Keil 编译，并确认：
 
 ```text
 0 Error(s)

@@ -1,6 +1,6 @@
-#include "touch_cal.h"
+#include "app_touchcal.h"
 
-#include "bl24c02f.h"
+#include "app_display.h"
 #include "eeprom_record.h"
 #include "lcd.h"
 #include "touch.h"
@@ -18,6 +18,9 @@
  *   [14..15] 保留
  */
 
+/* 记录布局常量：与 record.c 中的说明保持一致 */
+#define TOUCH_CAL_CRC_OFFSET 12U // CRC 字段偏移
+
 typedef struct
 {
     int16_t offset_x; // 当前生效的偏移
@@ -30,7 +33,7 @@ typedef struct
 } TouchCalState_t;
 
 static const uint8_t s_touch_cal_magic[4] = {'T', 'C', 'A', 'L'};
-static TouchCalState_t s_touch_cal;
+static TouchCalState_t s_touch_cal; // 校准状态缓存
 
 /** @brief 偏移是否在允许范围内 */
 static bool TouchCal_ValidOffset(int16_t offset_x, int16_t offset_y)
@@ -39,35 +42,16 @@ static bool TouchCal_ValidOffset(int16_t offset_x, int16_t offset_y)
            (offset_y >= -TOUCH_CAL_MAX_OFFSET) && (offset_y <= TOUCH_CAL_MAX_OFFSET);
 }
 
-/** @brief 把偏移推送给触摸驱动，驱动在采样时直接应用 */
-static void TouchCal_ApplyToDriver(int16_t offset_x, int16_t offset_y)
-{
-    Touch_SetCalOffset(offset_x, offset_y);
-}
-
-/** @brief 把当前偏移清零（驱动也同步清零） */
-static void TouchCal_ResetOffset(void)
-{
-    s_touch_cal.offset_x = 0;
-    s_touch_cal.offset_y = 0;
-    TouchCal_ApplyToDriver(0, 0);
-}
-
-/* 记录布局常量：与 record.c 中的说明保持一致 */
-#define TOUCH_CAL_CRC_OFFSET 12U // CRC 字段偏移
-#define TOUCH_CAL_CRC_SPAN   12U // CRC 覆盖字节数（[0,12)）
-
 /** @brief 构建一条完整的校准记录 */
 static void TouchCal_BuildRecord(uint8_t record[TOUCH_CAL_RECORD_SIZE], int16_t offset_x, int16_t offset_y)
 {
     (void)memset(record, 0, TOUCH_CAL_RECORD_SIZE);
-    (void)memcpy(&record[0], s_touch_cal_magic, sizeof(s_touch_cal_magic)); /* 写入魔数 */
-    record[4] = TOUCH_CAL_VERSION;                                          /* 写入版本 */
-    record[5] = 0U;
-    Eeprom_WriteU16(&record[6], offset_x); /* 写入 x 偏移 */
-    Eeprom_WriteU16(&record[8], offset_y); /* 写入 y 偏移 */
+    (void)memcpy(&record[0], s_touch_cal_magic, sizeof(s_touch_cal_magic));
+    record[4] = TOUCH_CAL_VERSION;
+    Eeprom_WriteU16(&record[6], offset_x);
+    Eeprom_WriteU16(&record[8], offset_y);
 
-    Eeprom_AppendCrc16At(record, TOUCH_CAL_RECORD_SIZE, TOUCH_CAL_CRC_OFFSET, TOUCH_CAL_CRC_SPAN);
+    Eeprom_AppendCrc16(record, TOUCH_CAL_CRC_OFFSET);
 }
 
 /** @brief 解析一条校准记录；失败时不修改输出 */
@@ -78,19 +62,19 @@ static bool TouchCal_ParseRecord(const uint8_t record[TOUCH_CAL_RECORD_SIZE], in
     int16_t parsed_x;
     int16_t parsed_y;
 
-    if (!Eeprom_RecordHeaderMatches(record, TOUCH_CAL_RECORD_SIZE, s_touch_cal_magic, sizeof(s_touch_cal_magic), TOUCH_CAL_VERSION))
+    if (!Eeprom_RecordHeaderMatches(record, s_touch_cal_magic, sizeof(s_touch_cal_magic), TOUCH_CAL_VERSION))
     {
         return false;
     }
-    if (!Eeprom_RecordCrcMatchesAt(record, TOUCH_CAL_RECORD_SIZE, TOUCH_CAL_CRC_OFFSET, TOUCH_CAL_CRC_SPAN))
+    if (!Eeprom_RecordCrcMatches(record, TOUCH_CAL_CRC_OFFSET))
     {
         return false;
     }
 
     raw_x = Eeprom_ReadU16(&record[6]);
     raw_y = Eeprom_ReadU16(&record[8]);
-    parsed_x = (raw_x <= 0x7FFFU) ? (int16_t)raw_x : (int16_t)((int32_t)raw_x - 65536);
-    parsed_y = (raw_y <= 0x7FFFU) ? (int16_t)raw_y : (int16_t)((int32_t)raw_y - 65536);
+    parsed_x = (int16_t)raw_x;
+    parsed_y = (int16_t)raw_y;
 
     if (!TouchCal_ValidOffset(parsed_x, parsed_y))
     {
@@ -117,7 +101,7 @@ static bool TouchCal_SaveRecord(int16_t offset_x, int16_t offset_y)
     return Eeprom_WriteRecordVerified(TOUCH_CAL_RECORD_ADDR, record, sizeof(record));
 }
 
-/** @brief 从 EEPROM 加载校准偏移；失败时偏移归零
+/** @brief 从 EEPROM 加载校准偏移；失败时保持当前偏移不变
  *  @return true 表示加载到有效记录
  */
 bool TouchCal_Load(void)
@@ -126,9 +110,7 @@ bool TouchCal_Load(void)
     int16_t offset_x = 0;
     int16_t offset_y = 0;
 
-    TouchCal_ResetOffset(); /* 先清零偏移，再加载 */
-
-    if (BL24C02F_Read(TOUCH_CAL_RECORD_ADDR, record, sizeof(record)) != SENSOR_OK)
+    if (Eeprom_ReadRecord(TOUCH_CAL_RECORD_ADDR, record, sizeof(record)) == false)
     {
         return false;
     }
@@ -139,7 +121,7 @@ bool TouchCal_Load(void)
 
     s_touch_cal.offset_x = offset_x;
     s_touch_cal.offset_y = offset_y;
-    TouchCal_ApplyToDriver(offset_x, offset_y); /* 加载到驱动 */
+    Touch_SetCalOffset(offset_x, offset_y); /* 加载到驱动 */
 
     return true;
 }
@@ -152,7 +134,8 @@ void TouchCal_Begin(void)
     s_touch_cal.tap_count = 0U;
     s_touch_cal.active = true;
 
-    TouchCal_ApplyToDriver(0, 0); /* 校准期间需要原始坐标，把驱动侧偏移临时清零 */
+    AppDisplay_SetStayAwake(true); /* 校准期间保持亮屏 */
+    Touch_SetCalOffset(0, 0);      /* 校准期间需要原始坐标，把驱动侧偏移临时清零 */
 }
 
 /** @brief 结束校准模式，保留已经生效的偏移 */
@@ -163,15 +146,16 @@ void TouchCal_End(void)
     s_touch_cal.tap_count = 0U;
     s_touch_cal.active = false;
 
-    TouchCal_ApplyToDriver(s_touch_cal.offset_x, s_touch_cal.offset_y); /* 恢复已生效的偏移 */
+    AppDisplay_SetStayAwake(false);                                 /* 校准结束，恢复普通熄屏策略 */
+    Touch_SetCalOffset(s_touch_cal.offset_x, s_touch_cal.offset_y); /* 恢复已生效的偏移 */
 }
 
 /** @brief 记录一次点击；集满 5 点后计算偏移并保存
- *  @param raw_x 触摸原始坐标 X
- *  @param raw_y 触摸原始坐标 Y
+ *  @param screen_x 校准点在屏幕上的 X 坐标
+ *  @param screen_y 校准点在屏幕上的 Y 坐标
  *  @return 当前已收集的有效点击数（0..5）
  */
-uint8_t TouchCal_AddPoint(uint16_t raw_x, uint16_t raw_y)
+uint8_t TouchCal_AddPoint(int32_t screen_x, int32_t screen_y)
 {
     uint32_t average_x;
     uint32_t average_y;
@@ -183,17 +167,17 @@ uint8_t TouchCal_AddPoint(uint16_t raw_x, uint16_t raw_y)
         return s_touch_cal.tap_count;
     }
 
-    /* 点击必须落在屏幕中心的目标框内 */
-    if (((int32_t)raw_x < ((int32_t)(LCD_WIDTH / 2U) - (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
-        ((int32_t)raw_x > ((int32_t)(LCD_WIDTH / 2U) + (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
-        ((int32_t)raw_y < ((int32_t)(LCD_HEIGHT / 2U) - (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
-        ((int32_t)raw_y > ((int32_t)(LCD_HEIGHT / 2U) + (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)))
+    /* 点击必须落在屏幕中心的目标框内（同时拦截负坐标和越界坐标） */
+    if ((screen_x < ((int32_t)(LCD_WIDTH / 2U) - (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
+        (screen_x > ((int32_t)(LCD_WIDTH / 2U) + (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
+        (screen_y < ((int32_t)(LCD_HEIGHT / 2U) - (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)) ||
+        (screen_y > ((int32_t)(LCD_HEIGHT / 2U) + (int32_t)TOUCH_CAL_TARGET_HALF_SIZE)))
     {
         return s_touch_cal.tap_count;
     }
 
-    s_touch_cal.sum_x += raw_x;
-    s_touch_cal.sum_y += raw_y;
+    s_touch_cal.sum_x += (uint32_t)screen_x;
+    s_touch_cal.sum_y += (uint32_t)screen_y;
     s_touch_cal.tap_count++;
 
     if (s_touch_cal.tap_count < TOUCH_CAL_TAP_COUNT)
@@ -219,7 +203,7 @@ uint8_t TouchCal_AddPoint(uint16_t raw_x, uint16_t raw_y)
     s_touch_cal.offset_y = offset_y;
 
     /* 新偏移立即生效；落盘交给后台保存任务，避免在校准流程里阻塞 */
-    TouchCal_ApplyToDriver(offset_x, offset_y);
+    Touch_SetCalOffset(offset_x, offset_y);
     s_touch_cal.save_pending = true;
 
     return s_touch_cal.tap_count;

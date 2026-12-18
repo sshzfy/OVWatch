@@ -15,7 +15,7 @@ extern "C"
     {
         UI_PAGE_HOME = 0U,         // 主屏幕
         UI_PAGE_SETTING,           // 功能菜单
-        UI_PAGE_CLOCK,             // 时钟页面
+        UI_PAGE_CLOCK_DATE,        // 时钟页面
         UI_PAGE_CALENDAR,          // 日历页面
         UI_PAGE_TIMER,             // 秒表页面
         UI_PAGE_ENVIRONMENT,       // 温湿度页面
@@ -39,13 +39,10 @@ extern "C"
 
     bool UiNavigation_HandleGesture(GestureID_t gesture);
     void UiNavigation_Init(void);
-    void UiNavigation_GoTo(UiPage_t page);
+    bool UiNavigation_GoTo(UiPage_t page);
     void UiNavigation_Back(void);
-    void UiNavigation_GoToHome(void);
     void UiNavigation_Tick(void);
-    void UiNavigation_DestroyPage(UiPage_t page);
     void UiNavigation_DestroyAll(void);
-    bool UiNavigation_ConsumeSaveRequest(void);
 
 #ifdef __cplusplus
 }

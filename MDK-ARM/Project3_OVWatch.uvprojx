@@ -716,6 +716,11 @@
               <FilePath>..\User\Src\UI\ui_navigation.c</FilePath>
             </File>
             <File>
+              <FileName>ui_home_view.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\UI\ui_home_view.c</FilePath>
+            </File>
+            <File>
               <FileName>ui_sensor_view.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\Src\UI\ui_sensor_view.c</FilePath>
@@ -741,24 +746,19 @@
               <FilePath>..\User\Src\UI\ui_info_view.c</FilePath>
             </File>
             <File>
-              <FileName>timer.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\User\Src\App\timer.c</FilePath>
-            </File>
-            <File>
               <FileName>eeprom_record.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\Src\App\eeprom_record.c</FilePath>
             </File>
             <File>
-              <FileName>touch_cal.c</FileName>
+              <FileName>app_touchcal.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\User\Src\App\touch_cal.c</FilePath>
+              <FilePath>..\User\Src\App\app_touchcal.c</FilePath>
             </File>
             <File>
-              <FileName>app_settings.c</FileName>
+              <FileName>app_config.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\User\Src\App\app_settings.c</FilePath>
+              <FilePath>..\User\Src\App\app_config.c</FilePath>
             </File>
             <File>
               <FileName>app_clock.c</FileName>
@@ -771,14 +771,9 @@
               <FilePath>..\User\Src\App\app_display.c</FilePath>
             </File>
             <File>
-              <FileName>app_status.c</FileName>
+              <FileName>app_info.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\User\Src\App\app_status.c</FilePath>
-            </File>
-            <File>
-              <FileName>app_task_stats.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\User\Src\App\app_task_stats.c</FilePath>
+              <FilePath>..\User\Src\App\app_info.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -1051,9 +1046,9 @@
               <FilePath>..\UI\screens\ui_Calendar.c</FilePath>
             </File>
             <File>
-              <FileName>ui_Clock.c</FileName>
+              <FileName>ui_ClockDate.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\UI\screens\ui_Clock.c</FilePath>
+              <FilePath>..\UI\screens\ui_ClockDate.c</FilePath>
             </File>
             <File>
               <FileName>ui_Compass.c</FileName>

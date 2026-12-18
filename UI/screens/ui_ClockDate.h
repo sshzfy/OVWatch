@@ -3,26 +3,26 @@
 // LVGL version: 8.3.11
 // Project name: Watch_Screen
 
-#ifndef UI_CLOCK_H
-#define UI_CLOCK_H
+#ifndef UI_CLOCKDATE_H
+#define UI_CLOCKDATE_H
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-    // SCREEN: ui_Clock
-    extern void ui_Clock_screen_init(void);
-    extern void ui_Clock_screen_destroy(void);
-    extern lv_obj_t *ui_Clock;
+    // SCREEN: ui_ClockDate
+    extern void ui_ClockDate_screen_init(void);
+    extern void ui_ClockDate_screen_destroy(void);
+    extern lv_obj_t *ui_ClockDate;
     extern lv_obj_t *ui_Panel2;
-    extern lv_obj_t *ui_Label1;
+    extern lv_obj_t *ui_TimeLabel1;
     extern lv_obj_t *ui_Hour24Roller;
     extern lv_obj_t *ui_MinRoller;
     extern lv_obj_t *ui_SecRoller;
     extern lv_obj_t *ui_ColonLabel1;
     extern lv_obj_t *ui_ColonLabel2;
-    extern lv_obj_t *ui_Label2;
+    extern lv_obj_t *ui_DateLabel1;
     extern lv_obj_t *ui_YearLabel;
     extern lv_obj_t *ui_YearRoller;
     extern lv_obj_t *ui_MonthLabel;

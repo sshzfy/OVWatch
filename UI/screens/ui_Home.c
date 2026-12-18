@@ -78,7 +78,7 @@ void ui_Home_screen_init(void)
     ui_DateLabel = lv_label_create(ui_Home);
     lv_obj_set_width(ui_DateLabel, LV_SIZE_CONTENT);  /// 1
     lv_obj_set_height(ui_DateLabel, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_DateLabel, 110);
+    lv_obj_set_x(ui_DateLabel, 100);
     lv_obj_set_y(ui_DateLabel, 30);
     lv_label_set_text(ui_DateLabel, "12-30   Turs.");
     lv_obj_set_style_text_color(ui_DateLabel, lv_color_hex(0xFFFFFF), (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);

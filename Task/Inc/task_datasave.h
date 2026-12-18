@@ -19,15 +19,7 @@ extern "C"
  */
 
     bool TaskDatasave_Create(void);
-
-    /** @brief 请求后台任务尽快落盘；可在任意任务上下文调用 */
     void TaskDatasave_Request(void);
-
-    /** @brief 执行一轮落盘，供任务循环与主机测试使用 */
-    void TaskDatasave_RunOnce(void);
-
-    /** @brief 当前是否还有待写入的数据 */
-    bool TaskDatasave_IsPending(void);
 
 #ifdef __cplusplus
 }

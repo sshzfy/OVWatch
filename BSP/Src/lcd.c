@@ -68,7 +68,7 @@ static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint1
 /** @brief 设置绘制窗口 */
 static inline bool Lcd_SetWindow(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, LcdWindow_t *window)
 {
-    if ((window == 0) || !Lcd_RangeIsValid(x1, y1, x2, y2))
+    if (!Lcd_RangeIsValid(x1, y1, x2, y2))
     {
         return false;
     }

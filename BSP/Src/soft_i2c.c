@@ -9,7 +9,7 @@
  * 等待上限 500 ms，避免某个任务卡死后其他任务永久等待 */
 static uint8_t Soft_I2C_Lock(Soft_I2C_t *i2c)
 {
-    if ((i2c == NULL) || (i2c->mutex == NULL))
+    if (i2c->mutex == NULL)
     {
         return 0U;
     }
@@ -19,10 +19,7 @@ static uint8_t Soft_I2C_Lock(Soft_I2C_t *i2c)
 
 static void Soft_I2C_Unlock(Soft_I2C_t *i2c)
 {
-    if ((i2c != NULL) && (i2c->mutex != NULL))
-    {
-        (void)xSemaphoreGive(i2c->mutex);
-    }
+    (void)xSemaphoreGive(i2c->mutex);
 }
 
 /* ================ 基础引脚操作 ================ */
@@ -220,6 +217,10 @@ void Soft_I2C_MutexCreate(Soft_I2C_t *i2c)
 /** @brief  总线恢复 */
 void Soft_I2C_BUSRecover(Soft_I2C_t *i2c)
 {
+    if (i2c == NULL)
+    {
+        return;
+    }
     if (Soft_I2C_Lock(i2c) == 0U)
     {
         return;

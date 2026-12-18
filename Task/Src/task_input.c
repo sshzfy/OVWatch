@@ -19,11 +19,6 @@ static void TaskInput_PublishTouchState(const CST816_Info_t *touch_info, uint8_t
 {
     TaskInput_TouchState_t touch_state;
 
-    if ((s_input_touch_queue == NULL) || (touch_info == NULL))
-    {
-        return;
-    }
-
     touch_state.x_position = (uint16_t)touch_info->X_Pos;
     touch_state.y_position = (uint16_t)touch_info->Y_Pos;
     touch_state.finger_count = finger_count;
@@ -34,7 +29,7 @@ static void TaskInput_PublishTouchState(const CST816_Info_t *touch_info, uint8_t
 /** @brief 发布滑动手势；门控已在 touch.c 内部完成 */
 static void TaskInput_PublishGesture(GestureID_t gesture_id)
 {
-    if ((s_input_gesture_queue == NULL) || (gesture_id == NOGESTURE))
+    if (gesture_id == NOGESTURE)
     {
         return;
     }
@@ -77,11 +72,6 @@ static void TaskInput(void *pvParameters)
 /** @brief 创建输入任务队列和任务；当前队列承载触摸状态与手势 */
 bool TaskInput_Create(void)
 {
-    if (s_input_touch_queue != NULL)
-    {
-        return true;
-    }
-
     s_input_touch_queue = xQueueCreate(1U, sizeof(TaskInput_TouchState_t));
     s_input_gesture_queue = xQueueCreate(1U, sizeof(GestureID_t));
 
@@ -122,27 +112,17 @@ bool TaskInput_Create(void)
  */
 bool TaskInput_GetTouchState(TaskInput_TouchState_t *touch_state)
 {
-    if ((touch_state == NULL) || (s_input_touch_queue == NULL))
-    {
-        return false;
-    }
-
     return xQueuePeek(s_input_touch_queue, touch_state, 0U) == pdPASS;
 }
 
 /** @brief 消费一次滑动手势；没有事件时返回 NOGESTURE */
 GestureID_t TaskInput_ConsumeGesture(void)
 {
-    GestureID_t gesture_id = NOGESTURE;
-
-    if (s_input_gesture_queue == NULL)
-    {
-        return NOGESTURE;
-    }
+    GestureID_t gesture_id;
 
     if (xQueueReceive(s_input_gesture_queue, &gesture_id, 0U) != pdPASS)
     {
-        gesture_id = NOGESTURE;
+        return NOGESTURE;
     }
 
     return gesture_id;

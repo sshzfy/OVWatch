@@ -16,24 +16,22 @@ extern "C"
     extern void ui_Config_screen_destroy(void);
     extern lv_obj_t *ui_Config;
     extern lv_obj_t *ui_Panel1;
-    extern lv_obj_t *ui_ConfigLabel0;
-    extern lv_obj_t *ui_ConfigSwitch0;
-    extern lv_obj_t *ui_ConfigLabel1;
-    extern lv_obj_t *ui_ConfigSwitch1;
-    extern lv_obj_t *ui_ConfigDropdown0;
-    extern lv_obj_t *ui_ConfigLabel2;
-    extern lv_obj_t *ui_Slider1;
-    extern lv_obj_t *ui_ConfigLabel3;
-    extern lv_obj_t *ui_ConfigLabel4;
-    extern lv_obj_t *ui_ConfigLabel5;
-    extern lv_obj_t *ui_ConfigLabel6;
-    extern lv_obj_t *ui_ConfigButton1;
-    extern lv_obj_t *ui_ConfigLabel7;
+    extern lv_obj_t *ui_WristWakeLabel;
+    extern lv_obj_t *ui_WristWakeSwitch;
+    extern lv_obj_t *ui_AlwaysOnLabel;
+    extern void ui_event_AlwaysOnSwitch(lv_event_t *e);
+    extern lv_obj_t *ui_AlwaysOnSwitch;
+    extern lv_obj_t *ui_AutolockLabel;
+    extern lv_obj_t *ui_AutolockDropdown;
+    extern lv_obj_t *ui_BrightnessLabel;
+    extern lv_obj_t *ui_BrightnessSlider;
+    extern void ui_event_BrightnessSlider(lv_event_t *e);
+    extern void ui_event_AutolockDropdown(lv_event_t *e);
+    extern void ui_event_WristWakeSwitch(lv_event_t *e);
+    extern void ui_event_TouchCalButton(lv_event_t *e);
+    extern lv_obj_t *ui_TouchCalButton;
+    extern lv_obj_t *ui_TouchCalLabel;
     // CUSTOM VARIABLES
-    extern void ui_event_ConfigBrightness(lv_event_t *e);
-    extern void ui_event_ConfigTimeout(lv_event_t *e);
-    extern void ui_event_ConfigWrist(lv_event_t *e);
-    extern void ui_event_ConfigAlwaysOn(lv_event_t *e);
 
 #ifdef __cplusplus
 } /*extern "C"*/

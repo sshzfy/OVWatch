@@ -26,7 +26,7 @@ extern "C"
 #include "screens/ui_Compass.h"
 #include "screens/ui_Config.h"
 #include "screens/ui_Info.h"
-#include "screens/ui_Clock.h"
+#include "screens/ui_ClockDate.h"
 #include "screens/ui_Heartrate.h"
 #include "ui_TouchCal.h"
 

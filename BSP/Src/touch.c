@@ -115,7 +115,7 @@ static Sensor_Status_t Touch_WriteBytes(uint8_t register_address, uint8_t *data_
 }
 
 /** @brief 复位触摸屏控制器 */
-void Touch_Reset(void)
+static void Touch_Reset(void)
 {
     HAL_GPIO_WritePin(TOUCH_RST_GPIO_Port, TOUCH_RST_Pin, GPIO_PIN_RESET);
     vTaskDelay(pdMS_TO_TICKS(10U));
@@ -199,11 +199,6 @@ static void Touch_ApplyOffset(uint16_t raw_x, uint16_t raw_y, uint16_t *x, uint1
 {
     int32_t calibrated_x;
     int32_t calibrated_y;
-
-    if ((x == NULL) || (y == NULL))
-    {
-        return;
-    }
 
     calibrated_x = (int32_t)raw_x + s_cal_offset_x;
     calibrated_y = (int32_t)raw_y + s_cal_offset_y;

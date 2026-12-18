@@ -6,9 +6,11 @@
 #include "task_datasave.h"
 #include "task_input.h"
 #include "task_sensor.h"
-#include "touch_cal.h"
+#include "app_touchcal.h"
 #include "ui_navigation.h"
-#include "ui_view.h"
+#include "ui_home_view.h"
+#include "ui_sensor_view.h"
+#include "ui_config_view.h"
 
 #include "lvgl/lvgl.h"
 
@@ -40,14 +42,13 @@ static void TaskDisplay(void *pvParameters)
 {
     uint32_t lvgl_delay_ms;
     GestureID_t gesture_id;
-    AHT_Data_t environment_data;
-    SPL06_Data_t barometer_data;
+    TaskSensor_Environment_t environment_data;
+    TaskSensor_Barometer_t barometer_data;
     TaskInput_TouchState_t touch_state;
     bool touch_pressed;
 
     (void)pvParameters;
 
-    /* LVGL tick 由 LV_TICK_CUSTOM 直接读取 FreeRTOS SysTick，不再手工调用 lv_tick_inc() */
     for (;;)
     {
         /* 熄屏/唤醒状态机：必须先于手势处理，保证唤醒触摸不穿透到控件 */
@@ -63,7 +64,7 @@ static void TaskDisplay(void *pvParameters)
         gesture_id = TaskInput_ConsumeGesture();
         if (AppDisplay_ShouldIgnoreGesture() == true)
         {
-            gesture_id = NOGESTURE; /* 唤醒接触期间的手势一律丢弃 */
+            gesture_id = NOGESTURE; // 唤醒接触期间的手势一律丢弃
         }
         if ((gesture_id != NOGESTURE) && (TouchCal_IsActive() == false))
         {
@@ -81,11 +82,12 @@ static void TaskDisplay(void *pvParameters)
         /* 仅显示任务访问 LVGL；温湿度和气压分别消费、分别刷新 */
         if (TaskSensor_ConsumeEnvironment(&environment_data) == true)
         {
+            UiHomeView_UpdateTemperatureHumidity(environment_data.temperature, environment_data.humidity);
             UiSensorView_UpdateTemperatureHumidity(environment_data.temperature, environment_data.humidity);
         }
         if (TaskSensor_ConsumeBarometer(&barometer_data) == true)
         {
-            UiSensorView_UpdateBarometer(barometer_data.pressure_comp);
+            UiSensorView_UpdateBarometer(barometer_data.pressure_pa);
         }
 
         /* 页面状态机：处理状态迁移与延迟回收，只驱动当前页的 on_tick（Home 时间 / Info 状态） */
@@ -93,8 +95,8 @@ static void TaskDisplay(void *pvParameters)
 
         lvgl_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间
 
-        /* 页面层只置"离开设置页"标志，由显示任务统一转成后台保存请求 */
-        if (UiNavigation_ConsumeSaveRequest() == true)
+        /* 页面层只登记"离开设置页"保存请求，由显示任务统一转成后台保存请求 */
+        if (UiConfigView_TakeSaveRequest() == true)
         {
             TaskDatasave_Request();
         }

@@ -39,7 +39,7 @@ void ui_event_ClockButton(lv_event_t *e)
 
     if (event_code == LV_EVENT_CLICKED)
     {
-        UiNavigation_GoTo(UI_PAGE_CLOCK);
+        UiNavigation_GoTo(UI_PAGE_CLOCK_DATE);
     }
 }
 

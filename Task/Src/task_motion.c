@@ -1,7 +1,8 @@
 #include "task_motion.h"
 
 #include "config.h"
-#include "app_status.h"
+#include "app_info.h"
+#include "mpu6050.h"
 
 #include "FreeRTOS.h"
 #include "queue.h"
@@ -16,14 +17,24 @@ static void TaskMotion(void *pvParameters)
 {
     TickType_t last_wake_tick = xTaskGetTickCount();
     MPU_RawData_t motion_data;
+    TaskMotion_RawData_t motion_snapshot;
 
     (void)pvParameters;
 
     for (;;)
     {
-        if ((s_motion_queue != NULL) && (MPU_DMP_GetData(&motion_data, NULL) == SENSOR_OK))
+        if (MPU_DMP_GetData(&motion_data, NULL) == SENSOR_OK)
         {
-            (void)xQueueOverwrite(s_motion_queue, &motion_data);
+            motion_snapshot.accel_x = motion_data.accel_x;
+            motion_snapshot.accel_y = motion_data.accel_y;
+            motion_snapshot.accel_z = motion_data.accel_z;
+            motion_snapshot.gyro_x = motion_data.gyro_x;
+            motion_snapshot.gyro_y = motion_data.gyro_y;
+            motion_snapshot.gyro_z = motion_data.gyro_z;
+            motion_snapshot.gyro_dps_x = motion_data.gyro_dps_x;
+            motion_snapshot.gyro_dps_y = motion_data.gyro_dps_y;
+            motion_snapshot.gyro_dps_z = motion_data.gyro_dps_z;
+            (void)xQueueOverwrite(s_motion_queue, &motion_snapshot);
         }
 
         vTaskDelayUntil(&last_wake_tick, pdMS_TO_TICKS(TASK_MOTION_PERIOD_MS));
@@ -41,12 +52,7 @@ bool TaskMotion_Create(bool mpu_ready)
         return true;
     }
 
-    if (s_motion_queue != NULL)
-    {
-        return true;
-    }
-
-    s_motion_queue = xQueueCreate(1U, sizeof(MPU_RawData_t));
+    s_motion_queue = xQueueCreate(1U, sizeof(TaskMotion_RawData_t));
     if (s_motion_queue == NULL)
     {
         AppStatus_Report(APP_STATUS_MOTION_QUEUE);
@@ -66,9 +72,9 @@ bool TaskMotion_Create(bool mpu_ready)
 }
 
 /** @brief 非阻塞消费最新 MPU6050 原始数据 */
-bool TaskMotion_ConsumeRaw(MPU_RawData_t *data)
+bool TaskMotion_ConsumeRaw(TaskMotion_RawData_t *data)
 {
-    if ((data == NULL) || (s_motion_queue == NULL))
+    if (s_motion_queue == NULL)
     {
         return false;
     }
