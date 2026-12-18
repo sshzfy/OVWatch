@@ -20,6 +20,8 @@ static Soft_I2C_t s_eeprom_i2c =
 
 static BspLock_t s_eeprom_lock; // EEPROM 事务锁；总线锁由 soft_i2c 内部持有
 
+/* ================ 设备锁 ================ */
+
 static uint8_t BL24C02F_CreateMutex(void)
 {
     bool device_ok = BspLock_Ensure(&s_eeprom_lock);
@@ -38,6 +40,8 @@ static void BL24C02F_Unlock(void)
 {
     BspLock_Give(&s_eeprom_lock);
 }
+
+/* ================ 地址与页切分辅助 ================ */
 
 /** @brief 校验访问范围，避免地址加法溢出和越界访问 */
 static bool BL24C02F_ValidateRange(uint16_t addr, uint16_t len)
@@ -67,6 +71,8 @@ static uint8_t BL24C02F_BytesToPageEnd(uint16_t addr, uint16_t len)
     return (uint8_t)bytes_to_end;
 }
 
+/* ================ 初始化 ================ */
+
 /** @brief 初始化 EEPROM 驱动 */
 Sensor_Status_t BL24C02F_Init(void)
 {
@@ -83,6 +89,8 @@ Sensor_Status_t BL24C02F_Init(void)
 
     return SENSOR_OK;
 }
+
+/* ================ 数据读写 ================ */
 
 /** @brief 从任意地址写入任意长度数据，自动按 16 字节页切分 */
 Sensor_Status_t BL24C02F_Program(uint16_t addr, const uint8_t *data, uint16_t len)

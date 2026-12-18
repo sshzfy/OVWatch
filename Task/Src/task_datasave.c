@@ -26,6 +26,8 @@ static const TaskDatasave_FlushFn_t s_flush_items[] =
 static TaskHandle_t s_datasave_task = NULL; // 任务句柄，用于按需唤醒
 static TickType_t s_retry_block_until = 0;  // 退避截止时间
 
+/* ================ 落盘流程 ================ */
+
 /** @brief 尝试写入所有待落盘项
  *  @return true 表示本轮全部成功
  */
@@ -78,6 +80,8 @@ static bool TaskDatasave_IsPending(void)
     return false;
 }
 
+/* ================ 任务循环 ================ */
+
 /** @brief 后台保存任务：等待通知或兜底周期后落盘 */
 static void TaskDatasave(void *pvParameters)
 {
@@ -110,6 +114,8 @@ static void TaskDatasave(void *pvParameters)
         TaskDatasave_RunOnce();
     }
 }
+
+/* ================ 对外接口 ================ */
 
 /** @brief 请求后台任务尽快落盘；可在任意任务上下文调用，必须发生在任务创建成功后 */
 void TaskDatasave_Request(void)

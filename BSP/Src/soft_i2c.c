@@ -5,6 +5,8 @@
 #include "semphr.h"
 #include "task.h"
 
+/* ================ 总线锁 ================ */
+
 /* 总线锁只保护单次 Start/Stop 事务；设备状态锁由上层驱动持有
  * 等待上限 500 ms，避免某个任务卡死后其他任务永久等待 */
 static uint8_t Soft_I2C_Lock(Soft_I2C_t *i2c)
@@ -23,6 +25,7 @@ static void Soft_I2C_Unlock(Soft_I2C_t *i2c)
 }
 
 /* ================ 基础引脚操作 ================ */
+
 static inline void Soft_I2C_SCL_H(Soft_I2C_t *i2c) { HAL_GPIO_WritePin(i2c->scl_gpio, i2c->scl_pin, GPIO_PIN_SET); }
 static inline void Soft_I2C_SCL_L(Soft_I2C_t *i2c) { HAL_GPIO_WritePin(i2c->scl_gpio, i2c->scl_pin, GPIO_PIN_RESET); }
 static inline void Soft_I2C_SDA_H(Soft_I2C_t *i2c) { HAL_GPIO_WritePin(i2c->sda_gpio, i2c->sda_pin, GPIO_PIN_SET); }
@@ -31,6 +34,7 @@ static inline uint8_t Soft_I2C_SCL_Read(Soft_I2C_t *i2c) { return HAL_GPIO_ReadP
 static inline uint8_t Soft_I2C_SDA_Read(Soft_I2C_t *i2c) { return HAL_GPIO_ReadPin(i2c->sda_gpio, i2c->sda_pin); }
 
 /* ================ 前向声明 ================ */
+
 static void Soft_I2C_Start(Soft_I2C_t *i2c);
 static void Soft_I2C_Stop(Soft_I2C_t *i2c);
 static uint8_t Soft_I2C_Wait_Ack(Soft_I2C_t *i2c);
@@ -118,6 +122,7 @@ static void Soft_I2C_Stop(Soft_I2C_t *i2c)
 }
 
 /* ================ I2C Ack/Nack ================ */
+
 static uint8_t Soft_I2C_Wait_Ack(Soft_I2C_t *i2c)
 {
     uint8_t ack = 0;
@@ -166,7 +171,76 @@ static void Soft_I2C_Send_NACK(Soft_I2C_t *i2c)
     delay_us(SOFT_I2C_DELAY);
 }
 
-/* ================ public API ================ */
+/* ================ 字节收发 ================ */
+
+/**
+ * @brief 发送一个字节
+ * @param Soft_I2C I2C结构体指针
+ * @param data 要发送的字节
+ * */
+static void Soft_I2C_SendByte(Soft_I2C_t *i2c, uint8_t data)
+{
+    for (uint8_t i = 0; i < 8; i++)
+    {
+        if (data & 0x80)
+            Soft_I2C_SDA_H(i2c);
+        else
+            Soft_I2C_SDA_L(i2c);
+
+        data <<= 1;
+
+        /* 数据建立时间 */
+        delay_us(SOFT_I2C_DELAY);
+
+        /* 等待 SCL 引脚高电平 */
+        (void)Soft_I2C_SCL_H_Wait(i2c);
+        delay_us(SOFT_I2C_DELAY);
+
+        Soft_I2C_SCL_L(i2c);
+        delay_us(SOFT_I2C_DELAY);
+    }
+}
+
+/**
+ * @brief 接收一个字节
+ * @param Soft_I2C I2C结构体指针
+ * @param ack_flag 是否发送 ack 确认,0 表示发送 ack,1 表示发送 nack
+ * @return uint8_t 接收的字节
+ * */
+static uint8_t Soft_I2C_ReceiveByte(Soft_I2C_t *i2c, uint8_t ack_flag)
+{
+    uint8_t data = 0;
+
+    /* 主机释放 SDA,交给从机驱动 */
+    Soft_I2C_SDA_H(i2c);
+
+    for (uint8_t i = 0; i < 8; i++)
+    {
+        data <<= 1;
+
+        /* 数据建立时间 */
+        delay_us(SOFT_I2C_DELAY);
+        if (Soft_I2C_SCL_H_Wait(i2c))
+            break; /* 等待 SCL 引脚高电平,若超时则退出循环 */
+        delay_us(SOFT_I2C_DELAY);
+
+        if (Soft_I2C_SDA_Read(i2c))
+            data |= 0x01;
+
+        Soft_I2C_SCL_L(i2c);
+        delay_us(SOFT_I2C_DELAY);
+    }
+
+    /* 发送 ack 确认 */
+    if (ack_flag)
+        Soft_I2C_Send_NACK(i2c);
+    else
+        Soft_I2C_Send_ACK(i2c);
+
+    return data;
+}
+
+/* ================ 公开接口 ================ */
 
 void Soft_I2C_Init(Soft_I2C_t *i2c)
 {
@@ -249,73 +323,6 @@ void Soft_I2C_BUSRecover(Soft_I2C_t *i2c)
 
 out:
     Soft_I2C_Unlock(i2c);
-}
-
-/**
- * @brief 发送一个字节
- * @param Soft_I2C I2C结构体指针
- * @param data 要发送的字节
- * */
-static void Soft_I2C_SendByte(Soft_I2C_t *i2c, uint8_t data)
-{
-    for (uint8_t i = 0; i < 8; i++)
-    {
-        if (data & 0x80)
-            Soft_I2C_SDA_H(i2c);
-        else
-            Soft_I2C_SDA_L(i2c);
-
-        data <<= 1;
-
-        /* 数据建立时间 */
-        delay_us(SOFT_I2C_DELAY);
-
-        /* 等待 SCL 引脚高电平 */
-        (void)Soft_I2C_SCL_H_Wait(i2c);
-        delay_us(SOFT_I2C_DELAY);
-
-        Soft_I2C_SCL_L(i2c);
-        delay_us(SOFT_I2C_DELAY);
-    }
-}
-
-/**
- * @brief 接收一个字节
- * @param Soft_I2C I2C结构体指针
- * @param ack_flag 是否发送 ack 确认,0 表示发送 ack,1 表示发送 nack
- * @return uint8_t 接收的字节
- * */
-static uint8_t Soft_I2C_ReceiveByte(Soft_I2C_t *i2c, uint8_t ack_flag)
-{
-    uint8_t data = 0;
-
-    /* 主机释放 SDA,交给从机驱动 */
-    Soft_I2C_SDA_H(i2c);
-
-    for (uint8_t i = 0; i < 8; i++)
-    {
-        data <<= 1;
-
-        /* 数据建立时间 */
-        delay_us(SOFT_I2C_DELAY);
-        if (Soft_I2C_SCL_H_Wait(i2c))
-            break; /* 等待 SCL 引脚高电平,若超时则退出循环 */
-        delay_us(SOFT_I2C_DELAY);
-
-        if (Soft_I2C_SDA_Read(i2c))
-            data |= 0x01;
-
-        Soft_I2C_SCL_L(i2c);
-        delay_us(SOFT_I2C_DELAY);
-    }
-
-    /* 发送 ack 确认 */
-    if (ack_flag)
-        Soft_I2C_Send_NACK(i2c);
-    else
-        Soft_I2C_Send_ACK(i2c);
-
-    return data;
 }
 
 /**

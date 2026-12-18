@@ -145,6 +145,8 @@ void UiHomeView_UpdateTemperatureHumidity(float temperature_c, float humidity_pe
     }
 }
 
+/* ================ 页面加载 ================ */
+
 /** @brief 进入首页时重置时间/日期缓存并回填时间与传感器 Arc
  *  @note 页面被销毁重建后控件指针可能复用，必须清空“上次值”缓存强制重绘；
  *        Home 常驻时一般无需重建回填，保留该入口作为兜底。

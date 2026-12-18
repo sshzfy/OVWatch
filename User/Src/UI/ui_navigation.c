@@ -18,9 +18,16 @@
 #define UI_NAV_DESTROY_DELAY_MS 1000U   // READY 页面进入可销毁状态前的最短保留时间
 #define UI_NAV_TRANSITION_GUARD_MS 250U // 切页后忽略新导航请求的保护时间
 #define UI_NAV_CACHE_PAGES 1U           // 当前页之外保留的非常驻缓存页数（加常驻 Home 最多 3 页）
-#define UI_NAV_PAGE_FLAG_PINNED 0x01U   // 常驻页面，不参与缓存淘汰
+
+/* ================ 页面标志位 ================ */
+
+typedef enum
+{
+    UI_NAV_PAGE_FLAG_PINNED = 0x01U, // 常驻页面，不参与缓存淘汰
+} UiNavigation_PageFlag_t;
 
 /* ================ 每个页面需要保存屏幕对象、创建/销毁函数、生命周期回调和调试名称 ================ */
+
 typedef struct
 {
     lv_obj_t **screen;      // 页面屏幕对象指针,使用二级指针存储屏幕对象,避免编译期取到的 NULL（ui_Home_screen_init 未运行时）无法修改
@@ -34,6 +41,7 @@ typedef struct
 } UiNavigation_PageDef_t;
 
 /* ================ 页面运行时状态 ================ */
+
 typedef struct
 {
     UiPageState_t state;     // 页面生命周期状态
@@ -76,11 +84,14 @@ static uint32_t s_last_transition_ms = 0U;              // 最近一次切页时
 static void UiNavigation_GoToHome(void);
 
 /* ================ 导航方向 ================ */
+
 typedef enum
 {
     UI_NAV_FORWARD = 0,
     UI_NAV_BACK
 } UiNavigation_Direction_t;
+
+/* ================ 导航内部工具 ================ */
 
 /** @brief 根据来源页、目标页和导航方向选择切页动画
  *  @param from_page 来源页索引
@@ -156,6 +167,8 @@ static void UiNavigation_PushHistory(UiPage_t page)
     (void)memmove(&s_history[0], &s_history[1], sizeof(s_history[0]) * (UI_NAVIGATION_HISTORY_DEPTH - 1U)); /* 移动栈中所有元素，覆盖最旧记录 */
     s_history[UI_NAVIGATION_HISTORY_DEPTH - 1U] = page;                                                     // 最新页面压入栈顶
 }
+
+/* ================ 页面初始化与切换 ================ */
 
 /** @brief 初始化导航状态 */
 void UiNavigation_Init(void)
@@ -308,6 +321,8 @@ static void UiNavigation_GoToHome(void)
     s_history_depth = 0U;
 }
 
+/* ================ 手势导航 ================ */
+
 /** @brief 手势导航规则（唯一入口，返回值即“是否发生了页面切换”）：
  *         - 首页上滑进入 setting 页面
  *         - 其他页面右滑返回上一页
@@ -349,6 +364,8 @@ bool UiNavigation_HandleGesture(GestureID_t gesture)
 
     return s_current_page != before;
 }
+
+/* ================ 缓存回收与刷新 ================ */
 
 /** @brief 按缓存页数淘汰最久未使用的 READY 页面，标记为 DESTROY_PENDING
  *  @param now 当前毫秒时间戳
@@ -463,6 +480,8 @@ void UiNavigation_Tick(void)
         s_pages[s_current_page].on_tick();
     }
 }
+
+/* ================ 全部销毁 ================ */
 
 /** @brief 销毁所有已创建页面并重置导航状态
  *  @note 仅用于关机/重启等停止 UI 的场景，调用后不要继续运行导航或 LVGL

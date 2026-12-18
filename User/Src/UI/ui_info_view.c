@@ -24,6 +24,8 @@ static AppTaskStats_t s_last_stats =
 };
 #endif
 
+/* ================ 缓存与文本转换 ================ */
+
 /** @brief 进入页面时重置“上次显示值”缓存 */
 static void UiInfoView_ResetCache(void)
 {
@@ -75,6 +77,8 @@ static void UiInfoView_PercentToText(uint8_t percent, char *out)
     }
 }
 #endif
+
+/* ================ 页面加载与刷新 ================ */
 
 /** @brief 进入 Info 页时强制重置缓存并刷新一次 */
 void UiInfoView_Load(void)

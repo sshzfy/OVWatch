@@ -11,6 +11,8 @@
 static const uint8_t s_days_in_month[12] = {
     31U, 28U, 31U, 30U, 31U, 30U, 31U, 31U, 30U, 31U, 30U, 31U};
 
+/* ================ 日期时间校验与星期推算 ================ */
+
 /** @brief 判断公历年份是否为闰年 */
 static bool AppClockDate_IsLeapYear(uint16_t year)
 {
@@ -74,6 +76,8 @@ static uint8_t AppClockDate_WeekDay(uint16_t year, uint8_t month, uint8_t day)
 
     return (weekday == 0U) ? (uint8_t)RTC_WEEKDAY_SUNDAY : (uint8_t)weekday;
 }
+
+/* ================ RTC 读写 ================ */
 
 /** @brief 读取一次 RTC 时间与日期；日期或时间非法时返回 false
  *  @param out 输出快照

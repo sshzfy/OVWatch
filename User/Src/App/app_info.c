@@ -32,6 +32,7 @@ uint32_t AppStatus_Get(void)
 }
 
 #if APP_DEBUG_TASK_STACK_USAGE
+
 /* ================ 任务栈占用百分比 ================ */
 
 #define APP_TASK_STATS_PERIOD_MS 1000U     // 刷新周期

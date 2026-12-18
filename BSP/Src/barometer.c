@@ -32,6 +32,8 @@ static bool s_initialized = false;
 static int32_t pressure_raw = 0;
 static int32_t temperature_raw = 0;
 
+/* ================ 数值解析 ================ */
+
 /** @brief 对任意位宽的二补码数做符号扩展 */
 static int32_t SPL06_SignExtend(uint32_t value, uint8_t bits)
 {
@@ -84,6 +86,8 @@ static void SPL06_ParseCoefficients(const uint8_t *raw)
     spl06_coefficients.c30 = SPL06_Get16(raw[16], raw[17]);
 }
 
+/* ================ 寄存器与状态访问 ================ */
+
 /** @brief 轮询等待 MEAS_CFG 中的指定状态位 */
 static Sensor_Status_t SPL06_WaitForStatus(uint8_t mask, uint32_t timeout_ms)
 {
@@ -122,6 +126,8 @@ static Sensor_Status_t SPL06_WriteRegister(uint8_t reg_addr, uint8_t value)
 
     return SENSOR_OK;
 }
+
+/* ================ 初始化 ================ */
 
 Sensor_Status_t SPL06_Init(void)
 {
@@ -206,6 +212,8 @@ exit:
     BspLock_Give(&s_spl06_lock);
     return ret;
 }
+
+/* ================ 数据读取与补偿 ================ */
 
 /** @brief 读取原始数据 */
 static Sensor_Status_t SPL06_ReadRawDataLocked(void)

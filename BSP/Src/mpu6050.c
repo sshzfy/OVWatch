@@ -20,11 +20,11 @@ static BspLock_t s_mpu_lock; // MPU6050 设备事务锁
  * 仅供调试器观察。 */
 volatile uint8_t g_mpu_self_test_result = 0xFFU;
 
-/* ================ DMP 实现 ================ */
-
 static signed char s_gyro_orientation[9] = {-1, 0, 0,
                                             0, -1, 0,
                                             0, 0, 1}; // DMP 方向矩阵
+
+/* ================ 方向矩阵工具 ================ */
 
 /**
  * @brief 将方向矩阵转换为标量
@@ -73,6 +73,8 @@ static unsigned short inv_orientation_matrix_to_scalar(const signed char *mtx)
     return scalar;
 }
 
+/* ================ 自检 ================ */
+
 /**
  * @brief 运行自检
  * @return SENSOR_OK 自检通过；MPU_ERR_SELF_TEST 某个轴未通过（非致命）；
@@ -115,6 +117,8 @@ static Sensor_Status_t run_self_test(void)
      * 不写 bias，但继续启用 DMP；DMP_FEATURE_GYRO_CAL 会在静止后自动校准。 */
     return MPU_ERR_SELF_TEST;
 }
+
+/* ================ DMP 初始化与数据读取 ================ */
 
 /**
  * @brief 初始化 MPU DMP

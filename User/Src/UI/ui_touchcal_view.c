@@ -8,11 +8,11 @@
 
 #include <stdint.h>
 
-/* ================ 触摸校准页业务 ================ */
-
 #define UI_TOUCH_CAL_RETURN_DELAY_MS 300U // 校准完成后停留时间，让用户看到 5/5
 
 static lv_timer_t *s_return_timer = NULL; // 校准完成后返回上一页的定时器
+
+/* ================ 进度与返回 ================ */
 
 /** @brief 刷新进度文本 */
 static void UiTouchCalView_UpdateProgress(uint8_t progress)
@@ -47,6 +47,8 @@ static void UiTouchCalView_StartReturnTimer(void)
     }
 }
 
+/* ================ 页面加载与点击 ================ */
+
 /** @brief 进入校准页时按校准区域配置目标框并重置进度显示 */
 void UiTouchCalView_Load(void)
 {
@@ -77,6 +79,8 @@ void UiTouchCalView_OnClick(void)
         UiTouchCalView_StartReturnTimer();
     }
 }
+
+/* ================ 校准启停与销毁 ================ */
 
 /** @brief 开始一次新校准；只清空累加状态，不擦除旧 EEPROM 参数 */
 bool UiTouchCalView_Start(void)

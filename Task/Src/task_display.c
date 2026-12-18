@@ -17,6 +17,8 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+/* ================ 任务循环 ================ */
+
 /**
  * @brief 运行一次 LVGL 定时器处理，并限制任务休眠时间
  * @return uint32_t LVGL 延迟时间，单位毫秒
@@ -104,6 +106,8 @@ static void TaskDisplay(void *pvParameters)
         vTaskDelay(pdMS_TO_TICKS(lvgl_delay_ms));
     }
 }
+
+/* ================ 对外接口 ================ */
 
 /** @brief 创建显示任务；返回 false 表示 FreeRTOS 堆空间不足 */
 bool TaskDisplay_Create(void)

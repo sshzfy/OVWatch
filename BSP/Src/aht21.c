@@ -9,6 +9,8 @@
 static BspLock_t s_aht21_lock;
 static bool s_initialized = false;
 
+/* ================ 校验与状态读取 ================ */
+
 static uint8_t AHT_CRC8(const uint8_t *data, uint8_t len)
 {
     uint8_t crc = 0xFF;
@@ -32,6 +34,8 @@ static Sensor_Status_t AHT_ReadStatus(uint8_t *status)
 
     return SENSOR_OK;
 }
+
+/* ================ 初始化与复位 ================ */
 
 /** @brief 初始化 AHT21 传感器
  *  @return Sensor_Status_t SENSOR_OK 成功
@@ -81,6 +85,29 @@ exit:
     BspLock_Give(&s_aht21_lock);
     return result;
 }
+
+/** @brief 软件复位 AHT21 传感器 */
+Sensor_Status_t AHT_SoftReset(void)
+{
+    Sensor_Status_t result = SENSOR_OK;
+    Soft_I2C_t *i2c = SensorI2C_Get();
+
+    if (BspLock_Take(&s_aht21_lock) == false)
+        return SENSOR_ERR_MUTEX;
+
+    if (Soft_I2C_SendBytes(i2c, AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0U) != SENSOR_OK)
+    {
+        result = SENSOR_ERR_I2C;
+        goto exit;
+    }
+    vTaskDelay(pdMS_TO_TICKS(20));
+
+exit:
+    BspLock_Give(&s_aht21_lock);
+    return result;
+}
+
+/* ================ 数据读取 ================ */
 
 Sensor_Status_t AHT_ReadData(AHT_Data_t *data)
 {
@@ -158,26 +185,6 @@ Sensor_Status_t AHT_ReadData(AHT_Data_t *data)
 
     data->humidity = (float)humidity_raw / AHT21_FACTOR * 100.0f;
     data->temperature = (float)temperature_raw / AHT21_FACTOR * 200.0f - 50.0f;
-
-exit:
-    BspLock_Give(&s_aht21_lock);
-    return result;
-}
-
-Sensor_Status_t AHT_SoftReset(void)
-{
-    Sensor_Status_t result = SENSOR_OK;
-    Soft_I2C_t *i2c = SensorI2C_Get();
-
-    if (BspLock_Take(&s_aht21_lock) == false)
-        return SENSOR_ERR_MUTEX;
-
-    if (Soft_I2C_SendBytes(i2c, AHT21_ADDR, AHT21_CMD_SOFTRESET, NULL, 0U) != SENSOR_OK)
-    {
-        result = SENSOR_ERR_I2C;
-        goto exit;
-    }
-    vTaskDelay(pdMS_TO_TICKS(20));
 
 exit:
     BspLock_Give(&s_aht21_lock);

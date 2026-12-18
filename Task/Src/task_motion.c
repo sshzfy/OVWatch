@@ -11,6 +11,8 @@
 /* 运动传感器最新值队列：只保留最后一帧，显示任务按需消费 */
 static QueueHandle_t s_motion_queue = NULL;
 
+/* ================ 任务循环 ================ */
+
 /** @brief MPU6050 周期任务
  *  @note 当前只做最新原始数据的发布，不做抬腕/静止/计步等运动判定。 */
 static void TaskMotion(void *pvParameters)
@@ -40,6 +42,8 @@ static void TaskMotion(void *pvParameters)
         vTaskDelayUntil(&last_wake_tick, pdMS_TO_TICKS(TASK_MOTION_PERIOD_MS));
     }
 }
+
+/* ================ 对外接口 ================ */
 
 /** @brief 创建运动任务及其最新值队列；MPU 未就绪时不创建
  *  @param mpu_ready MPU6050 是否初始化成功

@@ -14,6 +14,8 @@ static QueueHandle_t s_environment_queue = NULL; // AHT21 数据队列
 static QueueHandle_t s_barometer_queue = NULL;   // 气压传感器数据队列
 static uint8_t s_active_flags = 0U;              // 本任务负责的传感器
 
+/* ================ 任务循环 ================ */
+
 /** @brief 传感器周期任务：按就绪标志依次读取 AHT21 和 SPL06 */
 static void TaskSensor(void *pvParameters)
 {
@@ -61,6 +63,8 @@ static void TaskSensor(void *pvParameters)
         vTaskDelayUntil(&last_wake_tick, pdMS_TO_TICKS(TASK_SENSOR_PERIOD_MS));
     }
 }
+
+/* ================ 对外接口 ================ */
 
 /** @brief 按传感器就绪状态创建数据队列和合并后的周期任务 */
 bool TaskSensor_Create(uint8_t ready_flags)

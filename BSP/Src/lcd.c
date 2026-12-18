@@ -35,6 +35,8 @@ static Lcd_FlushCompleteCallback_t s_flush_complete_cb = NULL; // DMA 传输完�
 static BspLock_t s_lcd_lock;                    // LCD 总线事务锁
 static SemaphoreHandle_t s_dma_done_sem = NULL; // DMA 完成二值信号量
 
+/* ================ 同步对象与设备锁 ================ */
+
 /** @brief 创建 LCD 事务锁和 DMA 完成二值信号量 */
 static uint8_t Lcd_CreateSyncObjects(void)
 {
@@ -57,6 +59,8 @@ static void Lcd_Unlock(void)
 {
     BspLock_Give(&s_lcd_lock);
 }
+
+/* ================ 窗口与 SPI 基础 ================ */
 
 /** @brief 验证绘制窗口是否在 LCD 屏幕范围内 */
 static inline bool Lcd_RangeIsValid(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
@@ -225,6 +229,8 @@ static void Lcd_DelayMs(uint32_t delay_ms)
     vTaskDelay(pdMS_TO_TICKS(delay_ms));
 }
 
+/* ================ 初始化与电源 ================ */
+
 /**
  * @brief 初始化 LCD
  * @return LCD_OK 成功，LCD_ERR_TIMEOUT 失败
@@ -323,6 +329,8 @@ void Lcd_DisplayPower(bool on)
 
     Lcd_Unlock();
 }
+
+/* ================ 绘制接口 ================ */
 
 /** @brief 等待上一次异步 DMA 完成
  *  @param timeout_ms 最长等待时间，单位毫秒
@@ -457,6 +465,8 @@ exit:
     return ret;
 }
 
+/* ================ 回调与背光 ================ */
+
 /** @brief 设置 LCD 刷新完成回调函数 */
 void Lcd_SetFlushCompleteCallback(Lcd_FlushCompleteCallback_t callback)
 {
@@ -482,6 +492,8 @@ void Lcd_SetBacklightPercent(uint8_t percent)
     compare = ((uint32_t)percent * (__HAL_TIM_GET_AUTORELOAD(&htim3) + 1U)) / 100U;
     __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_3, compare);
 }
+
+/* ================ DMA 中断回调 ================ */
 
 /** @brief 在 DMA 中断中结束一次 LCD 事务
  *  @param success true 表示 DMA 传输成功，false 表示 DMA 传输失败

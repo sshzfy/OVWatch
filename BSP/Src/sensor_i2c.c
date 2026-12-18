@@ -12,6 +12,8 @@ static Soft_I2C_t s_sensor_i2c =
 
 static bool s_initialized = false;
 
+/* ================ 共享 I2C 总线 ================ */
+
 /** @brief 初始化传感器公共总线及总线事务锁 */
 Sensor_Status_t SensorI2C_Init(void)
 {

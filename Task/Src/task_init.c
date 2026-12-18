@@ -29,6 +29,8 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+/* ================ 故障提示 ================ */
+
 /** @brief LCD 初始化失败时持续闪烁背光，保留原有故障提示行为 */
 static void TaskInit_LcdError(void)
 {
@@ -41,6 +43,8 @@ static void TaskInit_LcdError(void)
         vTaskDelay(pdMS_TO_TICKS(TASK_INIT_LCD_ERROR_PERIOD_MS));
     }
 }
+
+/* ================ 初始化流程 ================ */
 
 /** @brief 初始化所有板级硬件和 LVGL/UI，创建后续任务，完成后删除自身 */
 static void TaskInit(void *pvParameters)
@@ -181,6 +185,8 @@ static void TaskInit(void *pvParameters)
 
     vTaskDelete(NULL);
 }
+
+/* ================ 对外接口 ================ */
 
 bool TaskInit_Create(void)
 {

@@ -32,6 +32,8 @@ static BspLock_t s_touch_lock; // 触摸设备事务锁；总线锁由 soft_i2c 
 static int16_t s_cal_offset_x = 0;
 static int16_t s_cal_offset_y = 0;
 
+/* ================ 设备锁 ================ */
+
 static uint8_t Touch_CreateMutex(void)
 {
     bool device_ok = BspLock_Ensure(&s_touch_lock);
@@ -51,7 +53,7 @@ static void Touch_Unlock(void)
     BspLock_Give(&s_touch_lock);
 }
 
-/* ================ 手势识别 ================== */
+/* ================ 手势识别 ================ */
 
 /** @brief 判断是否为滑动手势 */
 static bool Touch_GestureIsSwipe(GestureID_t gesture_id)
@@ -93,6 +95,8 @@ static GestureID_t Touch_FilterGesture(GestureID_t raw_gesture_id, uint8_t finge
 
     return NOGESTURE;
 }
+
+/* ================ 通信与初始化 ================ */
 
 static Sensor_Status_t Touch_ReadBytes(uint8_t register_address, uint8_t *data_buffer, uint8_t data_length)
 {
@@ -189,6 +193,8 @@ exit:
     Touch_Unlock();
     return ret;
 }
+
+/* ================ 坐标读取 ================ */
 
 /** @brief 对原始坐标应用校准偏移并限制在屏幕范围内
  *  @param raw_x 原始 X 坐标
@@ -301,6 +307,8 @@ exit:
     return ret;
 }
 
+/* ================ 校准与状态查询 ================ */
+
 /** @brief 设置校准偏移；由触摸校准模块在加载或校准完成时推入
  *  @param offset_x 横向偏移，单位像素
  *  @param offset_y 纵向偏移，单位像素
@@ -322,6 +330,8 @@ uint8_t Touch_GetFingerNum(void)
 {
     return s_finger_count;
 }
+
+/* ================ 休眠与唤醒 ================ */
 
 /** @brief 进入触摸屏睡眠模式 */
 Sensor_Status_t Touch_Sleep(void)

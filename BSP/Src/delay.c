@@ -6,6 +6,8 @@
 
 static volatile bool s_dwt_ready = false;
 
+/* ================ DWT 计时初始化 ================ */
+
 void DWT_Init(void)
 {
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk; // 使能调试使能寄存器
@@ -15,15 +17,17 @@ void DWT_Init(void)
     s_dwt_ready = ((DWT->CTRL & DWT_CTRL_CYCCNTENA_Msk) != 0U);
 }
 
+/* ================ 微秒延时 ================ */
+
 /** @brief  延时指定微秒数
  *  @param us 微秒数
  *  @note   如果 DWT 计数器不可用，退化为有上限的忙等，保证不会死循环
  */
 void delay_us(uint32_t us)
 {
-    uint32_t start_cycles;
-    uint32_t delay_cycles;
-    uint32_t guard;
+    uint32_t start_cycles; // 记录当前周期数
+    uint32_t delay_cycles; // 计算目标周期数
+    uint32_t guard;        // 用于循环退出的哨兵值
 
     if ((s_dwt_ready == false) || ((DWT->CTRL & DWT_CTRL_CYCCNTENA_Msk) == 0U))
     {

@@ -4,6 +4,8 @@
 
 #include <string.h>
 
+/* ================ CRC 与记录编解码 ================ */
+
 /** @brief 计算 CRC16（CCITT-FALSE：poly=0x1021, init=0xFFFF, 不反射）
  *  @param data 数据指针
  *  @param length 字节数
@@ -85,6 +87,8 @@ void Eeprom_AppendCrc16(uint8_t *record, uint16_t crc_offset)
 
     Eeprom_WriteU16(&record[crc_offset], crc);
 }
+
+/* ================ EEPROM 记录读写 ================ */
 
 /** @brief 读取一条原始记录；所有持久化模块共用的唯一读取入口
  *  @param addr 记录在 EEPROM 中的起始地址

@@ -11,6 +11,8 @@
 static QueueHandle_t s_input_touch_queue = NULL;   // 输入任务触摸状态队列
 static QueueHandle_t s_input_gesture_queue = NULL; // 输入任务手势事件队列
 
+/* ================ 触摸状态与手势发布 ================ */
+
 /** @brief 把一次触摸采样覆盖写入单槽队列，供 LVGL 输入设备读取
  *  @param touch_info 触摸采样信息
  *  @param finger_count 当前触摸指数量
@@ -36,6 +38,8 @@ static void TaskInput_PublishGesture(GestureID_t gesture_id)
 
     (void)xQueueOverwrite(s_input_gesture_queue, &gesture_id);
 }
+
+/* ================ 任务循环 ================ */
 
 /** @brief 输入任务主循环 */
 static void TaskInput(void *pvParameters)
@@ -68,6 +72,8 @@ static void TaskInput(void *pvParameters)
         vTaskDelay(pdMS_TO_TICKS(TASK_INPUT_PERIOD_MS));
     }
 }
+
+/* ================ 对外接口 ================ */
 
 /** @brief 创建输入任务队列和任务；当前队列承载触摸状态与手势 */
 bool TaskInput_Create(void)

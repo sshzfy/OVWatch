@@ -50,6 +50,8 @@ void UiConfigView_Load(void)
     lv_label_set_text_fmt(ui_BrightnessLabel, "屏幕亮度:%d%%", (int)settings.brightness);
 }
 
+/* ================ 保存请求 ================ */
+
 /** @brief 离开设置页时登记一次保存请求，由显示任务消费后通知后台任务 */
 void UiConfigView_OnExit(void)
 {

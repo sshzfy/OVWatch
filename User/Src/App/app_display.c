@@ -17,6 +17,8 @@ static bool s_wake_touch_active = false; // 唤醒后的接触是否仍在拦截
 static uint8_t s_released_samples = 0U;  // 连续松手采样计数
 static TickType_t s_last_activity = 0U;  // 最近一次触摸活动时间
 
+/* ================ 背光与初始化 ================ */
+
 /** @brief 点亮屏幕并应用当前亮度 */
 static void AppDisplay_BacklightOn(void)
 {
@@ -54,6 +56,8 @@ void AppDisplay_SetBrightness(uint8_t percent)
         Lcd_SetBacklightPercent(settings.brightness);
     }
 }
+
+/* ================ 亮屏状态机 ================ */
 
 /** @brief 设置是否由外部业务保持亮屏
  *  @param enabled true 表示业务进行中，不触发超时熄屏
@@ -120,6 +124,8 @@ bool AppDisplay_Tick(bool touched)
 
     return wake;
 }
+
+/* ================ 状态查询与唤醒 ================ */
 
 /** @brief 唤醒接触尚未完全结束时返回 true，调用方应丢弃本轮手势 */
 bool AppDisplay_ShouldIgnoreGesture(void)

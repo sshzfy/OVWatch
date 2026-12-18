@@ -8,6 +8,8 @@
 #define WDI_PORT GPIOB
 #define WDI_PIN GPIO_PIN_2
 
+/* ================ 看门狗控制 ================ */
+
 void Wdog_Init(void)
 {
     GPIO_InitTypeDef GPIO_InitStruct = {0};

@@ -32,12 +32,7 @@ static AppConfig_t s_config;            // 当前生效配置
 static bool s_config_dirty = false;     // 是否有未落盘的修改
 static uint32_t s_config_dirty_seq = 0; // 每次标记脏递增，用于识别写入期间的再次修改
 
-/** @brief 在临界区内登记一次修改；必须由持有临界区的调用方调用 */
-static void AppConfig_MarkDirtyLocked(void)
-{
-    s_config_dirty = true;
-    s_config_dirty_seq++;
-}
+/* ================ 默认值与合法性 ================ */
 
 /** @brief 填充默认配置
  *  @param settings 输出配置结构体指针
@@ -67,6 +62,8 @@ static bool AppConfig_IsValid(const AppConfig_t *settings)
 
     return settings->timeout_index < APP_CONFIG_TIMEOUT_COUNT;
 }
+
+/* ================ 记录编解码 ================ */
 
 /** @brief 构建一条完整的设置记录
  *  @param record 输出记录缓冲区
@@ -129,6 +126,8 @@ static bool AppConfig_ParseRecord(const uint8_t record[APP_CONFIG_RECORD_SIZE], 
     return AppConfig_IsValid(out);
 }
 
+/* ================ 加载与读取 ================ */
+
 /** @brief 从 EEPROM 加载配置到内部缓存
  *  @return 是否成功加载有效配置记录
  *  @note 只在启动阶段由初始化任务调用，此时还没有其他任务并发访问设置。
@@ -170,6 +169,15 @@ void AppConfig_Get(AppConfig_t *out)
     taskENTER_CRITICAL();
     *out = s_config;
     taskEXIT_CRITICAL();
+}
+
+/* ================ 设置项修改 ================ */
+
+/** @brief 在临界区内登记一次修改；必须由持有临界区的调用方调用 */
+static void AppConfig_MarkDirtyLocked(void)
+{
+    s_config_dirty = true;
+    s_config_dirty_seq++;
 }
 
 /** @brief 设置抬腕亮屏开关 */
@@ -234,6 +242,8 @@ void AppConfig_SetBrightness(uint8_t percent)
     taskEXIT_CRITICAL();
 }
 
+/* ================ 保存状态与落盘 ================ */
+
 /** @brief 是否有未保存的修改 */
 bool AppConfig_IsDirty(void)
 {
@@ -285,6 +295,8 @@ bool AppConfig_Flush(void)
 
     return true;
 }
+
+/* ================ 超时档位换算 ================ */
 
 /** @brief 亮屏时间档位对应的毫秒数
  *  @param timeout_index 亮屏时间档位索引，必须为 AppConfig 中合法配置值

@@ -21,6 +21,8 @@ static bool s_initialized = false;
 static bool s_led_enabled = false;
 static HeartRate_Mode_t s_mode = HEARTRATE_MODE_NONE;
 
+/* ================ 设备锁 ================ */
+
 static uint8_t HeartRate_CreateMutex(void)
 {
     return (BspLock_Ensure(&s_heartrate_lock) == true) ? 1U : 0U;
@@ -35,6 +37,8 @@ static void HeartRate_Unlock(void)
 {
     BspLock_Give(&s_heartrate_lock);
 }
+
+/* ================ LED 与寄存器访问 ================ */
 
 /** @brief 四颗外部绿光 LED，高电平点亮 */
 static void HeartRate_LedApply(bool enabled)
@@ -63,6 +67,8 @@ static Sensor_Status_t HeartRate_ReadRegister(Soft_I2C_t *i2c, uint8_t reg_addr,
 
     return SENSOR_OK;
 }
+
+/* ================ HRS 模式控制 ================ */
 
 /** @brief 在 CONFIGURE 中只保留一种 HRS 模式，并回读确认 */
 static Sensor_Status_t HRSx_Set(Soft_I2C_t *i2c, bool hrs1_enabled, bool hrs2_enabled)
@@ -124,6 +130,8 @@ static Sensor_Status_t HRSx_LED_Disable(Soft_I2C_t *i2c)
 
     return ret;
 }
+
+/* ================ 初始化与复位 ================ */
 
 /** @brief 初始化 EM7028，但不选择 HRS1 或 HRS2 */
 Sensor_Status_t HeartRate_Init(void)
@@ -198,6 +206,36 @@ exit:
     HeartRate_Unlock();
     return ret;
 }
+
+/** @brief 软件复位 EM7028；复位后必须重新初始化 */
+Sensor_Status_t HeartRate_SoftReset(void)
+{
+    Sensor_Status_t ret;
+    Soft_I2C_t *i2c = SensorI2C_Get();
+
+    if ((i2c == NULL) || (i2c->mutex == NULL) || (HeartRate_CreateMutex() == 0U))
+    {
+        return SENSOR_ERR_MUTEX;
+    }
+    if (HeartRate_Lock() == 0U)
+    {
+        return SENSOR_ERR_MUTEX;
+    }
+
+    s_initialized = false;
+    s_mode = HEARTRATE_MODE_NONE;
+    HeartRate_LedApply(false);
+    ret = HeartRate_WriteRegister(i2c, EM7028_REG_SOFT_RESET, EM7028_SOFT_RESET_VALUE);
+    if (ret == SENSOR_OK)
+    {
+        vTaskDelay(pdMS_TO_TICKS(HEART_RATE_RESET_DELAY_MS));
+    }
+
+    HeartRate_Unlock();
+    return ret;
+}
+
+/* ================ 测量控制 ================ */
 
 /** @brief 选择并启动低功耗 HRS2 或高精度 HRS1 模式 */
 Sensor_Status_t HeartRate_Start(HeartRate_Mode_t mode)
@@ -368,6 +406,44 @@ Sensor_Status_t HeartRate_Stop(void)
     return ret;
 }
 
+/** @brief 手动控制外部绿光 LED；高精度启动/停止会自动管理该引脚 */
+Sensor_Status_t HeartRate_LedEnabled(bool enabled)
+{
+    Sensor_Status_t ret;
+
+    if ((HeartRate_CreateMutex() == 0U))
+    {
+        return SENSOR_ERR_MUTEX;
+    }
+    if (HeartRate_Lock() == 0U)
+    {
+        return SENSOR_ERR_MUTEX;
+    }
+
+    if (s_initialized == false)
+    {
+        ret = SENSOR_ERR_NOT_INITIALIZED;
+    }
+    else if (s_led_enabled == enabled)
+    {
+        ret = SENSOR_OK;
+    }
+    else
+    {
+        HeartRate_LedApply(enabled);
+        if (enabled == true)
+        {
+            vTaskDelay(pdMS_TO_TICKS(HEART_RATE_LED_SETTLE_MS));
+        }
+        ret = SENSOR_OK;
+    }
+
+    HeartRate_Unlock();
+    return ret;
+}
+
+/* ================ 状态与数据读取 ================ */
+
 /** @brief 返回当前工作模式 */
 HeartRate_Mode_t HeartRate_GetMode(void)
 {
@@ -441,70 +517,6 @@ Sensor_Status_t HeartRate_ReadData(HeartRate_Data_t *data)
     ret = SENSOR_OK;
 
 exit:
-    HeartRate_Unlock();
-    return ret;
-}
-
-/** @brief 手动控制外部绿光 LED；高精度启动/停止会自动管理该引脚 */
-Sensor_Status_t HeartRate_LedEnabled(bool enabled)
-{
-    Sensor_Status_t ret;
-
-    if ((HeartRate_CreateMutex() == 0U))
-    {
-        return SENSOR_ERR_MUTEX;
-    }
-    if (HeartRate_Lock() == 0U)
-    {
-        return SENSOR_ERR_MUTEX;
-    }
-
-    if (s_initialized == false)
-    {
-        ret = SENSOR_ERR_NOT_INITIALIZED;
-    }
-    else if (s_led_enabled == enabled)
-    {
-        ret = SENSOR_OK;
-    }
-    else
-    {
-        HeartRate_LedApply(enabled);
-        if (enabled == true)
-        {
-            vTaskDelay(pdMS_TO_TICKS(HEART_RATE_LED_SETTLE_MS));
-        }
-        ret = SENSOR_OK;
-    }
-
-    HeartRate_Unlock();
-    return ret;
-}
-
-/** @brief 软件复位 EM7028；复位后必须重新初始化 */
-Sensor_Status_t HeartRate_SoftReset(void)
-{
-    Sensor_Status_t ret;
-    Soft_I2C_t *i2c = SensorI2C_Get();
-
-    if ((i2c == NULL) || (i2c->mutex == NULL) || (HeartRate_CreateMutex() == 0U))
-    {
-        return SENSOR_ERR_MUTEX;
-    }
-    if (HeartRate_Lock() == 0U)
-    {
-        return SENSOR_ERR_MUTEX;
-    }
-
-    s_initialized = false;
-    s_mode = HEARTRATE_MODE_NONE;
-    HeartRate_LedApply(false);
-    ret = HeartRate_WriteRegister(i2c, EM7028_REG_SOFT_RESET, EM7028_SOFT_RESET_VALUE);
-    if (ret == SENSOR_OK)
-    {
-        vTaskDelay(pdMS_TO_TICKS(HEART_RATE_RESET_DELAY_MS));
-    }
-
     HeartRate_Unlock();
     return ret;
 }

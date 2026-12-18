@@ -35,6 +35,8 @@ typedef struct
 static const uint8_t s_touch_cal_magic[4] = {'T', 'C', 'A', 'L'};
 static TouchCalState_t s_touch_cal; // 校准状态缓存
 
+/* ================ 记录编解码 ================ */
+
 /** @brief 偏移是否在允许范围内 */
 static bool TouchCal_ValidOffset(int16_t offset_x, int16_t offset_y)
 {
@@ -101,6 +103,8 @@ static bool TouchCal_SaveRecord(int16_t offset_x, int16_t offset_y)
     return Eeprom_WriteRecordVerified(TOUCH_CAL_RECORD_ADDR, record, sizeof(record));
 }
 
+/* ================ 校准参数加载 ================ */
+
 /** @brief 从 EEPROM 加载校准偏移；失败时保持当前偏移不变
  *  @return true 表示加载到有效记录
  */
@@ -126,6 +130,8 @@ bool TouchCal_Load(void)
     return true;
 }
 
+/* ================ 校准启停 ================ */
+
 /** @brief 开始一次新校准（清空累加状态，但不擦除旧 EEPROM 记录） */
 void TouchCal_Begin(void)
 {
@@ -149,6 +155,8 @@ void TouchCal_End(void)
     AppDisplay_SetStayAwake(false);                                 /* 校准结束，恢复普通熄屏策略 */
     Touch_SetCalOffset(s_touch_cal.offset_x, s_touch_cal.offset_y); /* 恢复已生效的偏移 */
 }
+
+/* ================ 点击采集 ================ */
 
 /** @brief 记录一次点击；集满 5 点后计算偏移并保存
  *  @param screen_x 校准点在屏幕上的 X 坐标
@@ -208,6 +216,8 @@ uint8_t TouchCal_AddPoint(int32_t screen_x, int32_t screen_y)
 
     return s_touch_cal.tap_count;
 }
+
+/* ================ 落盘与状态查询 ================ */
 
 /** @brief 把待写的校准偏移写入 EEPROM 并回读校验
  *  @return true 表示已保存或无需保存
