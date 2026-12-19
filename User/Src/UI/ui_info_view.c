@@ -84,11 +84,11 @@ static void UiInfoView_PercentToText(uint8_t percent, char *out)
 void UiInfoView_Load(void)
 {
     UiInfoView_ResetCache();
-    UiInfoView_Update();
+    UiInfoView_Tick();
 }
 
 /** @brief 刷新 Info 页的系统状态行和栈占用百分比 */
-void UiInfoView_Update(void)
+void UiInfoView_Tick(void)
 {
     uint32_t code;
 

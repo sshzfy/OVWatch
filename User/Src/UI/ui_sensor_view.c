@@ -1,5 +1,7 @@
 #include "ui_sensor_view.h"
 
+#include "app_sensor.h"
+
 #include "lvgl/lvgl.h"
 #include "screens/ui_Environment.h"
 
@@ -102,7 +104,7 @@ static void UiSensorView_RepaintEnvironmentPage(bool reset_range, uint8_t parts)
 }
 
 /** @brief 刷新 Environment 页的温湿度相关控件 */
-void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent)
+static void UiSensorView_RefreshTemperatureHumidity(float temperature_c, float humidity_percent)
 {
     int32_t temperature = UiSensorView_Clamp(UiSensorView_RoundToInt(temperature_c),
                                              UI_SENSOR_TEMP_MIN_C, UI_SENSOR_TEMP_MAX_C);
@@ -125,7 +127,7 @@ void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_
 }
 
 /** @brief 刷新 Environment 页的气压相关控件 */
-void UiSensorView_UpdateBarometer(float barometer_pressure_pa)
+static void UiSensorView_RefreshBarometer(float barometer_pressure_pa)
 {
     int32_t barometer = UiSensorView_Clamp(UiSensorView_RoundToInt(barometer_pressure_pa / UI_SENSOR_PA_PER_HPA),
                                            UI_SENSOR_BAROMETER_MIN_HPA, UI_SENSOR_BAROMETER_MAX_HPA);
@@ -141,8 +143,36 @@ void UiSensorView_UpdateBarometer(float barometer_pressure_pa)
     }
 }
 
-/** @brief 进入环境页时立即使用最近一次缓存的传感器数据强制重绘温湿度和气压控件 */
+/** @brief 刷新 Environment 页温湿度和气压显示；由页面状态机在该页 ACTIVE 时调用 */
+void UiSensorView_Tick(void)
+{
+    AppSensor_Snapshot_t snapshot;
+
+    if (ui_Environment == NULL)
+    {
+        return;
+    }
+
+    AppSensor_Get(&snapshot);
+    if (snapshot.environment_valid == true)
+    {
+        UiSensorView_RefreshTemperatureHumidity(snapshot.temperature, snapshot.humidity);
+    }
+    if (snapshot.barometer_valid == true)
+    {
+        UiSensorView_RefreshBarometer(snapshot.pressure_pa);
+    }
+}
+
+/** @brief 进入环境页时重置缓存并立即从最新快照刷新温湿度和气压控件 */
 void UiSensorView_LoadEnvironmentPage(void)
 {
-    UiSensorView_RepaintEnvironmentPage(true, UI_SENSOR_REPAINT_ALL);
+    if (ui_Environment == NULL)
+    {
+        return;
+    }
+
+    s_temperature_humidity_valid = false;
+    s_barometer_valid = false;
+    UiSensorView_Tick();
 }

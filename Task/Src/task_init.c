@@ -107,7 +107,7 @@ static void TaskInit(void *pvParameters)
 
     /* 首帧刷新前先填一次真实时间：传感器初始化会占用数百毫秒，
      * 否则首页会带着 SquareLine 的占位文本停留到显示任务首次循环 */
-    UiHomeView_UpdateTime();
+    UiHomeView_Tick();
 
     lv_refr_now(NULL); /* 首页初始化完成后立即刷新，减少上电黑屏时间 */
 

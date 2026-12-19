@@ -5,11 +5,8 @@
 #include "lv_port_indev.h"
 #include "task_datasave.h"
 #include "task_input.h"
-#include "task_sensor.h"
 #include "app_touchcal.h"
 #include "ui_navigation.h"
-#include "ui_home_view.h"
-#include "ui_sensor_view.h"
 #include "app_config.h"
 
 #include "lvgl/lvgl.h"
@@ -39,13 +36,11 @@ static uint32_t TaskDisplay_GetLvglDelay(void)
     return delay_ms;
 }
 
-/** @brief 显示任务，只负责 LVGL 主循环、页面导航和滑动手势处理 */
+/** @brief 显示任务，只负责全局显示/输入路由、页面状态机调度和保存请求转发 */
 static void TaskDisplay(void *pvParameters)
 {
     uint32_t lvgl_delay_ms;
     GestureID_t gesture_id;
-    TaskSensor_Environment_t environment_data;
-    TaskSensor_Barometer_t barometer_data;
     TaskInput_TouchState_t touch_state;
     bool touch_pressed;
 
@@ -81,18 +76,7 @@ static void TaskDisplay(void *pvParameters)
             }
         }
 
-        /* 仅显示任务访问 LVGL；温湿度和气压分别消费、分别刷新 */
-        if (TaskSensor_ConsumeEnvironment(&environment_data) == true)
-        {
-            UiHomeView_UpdateTemperatureHumidity(environment_data.temperature, environment_data.humidity);
-            UiSensorView_UpdateTemperatureHumidity(environment_data.temperature, environment_data.humidity);
-        }
-        if (TaskSensor_ConsumeBarometer(&barometer_data) == true)
-        {
-            UiSensorView_UpdateBarometer(barometer_data.pressure_pa);
-        }
-
-        /* 页面状态机：处理状态迁移与延迟回收，只驱动当前页的 on_tick（Home 时间 / Info 状态） */
+        /* 页面状态机：处理状态迁移与延迟回收，并按 ACTIVE 状态驱动页面 tick */
         UiNavigation_Tick();
 
         lvgl_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间

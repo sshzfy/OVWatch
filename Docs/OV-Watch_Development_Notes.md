@@ -40,34 +40,34 @@ UserLib/       LVGL 8.3.11、FreeRTOS、eMPL（DMP）
 
 | 文件 | 职责 |
 |---|---|
-| `ui_home_view.c` / `ui_home_view.h` | 首页时间/日期、当天进度条与温湿度 Arc/标签刷新 |
-| `ui_sensor_view.c` / `ui_sensor_view.h` | 环境页温湿度、气压渲染 |
+| `ui_home_view.c` / `ui_home_view.h` | 首页 `Load/Tick`：时间/日期、当天进度条与最新快照温湿度 Arc/标签刷新 |
+| `ui_sensor_view.c` / `ui_sensor_view.h` | 环境页 `LoadEnvironmentPage/Tick`：从 `app_sensor` 最新快照渲染温湿度、气压 |
 | `ui_clock_view.c` / `ui_clock_view.h` | 时钟页日期编辑器；从滚轮读值并写入 RTC |
-| `ui_config_view.c` / `ui_config_view.h` | 设置页回显；设置项写入；离开页面登记保存请求 |
-| `ui_info_view.c` / `ui_info_view.h` | 详细信息页系统状态与栈占用百分比 |
+| `ui_config_view.c` / `ui_config_view.h` | 设置页回显；设置项写入；离开页面通过 `AppConfig` 登记保存请求 |
+| `ui_info_view.c` / `ui_info_view.h` | 详细信息页 `Load/Tick`：系统状态与栈占用百分比 |
 | `ui_touchcal_view.c` / `ui_touchcal_view.h` | 触摸校准页进度、完成回调与返回动作 |
 | `ui_navigation.c` / `ui_navigation.h` | 页面路由、返回栈、滑动开关判定、页面生命周期状态机（延迟回收/缓存） |
 
 **App 模块对应关系**
 
 - 页面业务：`ui_clock_view.c ↔ app_clock.c`、`ui_config_view.c ↔ app_config.c`、`ui_info_view.c ↔ app_info.c`、`ui_touchcal_view.c ↔ app_touchcal.c`。
-- `ui_home_view.c` 与 `ui_sensor_view.c` 保持纯展示职责，分别使用 `app_clock` 和 Task 层传入的传感器快照数据；`task_sensor.h` / `task_motion.h` 只暴露 Task 自己的快照结构，不传递 BSP 驱动结构体。
-- 共享服务：`app_display.c`（显示电源/熄屏状态机，通过 `AppDisplay_SetStayAwake()` 接收保持亮屏请求）与 `eeprom_record.c`（EEPROM 记录读写与校验工具，App 模块不直接访问 BL24C02F）。
+- `ui_home_view.c` 与 `ui_sensor_view.c` 保持纯展示职责，由当前 `ACTIVE` 页面的 `on_tick` 分别读取 `app_clock` 和 `app_sensor` 最新快照；UI 视图不包含 `task_*.h`，不直接消费 Task 队列。
+- 共享服务：`app_sensor.c`（`AppSensor_Snapshot_t` 合并保存温湿度/气压和独立有效标志，`TaskSensor` 发布、显示任务读取，临界区只保护快照复制）、`app_display.c`（显示电源/熄屏状态机，通过 `AppDisplay_SetStayAwake()` 接收保持亮屏请求）与 `eeprom_record.c`（EEPROM 记录读写与校验工具，App 模块不直接访问 BL24C02F）。
 
-拆分原则：生成文件（`UI/screens/*.c`、`UI/ui_events.c`）只保留控件构建与**一行**业务转发；所有业务逻辑都在 `User/Src/UI/` 下，重新导出 SquareLine 不会丢失功能。检查清单见 [SquareLine_Regeneration_Checklist.md](SquareLine_Regeneration_Checklist.md)。
+拆分原则：生成文件（`UI/screens/*.c`、`UI/ui_events.c`）只保留控件构建与**一行**业务转发；所有业务逻辑都在 `User/Src/UI/` 下，重新导出 SquareLine 不会丢失功能。检查清单见本文附录 A（SquareLine 再生成检查清单）。
 
-- 显示任务独占 LVGL，所有 `lv_*` 只在 `TaskDisplay` 中调用。
+- 显示任务独占 LVGL，所有 `lv_*` 只在显示任务上下文（`TaskDisplay` 及其驱动的页面 `on_tick`）中调用。
 - 输入任务统一采样 CST816 等输入源，通过单槽队列把状态和手势交给显示任务。
 - MPU6050、AHT21、SPL06-001 和 EM7028 共用一条软件 I2C 总线 `sensor_i2c`，用两层互斥锁保护。
 
 ### 1.3 当前构建状态
 
 ```text
-0 Error(s), 21 Warning(s)
-Code=167052 RO-data=233204 RW-data=1320 ZI-data=105744
+0 Error(s), 31 Warning(s)
+Code=167292 RO-data=233204 RW-data=1308 ZI-data=105764
 ```
 
-当前工程完整编译通过。21 条警告构成：LVGL 上游 20 条、`heartrate.c` 1 条。项目自有代码（`Task/`、`User/`、`UI/`、`Core/`）零警告。页面生命周期状态机与 3 页缓存回收已启用；Info 页临时 LVGL 堆测量代码已在 Phase 5 清理，Info 页只显示系统状态和任务栈占用。
+`APP_DEBUG_TASK_STACK_USAGE=1U` 时构建结果为 `Code=168500 RO-data=233272 RW-data=1332 ZI-data=106196`，同为 `0 Error(s), 31 Warning(s)`；最终源码保持 `0U`。当前 31 条警告构成：LVGL 上游 20 条、`heartrate.c` 1 条、`User/Src/UI/ui_navigation.c` 中当前工作区已有的页面表枚举与 `0U` 混用警告 10 条。本次 Active Tick 改造涉及的 Task 和页面视图文件无新增警告。页面生命周期状态机与 3 页缓存回收已启用；Info 页临时 LVGL 堆测量代码已在 Phase 5 清理，Info 页只显示系统状态和任务栈占用。
 
 ---
 
@@ -87,7 +87,7 @@ Code=167052 RO-data=233204 RW-data=1320 ZI-data=105744
 
 ### 2.1.1 True Color Alpha 转 Indexed 8-bit
 
-- 转换脚本：`Docs/lvgl_tc_alpha_to_indexed8.py`，只使用 Python 标准库；完整中文说明见 [LVGL_TrueColorAlpha_to_Indexed8_Guide.md](LVGL_TrueColorAlpha_to_Indexed8_Guide.md)。
+- 转换脚本：`Docs/lvgl_tc_alpha_to_indexed8.py`，只使用 Python 标准库；完整中文说明见本文附录 C（LVGL True Color Alpha 转 Indexed8 指南）。
 - 当前脚本针对 LVGL 16 位色深、`LV_IMG_CF_TRUE_COLOR_ALPHA` 的 C 数组；每个像素为 `RGB565 低字节 + RGB565 高字节 + Alpha`。
 - 转换步骤：
   1. 从 `lv_img_dsc_t` 找到宽高、图片数组和格式；
@@ -123,21 +123,21 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
   - `UiNavigation_LoadPage()`：先创建目标页，失败则保持当前页且不压/出栈；旧页立即 `on_exit` 并转 `LEAVING`；`lv_scr_load_anim()` 后更新当前页；最后执行目标页 `on_enter`。
   - 过渡保护 250 ms；`LEAVING` 宽限期 300 ms；`READY` 页面离开满 1000 ms 后才允许淘汰；目标页创建成功后才压栈，`Back()` 成功后才出栈。
   - 回收开关 `UI_NAV_RECYCLING_ENABLE = 1`，缓存策略为 **3 页**：Home（`PINNED`，常驻且不占淘汰额度）+ 当前页 + 1 个非常驻缓存页（`UI_NAV_CACHE_PAGES = 1`）。切页瞬间可能短暂存在 4 页，下一轮 `Tick` 按离开时间最旧淘汰，先标 `DESTROY_PENDING`，下一轮 `Tick` 才真正 `destroy`。
-  - `UiNavigation_Tick()` 由 `TaskDisplay` 每轮调用：处理 `LEAVING -> READY`、销毁 `DESTROY_PENDING`、缓存淘汰，并只调用当前页的 `on_tick`。
+  - `UiNavigation_Tick()` 由 `TaskDisplay` 每轮调用：处理 `LEAVING -> READY`、销毁 `DESTROY_PENDING`、缓存淘汰，然后遍历页面表，只对 `state == UI_PAGE_STATE_ACTIVE` 且 `on_tick != NULL` 的页面调用 `on_tick`。当前状态机保证同一时刻只有一个 ACTIVE 页面；非活动缓存页不执行 tick。
   - `UiNavigation_DestroyPage()` 拒绝销毁当前活动页；`UiNavigation_DestroyAll()` 仅用于关机/重启停止 UI 的场景。生成文件里的 `UI/ui.c::ui_destroy()` 未使用且漏了 ClockDate，不依赖它。
 - 页面 hook 与重建回填：
 
 | 页面 | on_enter | on_exit | on_tick | 说明 |
 |---|---|---|---|---|
-| Home | `UiHomeView_Load()` | — | `UiHomeView_UpdateTime()` | `Load` 重置时间/日期缓存，刷新时间并从 Home 自身缓存回填温湿度 Arc/标签 |
+| Home | `UiHomeView_Load()` | — | `UiHomeView_Tick()` | `Load` 重置时间/日期和温湿度缓存并同步最新时钟/快照；`Tick` 刷新时间及 `environment_valid` 的 Home 温湿度 Arc/标签 |
 | ClockDate | `UiClockDateView_LoadClockDateEditor()` | — | — | 重建后重新回填 roller |
-| Environment | `UiSensorView_LoadEnvironmentPage()` | — | — | 从最近缓存重绘温湿度/气压 Bar |
-| Config | `UiConfigView_Load()` | `UiConfigView_OnExit()` | — | 进入时从 AppConfig 回显；离开时登记保存请求 |
-| Info | `UiInfoView_Load()` | — | `UiInfoView_Update()` | `Load` 重置“上次显示值”缓存并立即刷新；`Update` 按变化刷新状态与栈占用 |
+| Environment | `UiSensorView_LoadEnvironmentPage()` | — | `UiSensorView_Tick()` | `Load` 重置有效缓存并从最新快照立即刷新；`Tick` 按两个有效标志刷新温湿度/气压 Bar 与文本 |
+| Config | `UiConfigView_Load()` | `UiConfigView_OnExit()` | — | 进入时从 AppConfig 回显；离开时调用 `AppConfig_RequestSave()` 登记保存请求 |
+| Info | `UiInfoView_Load()` | — | `UiInfoView_Tick()` | `Load` 重置“上次显示值”缓存并调用 `Tick`；`Tick` 按变化刷新状态与栈占用 |
 | TouchCal | `UiTouchCalView_Load()` | — | — | 进入时配置目标框并重置进度；300 ms 定时器与返回动作在视图内管理 |
 | Timer / Heartrate / Compass | 预留 | 预留 | 预留 | 业务未接入，各视图头文件与页面表只保留接口位置注释，不提供空实现 |
 
-- 重建回填要点：`UiHomeView_RepaintTemperatureHumidity()` 是 Home 页 Arc/标签的统一绘制入口，首次有效数据时设置 Arc 范围（Home 页生成代码中的 Arc 默认量程为 0–100）；`UiHomeView_Load()` 重置时间/日期缓存并从 Home 自身缓存强制重绘时间与温湿度，供页面重建/重新进入时兜底；`UiInfoView_Load()` 重置“上次显示值”缓存并立即刷新。Home 常驻不销毁后不再保存 Home 屏幕指针缓存。`UiNavigation_GoTo()` 返回是否切换成功，供触摸校准入口判断是否真正进入了校准页。
+- 重建回填要点：`UiHomeView_RepaintTemperatureHumidity()` 是 Home 页 Arc/标签的统一绘制入口，首次有效数据时设置 Arc 范围（Home 页生成代码中的 Arc 默认量程为 0–100）；`UiHomeView_Load()` 重置时间/日期和温湿度缓存并调用 `UiHomeView_Tick()`，从当前时钟与 `app_sensor` 最新快照强制重绘时间与温湿度，供页面重建/重新进入时兜底；`UiSensorView_LoadEnvironmentPage()` 重置有效缓存并调用 `UiSensorView_Tick()` 立即同步最新快照；`UiInfoView_Load()` 重置“上次显示值”缓存并立即刷新。Home 常驻不销毁后不再保存 Home 屏幕指针缓存。`UiNavigation_GoTo()` 返回是否切换成功，供触摸校准入口判断是否真正进入了校准页。
 - 导航规则：
   - Home 上滑 / 右滑 -> Setting；
   - 非 Home 右滑 -> 返回上一页；
@@ -153,9 +153,9 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 | 任务 | 优先级 | 栈 | 周期 | 职责 |
 |---|---:|---:|---:|---|
 | TaskInit | 4 | 2048 words | 启动一次 | 板级硬件初始化、LVGL/UI 初始化与首帧刷新、创建其他任务、删除自身 |
-| TaskDisplay | 3 | 2048 words | 5~30 ms | 只跑 LVGL 主循环、页面导航、滑动手势 |
+| TaskDisplay | 3 | 2048 words | 5~30 ms | 只跑 LVGL 主循环、页面导航、滑动手势和全局保存请求转发；不消费传感器队列、不直接刷新页面 |
 | TaskInput | 2 | 512 words | 10 ms | CST816 等输入源采样、手势门控、发布状态 |
-| TaskSensor | 1 | 256 words | 5 分钟 | AHT21 温湿度和 SPL06 气压读取并发布最新值 |
+| TaskSensor | 1 | 256 words | 5 分钟 | AHT21 温湿度和 SPL06 气压读取，成功后直接发布合并快照到 `app_sensor` |
 | TaskMotion | 1 | 256 words | 20 ms（待定） | MPU6050 FIFO 读取并发布最新值 |
 | TaskDatasave | 1 | 256 words | 通知驱动，1 s 兜底 | EEPROM 唯一写入者 |
 | Idle | 0 | 128 words | 事件驱动 | 静态分配 |
@@ -168,11 +168,11 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
   2. `TouchCal_Load` -> `UiTouchCalView_Start`：后者内部 `TouchCal_Begin()` 会把驱动侧偏移清零，顺序反了会丢掉已保存的校准值。
   3. `TaskInput_Create` -> `lv_port_indev_init`：输入设备的 `read_cb` 依赖输入队列。
   4. `TouchCal_Load` -> `lv_refr_now`：校准偏移必须在首帧前生效。
-- **首帧提前到传感器初始化之前**：`lv_refr_now(NULL)` 在 `SensorI2C_Init()` 之前执行，把 MPU6050 的 DMP 固件加载（全流程最慢的一段）挡在用户感知之外。首帧前先调用 `UiHomeView_UpdateTime()` 填入真实时间，否则首页会带着 SquareLine 占位文本（`23:59`、`12-30 Turs.`）停留数百毫秒。
+- **首帧提前到传感器初始化之前**：`lv_refr_now(NULL)` 在 `SensorI2C_Init()` 之前执行，把 MPU6050 的 DMP 固件加载（全流程最慢的一段）挡在用户感知之外。首帧前先调用 `UiHomeView_Tick()` 填入真实时间（此时 `app_sensor` 全为无效，只刷新时间），否则首页会带着 SquareLine 占位文本（`23:59`、`12-30 Turs.`）停留数百毫秒。
 
 - 输入 -> 显示：单槽触摸状态队列 + 单槽手势队列；后续按键事件可继续在输入任务内扩展。
-- 温湿度 -> 显示：单槽 AHT21 最新值队列，显示任务消费后刷新首页 Arc 和环境页温湿度区域。
-- 气压 -> 显示：独立单槽气压队列，显示任务消费后只刷新环境页气压 Bar 和文本。
+- 温湿度/气压 -> 显示：`TaskSensor` 读取 AHT21 和 SPL06 成功后更新任务局部 `AppSensor_Snapshot_t` 并调用 `AppSensor_Publish()`；`TaskDisplay` 和页面 tick 只通过 `AppSensor_Get()` 读取最新合并快照；传感器不再使用队列。
+- `app_sensor` 的临界区只保护整份快照复制；AHT21/SPL06 单路失败时保留该路上次有效值和有效标志，不清除另一路数据。
 - AHT21 和 SPL06 周期相同、共用传感器总线，合并为一个 `TaskSensor`；AHT21 的 80~200 ms 测量等待在 5 分钟周期下不影响气压读取。
 - 运动传感器 -> 后续动作：单槽 MPU6050 最新值队列，当前只发布数据，尚未接入抬腕/计步动作。
 - AHT21 和 MPU6050 使用独立任务及周期，慢速 AHT21 测量不会阻塞高频 MPU6050 读取。
@@ -242,14 +242,14 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 
 ### 2.7 系统状态显示
 
-- `User/Src/App/app_info.c` + `User/Inc/App/app_info.h` 保存最近一次错误码（并同时提供任务栈占用统计）；完整使用指南见 [System_Status_Usage.md](System_Status_Usage.md)。
+- `User/Src/App/app_info.c` + `User/Inc/App/app_info.h` 保存最近一次错误码（并同时提供任务栈占用统计）；完整使用指南见本文附录 B（系统状态显示使用指南）。
 - 任意普通任务可调用 `AppStatus_Report(code)` 上报错误码，`code` 为 0 时表示恢复正常。
 - 状态存储在单个 `volatile uint32_t` 中。Cortex-M4 上对齐 32 位读写是原子的，因此不需要临界区；上报方只赋值，显示任务只读取。
 - 状态显示在“设置 -> 详细信息”页面底部：绿色“系统状态:正常”或红色“系统状态:故障 E<code>”。
-- 上报函数不操作 LVGL；显示任务每轮调用 `UiInfoView_Update()`，由它填充 `ui_Info` 页的 `ui_StatusLabel` 和 `ui_SystemLabel`。
+- 上报函数不操作 LVGL；页面状态机在 Info 页处于 `ACTIVE` 时通过 `on_tick` 调用 `UiInfoView_Tick()`，由它填充 `ui_Info` 页的 `ui_StatusLabel` 和 `ui_SystemLabel`。
 - Info 页的 `ui_StatusLabel` / `ui_SystemLabel` 是生成文件中的占位标签，由 `ui_info_view.c` 在运行时填充；重新导出时必须保留这两个控件和可垂直滚动的 `ui_Panel3`。
 - **只在失败路径上报**：成功路径不再写状态码（2026-12-08 清理）。早期版本在 AHT21 初始化成功、任务创建成功、每轮读取成功时也上报，导致首页长期停留 `E41`/`E43` 红点并持续重绘；该临时轨迹已删除。
-- **错误码用枚举定义**：码值集中在 `User/Inc/App/app_info.h` 的 `AppStatus_Code_t`，调用点不再写裸数字。固定码 1–8；区间基址 30/50/70/80/100，前四段各 10 个值，MPU 段为 100–129。
+- **错误码用枚举定义**：码值集中在 `User/Inc/App/app_info.h` 的 `AppStatus_Code_t`，调用点不再写裸数字。固定码 1–8（其中 2、4 随传感器队列移除而废弃为空号）；区间基址 30/50/70/80/100，前四段各 10 个值，MPU 段为 100–129。
 
 **栈占用百分比与栈溢出检测**
 
@@ -264,9 +264,7 @@ python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
 | 错误码 | 枚举名 | 含义 |
 |---|---|---|
 | 1 | `APP_STATUS_SENSOR_I2C_INIT` | SensorI2C 初始化失败 |
-| 2 | `APP_STATUS_AHT_QUEUE` | AHT21 队列创建失败 |
 | 3 | `APP_STATUS_SENSOR_TASK` | 传感器任务创建失败（AHT21/气压共用） |
-| 4 | `APP_STATUS_BARO_QUEUE` | 气压计队列创建失败 |
 | 7 / 8 | `APP_STATUS_MOTION_QUEUE` / `APP_STATUS_MOTION_TASK` | 运动任务队列 / 任务创建失败 |
 | 30+`rc` | `APP_STATUS_AHT_READ_BASE` | AHT21 读取返回通用错误（见下方码表） |
 | 50+`rc` | `APP_STATUS_AHT_INIT_BASE` | AHT21 初始化返回通用错误 |
@@ -616,7 +614,7 @@ SquareLine 的滚轮是静态字符串，运行期重建会覆盖导出的原始
 - 持久化模块只维护内存状态与"待写"标志，提供幂等的 `bool Xxx_Flush(void)`：干净时立即返回 `true`，不产生任何 I2C 事务。
 - 所有持久化记录统一经 `eeprom_record.c` 的 `Eeprom_ReadRecord()` / `Eeprom_WriteRecordVerified()` 访问 BL24C02F；`app_config` 与 `app_touchcal` 的公开头文件不再传递 EEPROM 记录布局或驱动头文件。
 - 数据变化处只置内存脏标志；需要尽快落盘时由**显示任务**调用 `TaskDatasave_Request()`，它发一次任务通知，不做 I/O。
-  - UI 层不直接依赖任务层：离开 Config 页时由页面表的 `on_exit` 调用 `UiConfigView_OnExit()` 登记保存请求，`TaskDisplay` 每轮调用 `UiConfigView_TakeSaveRequest()` 取走标志后再通知后台任务。
+  - UI 层不直接依赖任务层：离开 Config 页时由页面表的 `on_exit` 调用 `UiConfigView_OnExit()`，后者调用 `AppConfig_RequestSave()` 登记保存请求；`TaskDisplay` 每轮调用 `AppConfig_TakeSaveRequest()` 取走标志后再通知后台任务。
 
 ```c
 /* Task/Src/task_datasave.c */
@@ -673,7 +671,7 @@ if (s_settings_dirty_seq == seq_before)   /* 期间无人改动才清账 */
 
 空白 EEPROM 首次启动时 `AppConfig_Load()` 回落默认值并置脏，但此时还没有任何用户操作，没人会调用 `Request()`。因此 `TaskDatasave_Create()` 在创建任务后主动请求一次，保证默认记录能写进去。
 
-`TaskDatasave_Create()` 必须在 `TaskDisplay_Create()` 之前调用：`TaskDisplay` 每轮会把 `UiConfigView_TakeSaveRequest()` 取到的请求转成 `TaskDatasave_Request()`，若保存任务尚未创建，通知会被静默丢弃。
+`TaskDatasave_Create()` 必须在 `TaskDisplay_Create()` 之前调用：`TaskDisplay` 每轮会把 `AppConfig_TakeSaveRequest()` 取到的请求转成 `TaskDatasave_Request()`，若保存任务尚未创建，通知会被静默丢弃。
 
 **调用链（Keil map 实测）**
 
@@ -866,7 +864,7 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 
 **防回归**
 
-新增 `Docs/SquareLine_Regeneration_Checklist.md`，逐条列出所有生成文件中的手工内容与导出后必须核对的计数。
+新增 SquareLine 再生成检查清单（现并入本文附录 A），逐条列出所有生成文件中的手工内容与导出后必须核对的计数。
 
 ---
 
@@ -1003,7 +1001,7 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 
 ## 五、后续计划
 
-1. **TaskSensor**：周期读取 AHT21，把温湿度快照交给显示任务。
+1. **TaskSensor**：周期读取 AHT21/SPL06，读取成功后直接发布合并快照到 `app_sensor`（已实现）；后续可扩展更多传感器。
 2. **TaskMotion**：周期读取 MPU6050，判断抬腕 / 静止 / 运动状态，驱动屏幕亮灭。
 3. **手腕运动状态**：用 pitch 角 + 加速度判断抬腕，用陀螺角速度模长判断运动/静止。
 4. **RTC 时间显示**：主页时间与日期。
@@ -1014,4 +1012,498 @@ Setting 页的 `UPGLIDE` / `DOWNGLIDE` 保留给 LVGL 原生滚动，不再取�
 9. **抬腕唤醒**：待 `TaskMotion` 完成抬腕判定后，把事件接入 `UiConfigView` 的唤醒路径，受「抬腕亮屏」开关控制。
 10. **Timer / Heartrate / Compass 页面操作**：业务实际接入时，在对应 view 文件实现 `UiTimerView_Load/Tick`、`UiHeartrateView_Start/Stop/Tick`、`UiCompassView_Start/Stop/Tick`，并绑定到 `ui_navigation.c` 页面表预留的 `on_enter/on_exit/on_tick`；页面回调只发起操作请求，不直接创建/删除共享任务。
 
-> 运动功能接入时，建议新增独立任务，不要直接在 `TaskDisplay` 中读传感器；数据通过队列或快照传给显示任务，保持 LVGL 单线程访问。
+> 运动功能接入时，建议新增独立任务，不要直接在 `TaskDisplay` 中读传感器；数据可继续通过队列或应用层快照提供给页面 tick，保持 LVGL 单线程访问。
+
+---
+
+## 附录 A：SquareLine 再生成检查清单
+
+SquareLine Studio 1.6.3 导出会**覆盖** `UI/` 下所有生成文件，包括其中手工加入的调用。
+每次重新导出后，按本清单逐项核对，确认下列手工内容仍然存在。
+
+判断依据：`git diff UI/` 应当只出现「SquareLine 自身的改动」，不应出现「手工调用被删除」。
+
+---
+
+### 1. 必须恢复的 include 与调用
+
+#### `UI/screens/ui_Home.c`
+
+```c
+#include "ui_navigation.h"          // 第 7 行附近
+```
+
+三个图片按钮的回调必须调用导航：
+
+| 控件 | 目标页 |
+|---|---|
+| `ui_TemperatureImgButton` | `UI_PAGE_ENVIRONMENT` |
+| `ui_HumidityImgButton` | `UI_PAGE_ENVIRONMENT` |
+| `ui_HeartrateImgButton` | `UI_PAGE_HEARTRATE` |
+
+#### `UI/screens/ui_Setting.c`
+
+```c
+#include "ui_navigation.h"
+```
+
+8 个菜单项各自调用 `UiNavigation_GoTo()`：
+
+| 控件 | 目标页 |
+|---|---|
+| ClockDate | `UI_PAGE_CLOCK_DATE` |
+| Timer | `UI_PAGE_TIMER` |
+| Calendar | `UI_PAGE_CALENDAR` |
+| Environment | `UI_PAGE_ENVIRONMENT` |
+| Heartrate | `UI_PAGE_HEARTRATE` |
+| Compass | `UI_PAGE_COMPASS` |
+| Config | `UI_PAGE_CONFIG` |
+| Info | `UI_PAGE_INFO` |
+
+> 注意：不要写回 `#include "../User//Inc/UI/ui_navigation.h"`。旧版本使用这个双斜杠相对路径，
+> 从 `UI/screens/` 出发实际解析不到，只靠 IncludePath 中的 `..` 条目侥幸命中。
+> 现已统一为 `#include "ui_navigation.h"`。
+
+#### `UI/screens/ui_Config.c`
+
+```c
+#include "ui_config_view.h"
+#include "ui_touchcal_view.h"
+```
+
+5 个业务回调必须保留并注册到对应事件：
+
+| 回调 | 控件 / 事件 | 调用 |
+|---|---|---|
+| `ui_event_BrightnessSlider` | `ui_BrightnessSlider` / `LV_EVENT_VALUE_CHANGED` | `UiConfigView_SetBrightness((uint8_t)lv_slider_get_value(...))` |
+| `ui_event_AutolockDropdown` | `ui_AutolockDropdown` / `LV_EVENT_VALUE_CHANGED` | `UiConfigView_SetTimeoutIndex((uint8_t)lv_dropdown_get_selected(...))` |
+| `ui_event_WristWakeSwitch` | `ui_WristWakeSwitch` / `LV_EVENT_VALUE_CHANGED` | `UiConfigView_SetWristWake(lv_obj_has_state(..., LV_STATE_CHECKED))` |
+| `ui_event_AlwaysOnSwitch` | `ui_AlwaysOnSwitch` / `LV_EVENT_VALUE_CHANGED` | `UiConfigView_SetAlwaysOn(lv_obj_has_state(..., LV_STATE_CHECKED))` |
+| `ui_event_TouchCalButton` | `ui_TouchCalButton` / `LV_EVENT_CLICKED` | `(void)UiTouchCalView_Start();` |
+
+> SquareLine 导出可能给 `ui_AlwaysOnSwitch` 生成错误的 `LV_EVENT_CLICKED` 回调（切换 `ui_WristWakeSwitch` 的 clickable 标志）；导出后必须替换为上面的 `UiConfigView_SetAlwaysOn` 回调，并确保注册事件为 `LV_EVENT_VALUE_CHANGED`。另需确认 `ui_BrightnessSlider` 范围为 10–100、`ui_BrightnessLabel` 初始文本为 `"屏幕亮度:--%"`。
+> 重新导出若恢复成旧聚合头 `ui_view.h`，必须改回 `ui_config_view.h` + `ui_touchcal_view.h`。
+
+#### `UI/screens/ui_ClockDate.c`
+
+这个页面不需要额外 include；`ui_event_ConfirmButton` 的 `LV_EVENT_CLICKED` 分支必须调用 `ConfirmClockDate(e)`，由 `UI/ui_events.c` 转发到 `User/Src/UI/ui_clock_view.c`。重新导出后请确认回调名未被恢复成旧名，并检查 `ui_DayRoller` 选项（见第 2 节）。
+
+#### `UI/ui_events.c`
+
+文件包含：
+
+```c
+#include "ui_clock_view.h"
+```
+
+`ConfirmClockDate()` 必须保留转发（只有一行）：
+
+```c
+void ConfirmClockDate(lv_event_t *e)
+{
+    (void)e;
+    UiClockDateView_ConfirmFromRollers();
+}
+```
+
+> 历史教训：早期版本把 65 行 RTC 读写直接写在 `ui_events.c` 里，一旦重新导出，
+> 整个时钟设置功能会静默失效。现已迁出。
+
+#### `UI/screens/ui_TouchCal.c`
+
+这个页面是**手工维护**的，不属于标准导出结果。整文件都要检查：
+
+- 头文件只包含 `ui_TouchCal.h`、`ui.h`、`ui_touchcal_view.h`；不要再包含 `app_touchcal.h`、`ui_navigation.h` 或已删除的 `ui_view.h`
+- 页面文件不再包含返回定时器、进度回调、坐标校验或目标框尺寸计算；这些内容都在 `User/Src/UI/ui_touchcal_view.c`
+- `ui_event_TouchCalClicked()` 在 `LV_EVENT_CLICKED` 时只调用 `UiTouchCalView_OnClick()`
+- `ui_TouchCal_screen_init()` 开头保留 `if (ui_TouchCal != NULL) return;` 重入保护，末尾不注册任何回调
+- `ui_TouchCal_screen_destroy()` 先调用 `UiTouchCalView_Deinit()`，再删除屏幕并把所有全局指针置 `NULL`
+- 页面表的 TouchCal 项 `on_enter` 必须是 `UiTouchCalView_Load()`（在 `User/Src/UI/ui_navigation.c`）
+
+> 页面回收启用后，`ui_TouchCal_screen_destroy()` 会在页面离开 1 s 后被调用，必须保证
+> `UiTouchCalView_Deinit()`（内部删除返回定时器并结束校准）和所有全局指针置 NULL 都存在，否则会悬挂指针或残留校准状态。
+
+#### `UI/screens/ui_Info.c`
+
+这个页面在生成结果上手工增加了两个运行时填充的占位控件，重新导出后必须保留：
+
+- `ui_Panel3`：240×280，垂直滚动；
+- `ui_StatusLabel`（y=200）：`ui_info_view.c` 填 `系统状态:正常/故障 E##`；
+- `ui_SystemLabel`（y=230）：`ui_info_view.c` 每秒填 5 个任务的栈占用百分比（第一行总占用）。
+
+`ui_info_view.c` 找不到 `ui_StatusLabel` / `ui_SystemLabel` 时会直接跳过更新，页面只剩静态信息。
+不要再改成“运行时动态创建标签”，否则会和占位标签重叠。
+
+---
+
+### 1.1 页面生命周期相关约定
+
+页面路由、返回栈、3 页缓存回收和所有 `on_enter/on_exit/on_tick` hook 都在 `User/Src/UI/ui_navigation.c` 中，由 SquareLine 重新导出不会覆盖。但生成文件必须满足以下约定，否则回收后重新 `init` 会出问题：
+
+- 11 个页面的 `ui_<Page>_screen_init()` / `ui_<Page>_screen_destroy()` 名称不能改；`ui_navigation.c` 的 `s_pages[]` 直接引用它们。
+- 每个 `ui_<Page>_screen_destroy()` 必须 `lv_obj_del(ui_<Page>)` 并把该页所有屏幕/子控件全局指针置 `NULL`（部分页面还应在 `screen_init` 开头保留 `if (ui_<Page> != NULL) return;`）。
+- 页面业务逻辑仍放在 `User/Src/UI/ui_*_view.c`；`ui_StatusLabel` / `ui_SystemLabel` 只作为 Info 页占位标签，不要在生成文件里加入 LVGL 堆调试文本。
+- `UI/ui.c::ui_destroy()` 是生成函数且漏了 `ui_ClockDate_screen_destroy()`，当前未使用；关闭/重启路径应使用 `UiNavigation_DestroyAll()`，不要依赖 `ui_destroy()`。
+- 页面表 `s_pages[]` 中 Timer/Heartrate/Compass 的 hook 位置为预留注释，实际接入时在 view 层实现再绑定，不需要改生成文件。
+
+---
+
+### 2. 需要修正的导出缺陷
+
+#### `ui_DayRoller` 选项
+
+导出后可能多出 `06 07 08 09 10 11 12` 等错误项（在 `31` 之后）。
+这会让「按索引定位选中日」取到错误日期。请删除多余项，保持 `01`–`31`。
+
+#### 字体与图片
+
+- `ui.h` 中的 `LV_IMG_DECLARE()` 必须与实际存在的 `UI/images/*.c` 一致。
+- 重新导出可能把 `indexed8` 图片还原成 True Color Alpha，导致 flash 显著增大。
+  转换见 `Docs/OV-Watch_Development_Notes.md` 的 2.1 节。
+
+#### `ui_img_bluetooth_png.c`
+
+工程中没有页面使用它，链接器会自动剔除。若导出新增了对它的引用，需一并检查。
+
+---
+
+### 3. 导出后必做的检查
+
+```powershell
+# 1. 手工调用是否还在
+Select-String -Path UI/screens/*.c,UI/ui_events.c -Pattern 'UiNavigation_GoTo|UiConfigView_|UiTouchCalView_|UiClockDateView_'
+
+# 2. 是否混入了坏的相对路径
+Select-String -Path UI/screens/*.c,UI/*.c -Pattern '\.\./User'
+# 期望：无输出
+
+# 3. Keil 工程是否仍包含全部 UI 源文件
+Select-String -Path MDK-ARM/Project3_OVWatch.uvprojx -Pattern 'User\\Src\\UI'
+
+# 4. Info 页的状态/栈占用占位控件是否还在
+Select-String -Path UI/screens/ui_Info.c -Pattern 'ui_StatusLabel|ui_SystemLabel|ui_Panel3'
+
+# 5. 页面表的 init/destroy 引用是否都能在生成文件中找到
+Select-String -Path User/Src/UI/ui_navigation.c -Pattern 'ui_.*_screen_(init|destroy)'
+```
+
+期望计数（2026-12 现状）：
+
+| 文件 | 手工调用处数 |
+|---|---:|
+| `ui_Home.c` | 3 |
+| `ui_Setting.c` | 8 |
+| `ui_Config.c` | 5 |
+| `ui_ClockDate.c` | 0（业务已迁到 `ui_clock_view.c`） |
+| `ui_TouchCal.c` | 2 |
+| `ui_Info.c` | 0（`ui_StatusLabel`/`ui_SystemLabel` 为手工占位标签，非函数调用） |
+| `ui_events.c` | 1 |
+
+---
+
+### 4. 编译验证
+
+```powershell
+cmd /c "D:\Keil5\UV4\UV4.exe -r MDK-ARM\Project3_OVWatch.uvprojx -j0 -o tmp\build.log" 2>&1 | Out-Null
+Select-String -Path 'MDK-ARM/Project3_OVWatch/Project3_OVWatch.build_log.htm' -Pattern 'Error\(s\)|Program Size'
+```
+
+要求：`0 Error(s)`，且项目自有文件（`BSP/`、`Task/`、`User/`、`UI/`）没有新增警告。
+
+---
+
+## 附录 B：系统状态显示使用指南
+
+> 适用工程：OV-Watch（STM32F411 + FreeRTOS + LVGL 8.3）
+>
+> 相关文件：`User/Inc/App/app_info.h`、`User/Src/App/app_info.c`、
+> `User/Src/UI/ui_info_view.c`
+
+### 1. 功能说明
+
+`app_info` 中的状态部分保存最近一次错误码，Info（详细信息）页把它显示为“系统状态”行：
+
+- 无错误：绿色 `系统状态:正常`；
+- 有错误：红色 `系统状态:故障 E<code>`，例如 `故障 E35`；
+- 上报函数可以在任意普通任务中调用；
+- 只有显示任务可以执行 LVGL 绘制，避免跨任务访问 LVGL；
+- 只保留最后一次错误码，不保存历史记录；
+- Info 页底部在开启调试开关时显示 5 个任务的栈占用百分比，第一行是总占用。
+
+Info 页的 `ui_StatusLabel` / `ui_SystemLabel` 是 `UI/screens/ui_Info.c` 里的占位标签，
+由 `ui_info_view.c` 在运行时填充；重新导出 SquareLine 时必须保留这两个控件和可垂直滚动的 `ui_Panel3`。
+
+### 2. 文件与工程配置
+
+| 文件 | 作用 |
+|---|---|
+| `User/Inc/App/app_info.h` | 错误码枚举、任务栈占用百分比结构体与对外接口 |
+| `User/Src/App/app_info.c` | 单字状态存储（无锁）；`uxTaskGetSystemState()` 读取、百分比换算与 1 秒缓存 |
+| `User/Inc/UI/ui_info_view.h` | `UiInfoView_Load()` / `UiInfoView_Tick()` 声明 |
+| `User/Src/UI/ui_info_view.c` | Info 页状态行与栈占用百分比填充 |
+| `UI/screens/ui_Info.c` | 生成文件中的状态/栈占用占位标签 |
+| `Task/Src/task_display.c` | 调用 `UiNavigation_Tick()`；Info 页处于 ACTIVE 时由页面状态机通过 `on_tick` 调度 `UiInfoView_Tick()` |
+
+Keil 工程配置：
+
+- `app_info.c` 位于 `Application/User/App` 分组；
+- `ui_info_view.c` 位于 `Application/User/App` 分组（与其它视图文件一起）；
+- 头文件搜索路径包含 `User/Inc/App` 和 `User/Inc/UI`；
+- `FreeRTOSConfig.h` 中 `configUSE_TRACE_FACILITY = 1`（栈占用百分比显示的前提）。
+
+业务代码直接包含：
+
+```c
+#include "app_info.h"
+```
+
+#### 2.1 调试开关：任务栈占用可视化
+
+任务栈占用统计与 Info 页显示是可选调试功能，开关在 `User/Inc/App/app_info.h`：
+
+```c
+#define APP_DEBUG_TASK_STACK_USAGE 0U  /* 0=关闭；调试时改为 1U 启用 */
+```
+
+- `1U`（调试开启）：编译 `AppTaskStats_GetStackUsage()` 与 `ui_info_view.c` 的栈占用文本，Info 页显示 `total usage / Display / Input / Sensor / Motion / Datasave`，需要 `configUSE_TRACE_FACILITY = 1`。
+- `0U`（当前工程配置）：`AppTaskStats_*` 的类型、实现和静态缓存全部不编译，`ui_info_view.c` 隐藏生成的 `ui_SystemLabel` 占位标签，Info 页只显示“系统状态”；不再调用 `uxTaskGetSystemState()`。
+
+修改开关后需要完整重新编译；当前工程 `FreeRTOSConfig.h` 的 `configUSE_TRACE_FACILITY` 保持为 1，即使关闭调试开关也不影响功能（仅不再使用该统计）。
+
+### 3. 对外接口
+
+| 接口 | 调用上下文 | 说明 |
+|---|---|---|
+| `AppStatus_Report(uint32_t code)` | 任意普通任务 | 写入错误码；`0` 表示恢复正常 |
+| `AppStatus_Get(void)` | 显示任务 | 读取当前错误码 |
+| `AppTaskStats_GetStackUsage(AppTaskStats_t *out)` | 显示任务 | 开启 `APP_DEBUG_TASK_STACK_USAGE` 时可用；读取 6 个栈占用百分比（总 + 5 任务） |
+| `UiInfoView_Tick(void)` | 仅显示任务 | 填充 Info 页状态行和栈占用百分比 |
+
+#### 3.1 上报错误码
+
+```c
+#include "app_info.h"
+
+if (SensorI2C_Init() == false)
+{
+    AppStatus_Report(APP_STATUS_SENSOR_I2C_INIT);
+}
+```
+
+带返回值的情况使用区间基址加 `Sensor_Status_t`：
+
+```c
+AppStatus_Report((uint32_t)APP_STATUS_AHT_READ_BASE + (uint32_t)read_result);
+```
+
+`code` 为 `0` 表示恢复正常：
+
+```c
+AppStatus_Report(0U);
+```
+
+`AppStatus_Report()` 只做一次赋值，不操作 LVGL，可以在任意普通任务中调用。
+多次连续上报时，后面的错误码会覆盖前面的错误码，只保留最新值。
+
+#### 3.2 在显示任务中刷新
+
+`UiInfoView_Tick()` 只能在显示任务中调用，并由页面状态机在 Info 页处于 `ACTIVE` 时通过页面表的 `on_tick` 调度：
+
+```c
+/* 页面表中 Info 页的绑定 */
+{&ui_Info, ui_Info_screen_init, ui_Info_screen_destroy,
+ UiInfoView_Load, NULL, UiInfoView_Tick, "Info", 0U}
+```
+
+`TaskDisplay` 每轮调用 `UiNavigation_Tick()`；状态机完成状态迁移、销毁和缓存淘汰后，遍历所有 `ACTIVE` 页面并执行其 `on_tick`。缓存中的非活动 Info 页不会刷新。`UiInfoView_Load()` 重置缓存后也会立即调用一次 `UiInfoView_Tick()`。
+
+首次进入 Info 页后才会填充占位标签。在此之前上报的错误码会保留，
+进入页面后的下一轮刷新会显示出来。页面回收后 `ui_Info` 变成新对象时，
+`ui_info_view.c` 通过指针比较重置缓存并重新填充。
+
+#### 3.3 栈占用百分比
+
+开启 `APP_DEBUG_TASK_STACK_USAGE`（调试时设为 `1U`）时，`UiInfoView_Tick()` 还会调用 `AppTaskStats_GetStackUsage()`，把 6 个百分比写入 `ui_SystemLabel`：
+
+```text
+总占用:21%
+Display:17%
+Input:16%
+Sensor:30%
+Motion:26%
+Datasave:53%
+```
+
+每个任务 = (配置栈大小 - `usStackHighWaterMark`) / 配置栈大小 × 100%；
+总占用 = 实际统计到的任务已用栈之和 / 这些任务栈大小之和 × 100%，不是各任务百分比的简单相加；任务缺失时只统计实际存在的任务。
+任务未创建或统计不到时显示 `--`。
+`AppTaskStats_GetStackUsage()` 内部最多每秒调用一次 `uxTaskGetSystemState()`，其余时间返回缓存。
+前提是 `FreeRTOSConfig.h` 中 `configUSE_TRACE_FACILITY = 1`。关闭调试开关后不调用该接口，`ui_SystemLabel` 会被隐藏。
+
+### 4. 使用约束
+
+1. `AppStatus_Report()` 可以在其它任务中调用，但不要在中断服务函数中调用。
+2. 不要在其他任务中直接调用 `lv_*`，也不要调用 `UiInfoView_Tick()`。
+3. 只保留最后一次错误码；后上报的覆盖先上报的。
+4. 状态只显示在 Info 页，首页不再显示诊断标记。
+5. 故障码会一直保留，直到下一次故障覆盖或调用 `AppStatus_Report(0U)` 清除。
+6. 新增传感器或阶段时，应统一在 `AppStatus_Code_t` 中分配号段，避免同一个号码表示不同故障。
+7. 栈占用百分比每秒刷新一次；只在显示任务调用 `UiInfoView_Tick()` 时读取。
+8. `configUSE_TRACE_FACILITY = 1` 是栈占用百分比显示的前提。
+
+### 5. 当前错误码表
+
+码值定义在 `User/Inc/App/app_info.h` 的 `AppStatus_Code_t`，调用点使用枚举名，不再写裸数字。`rc` 表示 `Sensor_Status_t`：1=设备锁、2=I2C、3=ID、4=未就绪、5=未初始化、6=参数、7=CRC、8=超时；MPU 初始化还可能返回 `MPU_ErrorCode_t` 的 16~25。
+
+| 代码 | 枚举名 | 含义 |
+|---|---|---|
+| 0 | — | 恢复正常（`AppStatus_Report(0)`） |
+| 1 | `APP_STATUS_SENSOR_I2C_INIT` | 传感器公共 I2C 初始化失败 |
+| 3 | `APP_STATUS_SENSOR_TASK` | 传感器任务创建失败（AHT21/气压共用） |
+| 7 | `APP_STATUS_MOTION_QUEUE` | 运动任务队列创建失败 |
+| 8 | `APP_STATUS_MOTION_TASK` | 运动任务创建失败 |
+| 30+`rc` | `APP_STATUS_AHT_READ_BASE` | AHT21 读取返回通用错误 |
+| 50+`rc` | `APP_STATUS_AHT_INIT_BASE` | AHT21 初始化返回通用错误 |
+| 70+`rc` | `APP_STATUS_BARO_READ_BASE` | 气压读取返回通用错误 |
+| 80+`rc` | `APP_STATUS_BARO_INIT_BASE` | 气压初始化返回通用错误 |
+| 100+`rc` | `APP_STATUS_MPU_INIT_BASE` | MPU6050 初始化返回具体阶段（通用错误或 `MPU_ERR_*`） |
+
+例：AHT21 读取 CRC 校验失败上报 `37`（30+7）；AHT21 初始化 I2C 失败上报 `52`（50+2）；MPU 加载 DMP 固件失败上报 `120`（100+20）；MPU 自检采样 I2C 错误上报 `102`（100+2）。
+
+**码段分配约定**
+
+| 区间 | 用途 |
+|---|---|
+| 1–8 | 启动阶段固定故障（2、4 随传感器队列移除废弃为空号） |
+| 30–39 | AHT21 读取 |
+| 50–59 | AHT21 初始化 |
+| 70–79 | 气压读取 |
+| 80–89 | 气压初始化 |
+| 100–129 | MPU6050 初始化 |
+
+新增传感器或阶段时，在 `AppStatus_Code_t` 里分配新的 10 值区间，不要复用已占用的号段。成功路径不再上报状态码（2026-12-08 清理）。
+
+MPU 自检的某个轴不通过时（常见于启动时设备被移动或克隆芯片），`MPU_DMP_Init()` 仍返回成功，不显示故障码；本次不写零偏，由 `DMP_FEATURE_GYRO_CAL` 在静止后自动校准。原始自检位图保存在 `g_mpu_self_test_result`：bit0=陀螺失败、bit1=加速度计失败、0=自检采样阶段 I2C 错误、0xFF=未运行到自检；只有 I2C 错误会让初始化返回 `SENSOR_ERR_I2C`。
+
+### 6. 新增错误码的建议流程
+
+1. 在 `AppStatus_Code_t` 里分配码值：固定故障用具体名字，带返回值的用 `*_BASE + rc`。
+2. 在真正可能失败的调用之后立即上报，不要只在上层统一上报。
+3. 如果模块能够自动恢复，在恢复成功后调用 `AppStatus_Report(0U)`。
+4. 调用处使用枚举名，例如 `AppStatus_Report(APP_STATUS_BARO_READ_BASE + (uint32_t)result);`。
+5. 重新编译并烧录，进入“设置 -> 详细信息”，观察“系统状态”行最终稳定显示的内容。
+
+### 7. 常见问题
+
+#### 7.1 Info 页没有状态行
+
+依次检查：
+
+1. `TaskDisplay` 是否正在运行；
+2. Info 页是否已经创建（`ui_Info != NULL`）；
+3. 页面状态机是否在 Info 页 ACTIVE 时通过 `on_tick` 调用了 `UiInfoView_Tick()`；
+4. 是否进入了“设置 -> 详细信息”页面。
+
+#### 7.2 状态一直停留在旧数值
+
+当前只显示“最后一次上报”，不会记录完整历史。请确认：
+
+- 出错任务是否真的执行到了新的 `AppStatus_Report()`；
+- 恢复后是否调用了 `AppStatus_Report(0U)`；
+- 是否有更高优先级的任务长期阻塞显示任务。
+
+#### 7.3 能不能直接在业务任务里显示文字
+
+不能。业务任务只应调用 `AppStatus_Report()`。LVGL 只能在显示任务中访问，否则可能造成显示异常、死机或难以定位的竞态问题。
+
+#### 7.4 为什么不用临界区
+
+状态只有一个对齐的 32 位变量。Cortex-M4 上单次 32 位读写是原子的，读取方最多拿到“旧值”或“新值”，不会读到半个错误码；对“显示最后一个错误码”的语义没有影响。
+
+### 8. 编译检查
+
+修改 `app_info.c/.h`、`ui_info_view.c` 或 Keil 文件分组后，至少执行一次 Keil 编译，并确认：
+
+```text
+0 Error(s)
+```
+
+如果工程仍有上游警告，应确认本次修改的 UI、Task 文件没有新增警告。
+
+---
+
+## 附录 C：LVGL True Color Alpha 转 Indexed8 指南
+
+### 基本用法
+
+以下命令均在工程根目录执行：
+
+```powershell
+cd D:\Code\Keil\Project3_OVWatch
+```
+
+#### 只检查是否可转换
+
+```powershell
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --check
+```
+
+该命令不会生成或修改任何文件，只检查：
+
+- 图片格式；
+- 宽高和数据长度；
+- RGBA 颜色数量；
+- 转换后回读是否逐像素一致。
+
+成功示例：
+
+```text
+foo: 25x25, colors=162, data_size=1649
+Check passed; no file written.
+```
+
+#### 生成新的索引色文件
+
+```powershell
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c
+```
+
+默认输出：
+
+```text
+UI\images\foo_indexed8.c
+```
+
+输出文件中的变量名不变，不要同时把原文件和 `_indexed8.c` 加入编译，否则会出现重复符号。
+
+#### 指定输出文件
+
+```powershell
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c -o .\UI\images\foo_indexed.c
+```
+
+如果目标文件已存在，需要加 `--force`：
+
+```powershell
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --force
+```
+
+#### 原地转换并备份原文件
+
+```powershell
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --in-place --backup
+```
+
+原文件会备份为：
+
+```text
+UI\images\foo.c.bak
+```
+
+确认转换结果无误后再删除备份。
+
+#### LV_COLOR_16_SWAP=1
+
+```powershell
+python .\Docs\lvgl_tc_alpha_to_indexed8.py .\UI\images\foo.c --swap
+```

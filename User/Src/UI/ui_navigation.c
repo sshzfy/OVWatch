@@ -53,7 +53,7 @@ typedef struct
 /* 页面 hook 说明：
  * - on_enter：页面加载后回填数据、启动页面操作；
  * - on_exit：离开页面时停止页面操作（LVGL 对象延迟销毁）；
- * - on_tick：仅当前显示页每轮调用；
+ * - on_tick：处于 ACTIVE 状态的页面每轮调用；非活动缓存页不刷新；
  * - Timer / Heartrate / Compass 业务尚未接入，对应 hook 留空作为预留位置：
  *     Timer     -> UiTimerView_Load / UiTimerView_Tick
  *     Heartrate -> UiHeartrateView_Start / UiHeartrateView_Stop / UiHeartrateView_Tick
@@ -62,17 +62,18 @@ typedef struct
  */
 static const UiNavigation_PageDef_t s_pages[UI_PAGE_COUNT] =
     {
-        {&ui_Home, ui_Home_screen_init, ui_Home_screen_destroy, UiHomeView_Load, NULL, UiHomeView_UpdateTime, "Home", UI_NAV_PAGE_FLAG_PINNED},
-        {&ui_Setting, ui_Setting_screen_init, ui_Setting_screen_destroy, NULL, NULL, NULL, "Setting", 0U},
-        {&ui_ClockDate, ui_ClockDate_screen_init, ui_ClockDate_screen_destroy, UiClockDateView_LoadClockDateEditor, NULL, NULL, "ClockDate", 0U},
-        {&ui_Calendar, ui_Calendar_screen_init, ui_Calendar_screen_destroy, NULL, NULL, NULL, "Calendar", 0U},
-        {&ui_Timer, ui_Timer_screen_init, ui_Timer_screen_destroy, NULL, NULL, NULL, "Timer", 0U},
-        {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, UiSensorView_LoadEnvironmentPage, NULL, NULL, "Environment", 0U},
-        {&ui_Heartrate, ui_Heartrate_screen_init, ui_Heartrate_screen_destroy, NULL, NULL, NULL, "Heartrate", 0U},
-        {&ui_Compass, ui_Compass_screen_init, ui_Compass_screen_destroy, NULL, NULL, NULL, "Compass", 0U},
-        {&ui_Config, ui_Config_screen_init, ui_Config_screen_destroy, UiConfigView_Load, UiConfigView_OnExit, NULL, "Config", 0U},
-        {&ui_Info, ui_Info_screen_init, ui_Info_screen_destroy, UiInfoView_Load, NULL, UiInfoView_Update, "Info", 0U},
-        {&ui_TouchCal, ui_TouchCal_screen_init, ui_TouchCal_screen_destroy, UiTouchCalView_Load, NULL, NULL, "TouchCal", 0U}};
+        {&ui_Home,        ui_Home_screen_init,        ui_Home_screen_destroy,        UiHomeView_Load,                     NULL,                UiHomeView_Tick,   "Home",        UI_NAV_PAGE_FLAG_PINNED},
+        {&ui_Setting,     ui_Setting_screen_init,     ui_Setting_screen_destroy,     NULL,                                NULL,                NULL,              "Setting",     0U},
+        {&ui_ClockDate,   ui_ClockDate_screen_init,   ui_ClockDate_screen_destroy,   UiClockDateView_LoadClockDateEditor, NULL,                NULL,              "ClockDate",   0U},
+        {&ui_Calendar,    ui_Calendar_screen_init,    ui_Calendar_screen_destroy,    NULL,                                NULL,                NULL,              "Calendar",    0U},
+        {&ui_Timer,       ui_Timer_screen_init,       ui_Timer_screen_destroy,       NULL,                                NULL,                NULL,              "Timer",       0U},
+        {&ui_Environment, ui_Environment_screen_init, ui_Environment_screen_destroy, UiSensorView_LoadEnvironmentPage,    NULL,                UiSensorView_Tick, "Environment", 0U},
+        {&ui_Heartrate,   ui_Heartrate_screen_init,   ui_Heartrate_screen_destroy,   NULL,                                NULL,                NULL,              "Heartrate",   0U},
+        {&ui_Compass,     ui_Compass_screen_init,     ui_Compass_screen_destroy,     NULL,                                NULL,                NULL,              "Compass",     0U},
+        {&ui_Config,      ui_Config_screen_init,      ui_Config_screen_destroy,      UiConfigView_Load,                   UiConfigView_OnExit, NULL,              "Config",      0U},
+        {&ui_Info,        ui_Info_screen_init,        ui_Info_screen_destroy,        UiInfoView_Load,                     NULL,                UiInfoView_Tick,   "Info",        0U},
+        {&ui_TouchCal,    ui_TouchCal_screen_init,    ui_TouchCal_screen_destroy,    UiTouchCalView_Load,                 NULL,                NULL,              "TouchCal",    0U}
+};
 
 static UiPageRuntime_t s_page_runtime[UI_PAGE_COUNT]; // 运行时状态数组
 
@@ -446,7 +447,7 @@ static void UiNavigation_EvictCache(uint32_t now)
     }
 }
 
-/** @brief 页面状态机周期处理：状态迁移、延迟销毁/缓存淘汰，并执行当前页 on_tick
+/** @brief 页面状态机周期处理：状态迁移、延迟销毁/缓存淘汰，并执行所有 ACTIVE 页面 on_tick
  *  @note 由显示任务每轮调用，必须在显示任务上下文执行
  */
 void UiNavigation_Tick(void)
@@ -479,10 +480,14 @@ void UiNavigation_Tick(void)
 
     UiNavigation_EvictCache(now);
 
-    /* 只驱动当前页面的刷新回调 */
-    if (s_pages[s_current_page].on_tick != NULL)
+    /* 驱动所有处于 ACTIVE 状态的页面刷新回调；非活动缓存页不执行 */
+    for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
     {
-        s_pages[s_current_page].on_tick();
+        if ((s_page_runtime[i].state == UI_PAGE_STATE_ACTIVE) &&
+            (s_pages[i].on_tick != NULL))
+        {
+            s_pages[i].on_tick();
+        }
     }
 }
 

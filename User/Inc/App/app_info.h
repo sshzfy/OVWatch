@@ -26,11 +26,9 @@ extern "C"
     typedef enum
     {
         APP_STATUS_SENSOR_I2C_INIT = 1U, // SensorI2C_Init 失败
-        APP_STATUS_AHT_QUEUE = 2U,       // AHT21 队列创建失败
-        APP_STATUS_SENSOR_TASK = 3U,     // 传感器任务创建失败（AHT/气压共用）
-        APP_STATUS_BARO_QUEUE = 4U,      // 气压队列创建失败
-        APP_STATUS_MOTION_QUEUE = 7U,    // 运动任务队列创建失败
-        APP_STATUS_MOTION_TASK = 8U,     // 运动任务创建失败
+        APP_STATUS_SENSOR_TASK = 2U,     // 传感器任务创建失败（AHT/气压共用）
+        APP_STATUS_MOTION_QUEUE = 3U,    // 运动任务队列创建失败
+        APP_STATUS_MOTION_TASK = 4U,     // 运动任务创建失败
 
         APP_STATUS_AHT_READ_BASE = 30U,  // + Sensor_Status_t
         APP_STATUS_AHT_INIT_BASE = 50U,  // + Sensor_Status_t

@@ -8,8 +8,8 @@ extern "C"
 
     /* ================ 详细信息页视图 ================ */
 
-    void UiInfoView_Update(void);
     void UiInfoView_Load(void);
+    void UiInfoView_Tick(void);
 
 #ifdef __cplusplus
 }

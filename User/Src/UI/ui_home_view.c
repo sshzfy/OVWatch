@@ -1,6 +1,7 @@
 #include "ui_home_view.h"
 
 #include "app_clock.h"
+#include "app_sensor.h"
 
 #include "lvgl/lvgl.h"
 #include "screens/ui_Home.h"
@@ -42,7 +43,7 @@ static uint8_t s_last_date_month = 0xFFU;   // 上次刷新的月份
 static uint8_t s_last_date_day = 0xFFU;     // 上次刷新的日期
 
 /** @brief 更新首页时间显示控件 */
-void UiHomeView_UpdateTime(void)
+static void UiHomeView_RefreshTime(void)
 {
     AppClockDate_t clockdate;
     int32_t elapsed_time;
@@ -114,7 +115,7 @@ static void UiHomeView_RepaintTemperatureHumidity(bool set_range, int32_t temper
 /** @brief 刷新 Home 页温湿度 Arc 和标签
  *  @note 数值变化时才重绘；首次有效数据（或重建回填）时设置 Arc 范围
  */
-void UiHomeView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent)
+static void UiHomeView_RefreshTemperatureHumidity(float temperature_c, float humidity_percent)
 {
     int32_t temperature;
     int32_t humidity;
@@ -145,9 +146,28 @@ void UiHomeView_UpdateTemperatureHumidity(float temperature_c, float humidity_pe
     }
 }
 
-/* ================ 页面加载 ================ */
+/* ================ 页面加载与刷新 ================ */
 
-/** @brief 进入首页时重置时间/日期缓存并回填时间与传感器 Arc
+/** @brief 刷新首页时间与温湿度显示；由页面状态机在首页 ACTIVE 时调用 */
+void UiHomeView_Tick(void)
+{
+    AppSensor_Snapshot_t snapshot;
+
+    if (ui_Home == NULL)
+    {
+        return;
+    }
+
+    UiHomeView_RefreshTime();
+
+    AppSensor_Get(&snapshot);
+    if (snapshot.environment_valid == true)
+    {
+        UiHomeView_RefreshTemperatureHumidity(snapshot.temperature, snapshot.humidity);
+    }
+}
+
+/** @brief 进入首页时重置时间/日期和温湿度缓存，并从当前时钟与最新快照回填
  *  @note 页面被销毁重建后控件指针可能复用，必须清空“上次值”缓存强制重绘；
  *        Home 常驻时一般无需重建回填，保留该入口作为兜底。
  */
@@ -163,11 +183,7 @@ void UiHomeView_Load(void)
     s_last_date_year = 0xFFFFU;
     s_last_date_month = 0xFFU;
     s_last_date_day = 0xFFU;
+    s_temperature_humidity_valid = false;
 
-    UiHomeView_UpdateTime();
-
-    if (s_temperature_humidity_valid == true)
-    {
-        UiHomeView_RepaintTemperatureHumidity(true, s_last_temperature, s_last_humidity);
-    }
+    UiHomeView_Tick();
 }

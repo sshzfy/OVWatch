@@ -8,9 +8,8 @@ extern "C"
 
     /* ================ 环境页视图 ================ */
 
-    void UiSensorView_UpdateTemperatureHumidity(float temperature_c, float humidity_percent);
-    void UiSensorView_UpdateBarometer(float barometer_pressure_pa);
     void UiSensorView_LoadEnvironmentPage(void);
+    void UiSensorView_Tick(void);
 
 #ifdef __cplusplus
 }
