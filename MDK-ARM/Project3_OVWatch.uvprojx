@@ -775,6 +775,11 @@
               <FileType>1</FileType>
               <FilePath>..\User\Src\App\app_info.c</FilePath>
             </File>
+            <File>
+              <FileName>app_sensor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\Src\App\app_sensor.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
