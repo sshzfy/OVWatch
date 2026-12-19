@@ -11,8 +11,6 @@
 
 /* ================ 设置页回显 ================ */
 
-static bool s_config_save_requested = false; // 离开设置页后待通知后台落盘
-
 /** @brief 把内存中的设置值回显到设置页控件 */
 void UiConfigView_Load(void)
 {
@@ -23,7 +21,6 @@ void UiConfigView_Load(void)
         return;
     }
 
-    s_config_save_requested = false;
     AppConfig_Get(&settings);
 
     if (settings.wrist_wake == true)
@@ -55,15 +52,7 @@ void UiConfigView_Load(void)
 /** @brief 离开设置页时登记一次保存请求，由显示任务消费后通知后台任务 */
 void UiConfigView_OnExit(void)
 {
-    s_config_save_requested = true;
-}
-
-/** @brief 取走保存请求；没有请求时返回 false */
-bool UiConfigView_TakeSaveRequest(void)
-{
-    bool requested = s_config_save_requested;
-    s_config_save_requested = false;
-    return requested;
+    AppConfig_RequestSave();
 }
 
 /* ================ 设置项写入 ================ */

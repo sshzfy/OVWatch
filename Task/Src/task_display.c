@@ -10,7 +10,7 @@
 #include "ui_navigation.h"
 #include "ui_home_view.h"
 #include "ui_sensor_view.h"
-#include "ui_config_view.h"
+#include "app_config.h"
 
 #include "lvgl/lvgl.h"
 
@@ -98,7 +98,7 @@ static void TaskDisplay(void *pvParameters)
         lvgl_delay_ms = TaskDisplay_GetLvglDelay(); // 获取 LVGL 延迟时间
 
         /* 页面层只登记"离开设置页"保存请求，由显示任务统一转成后台保存请求 */
-        if (UiConfigView_TakeSaveRequest() == true)
+        if (AppConfig_TakeSaveRequest() == true)
         {
             TaskDatasave_Request();
         }

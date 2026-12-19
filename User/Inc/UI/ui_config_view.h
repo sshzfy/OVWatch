@@ -13,7 +13,6 @@ extern "C"
 
     void UiConfigView_Load(void);
     void UiConfigView_OnExit(void);
-    bool UiConfigView_TakeSaveRequest(void);
     void UiConfigView_SetBrightness(uint8_t percent);
     void UiConfigView_SetTimeoutIndex(uint8_t index);
     void UiConfigView_SetWristWake(bool enabled);

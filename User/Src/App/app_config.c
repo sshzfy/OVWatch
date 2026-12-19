@@ -28,9 +28,10 @@ static const uint8_t s_config_magic[6] = {'C', 'O', 'N', 'F', 'I', 'G'};
 
 static const uint32_t s_config_timeout_seconds[APP_CONFIG_TIMEOUT_COUNT] = {5U, 10U, 15U, 30U, 60U};
 
-static AppConfig_t s_config;            // 当前生效配置
-static bool s_config_dirty = false;     // 是否有未落盘的修改
-static uint32_t s_config_dirty_seq = 0; // 每次标记脏递增，用于识别写入期间的再次修改
+static AppConfig_t s_config;                 // 当前生效配置
+static bool s_config_dirty = false;          // 是否有未落盘的修改
+static uint32_t s_config_dirty_seq = 0;      // 每次标记脏递增，用于识别写入期间的再次修改
+static bool s_config_save_requested = false; // 离开 Config 页后待显示任务转发的保存请求
 
 /* ================ 默认值与合法性 ================ */
 
@@ -294,6 +295,22 @@ bool AppConfig_Flush(void)
     taskEXIT_CRITICAL();
 
     return true;
+}
+
+/* ================ 保存请求 ================ */
+
+/** @brief 登记一次尽快落盘请求，由显示任务在离开 Config 页时调用 */
+void AppConfig_RequestSave(void)
+{
+    s_config_save_requested = true;
+}
+
+/** @brief 取走保存请求；没有请求时返回 false */
+bool AppConfig_TakeSaveRequest(void)
+{
+    bool requested = s_config_save_requested;
+    s_config_save_requested = false;
+    return requested;
 }
 
 /* ================ 超时档位换算 ================ */

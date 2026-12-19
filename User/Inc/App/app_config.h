@@ -33,6 +33,8 @@ extern "C"
     void AppConfig_SetAlwaysOn(bool enabled);
     bool AppConfig_IsDirty(void);
     bool AppConfig_Flush(void);
+    void AppConfig_RequestSave(void);
+    bool AppConfig_TakeSaveRequest(void);
     uint32_t AppConfig_GetTimeoutMs(uint8_t timeout_index);
 
 #ifdef __cplusplus
