@@ -27,6 +27,41 @@ void ui_Calendar_screen_init(void)
     lv_obj_set_style_bg_opa(ui_Calendar1, 255, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_border_width(ui_Calendar1, 0, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
+    lv_obj_set_style_bg_color(lv_calendar_get_btnmatrix(ui_Calendar1), lv_color_hex(0x000000),
+                              (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(lv_calendar_get_btnmatrix(ui_Calendar1), 255,
+                            (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_text_color(lv_calendar_get_btnmatrix(ui_Calendar1), lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t) LV_PART_ITEMS | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(lv_calendar_get_btnmatrix(ui_Calendar1), 255,
+                              (lv_style_selector_t) LV_PART_ITEMS | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(lv_calendar_get_btnmatrix(ui_Calendar1), lv_color_hex(0x000000),
+                              (lv_style_selector_t) LV_PART_ITEMS | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(lv_calendar_get_btnmatrix(ui_Calendar1), 255,
+                            (lv_style_selector_t) LV_PART_ITEMS | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(lv_calendar_get_btnmatrix(ui_Calendar1), 0,
+                                  (lv_style_selector_t) LV_PART_ITEMS | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_bg_color(ui_Calendar1_header, lv_color_hex(0x000000),
+                              (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_Calendar1_header, 255, (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_text_color(lv_obj_get_child(ui_Calendar1_header, 0), lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(lv_obj_get_child(ui_Calendar1_header, 0), 255,
+                              (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_text_color(lv_obj_get_child(ui_Calendar1_header, 1), lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(lv_obj_get_child(ui_Calendar1_header, 1), 255,
+                              (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    lv_obj_set_style_text_color(lv_obj_get_child(ui_Calendar1_header, 2), lv_color_hex(0xFFFFFF),
+                                (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_opa(lv_obj_get_child(ui_Calendar1_header, 2), 255,
+                              (lv_style_selector_t) LV_PART_MAIN | LV_STATE_DEFAULT);
+
 }
 
 void ui_Calendar_screen_destroy(void)

@@ -30,14 +30,14 @@ typedef enum
 
 typedef struct
 {
-    lv_obj_t **screen;      // 页面屏幕对象指针,使用二级指针存储屏幕对象,避免编译期取到的 NULL（ui_Home_screen_init 未运行时）无法修改
-    void (*init)(void);     // 页面初始化函数指针
-    void (*destroy)(void);  // 页面销毁函数指针
-    void (*on_enter)(void); // 进入页面：回填数据、启动页面操作
-    void (*on_exit)(void);  // 离开页面：停止页面操作
-    void (*on_tick)(void);  // 当前页每轮刷新
-    const char *name;       // 页面名称
-    uint8_t flags;          // UI_NAV_PAGE_FLAG_*
+    lv_obj_t **screen;             // 页面屏幕对象指针,使用二级指针存储屏幕对象,避免编译期取到的 NULL（ui_Home_screen_init 未运行时）无法修改
+    void (*init)(void);            // 页面初始化函数指针
+    void (*destroy)(void);         // 页面销毁函数指针
+    void (*on_enter)(void);        // 进入页面：回填数据、启动页面操作
+    void (*on_exit)(void);         // 离开页面：停止页面操作
+    void (*on_tick)(void);         // 当前页每轮刷新
+    const char *name;              // 页面名称
+    UiNavigation_PageFlag_t flags; // UI_NAV_PAGE_FLAG_*
 } UiNavigation_PageDef_t;
 
 /* ================ 页面运行时状态 ================ */
@@ -103,29 +103,29 @@ static lv_scr_load_anim_t UiNavigation_GetAnimation(UiPage_t from_page, UiPage_t
 {
     if ((from_page == UI_PAGE_SETTING) && (to_page == UI_PAGE_HOME))
     {
-        return LV_SCR_LOAD_ANIM_OVER_BOTTOM;
+        return LV_SCR_LOAD_ANIM_OVER_BOTTOM; /* 从上往下切 */
     }
 
     if (direction == UI_NAV_BACK)
     {
         if ((from_page != UI_PAGE_HOME) && (to_page == UI_PAGE_SETTING))
         {
-            return LV_SCR_LOAD_ANIM_OVER_RIGHT;
+            return LV_SCR_LOAD_ANIM_OVER_RIGHT; /* 从左往右切 */
         }
     }
     else
     {
         if ((from_page == UI_PAGE_HOME) && (to_page == UI_PAGE_SETTING))
         {
-            return LV_SCR_LOAD_ANIM_OVER_TOP;
+            return LV_SCR_LOAD_ANIM_OVER_TOP; /* 从下往上切 */
         }
         if ((from_page == UI_PAGE_SETTING) && (to_page != UI_PAGE_HOME))
         {
-            return LV_SCR_LOAD_ANIM_OVER_LEFT;
+            return LV_SCR_LOAD_ANIM_OVER_LEFT; /* 从右往左切 */
         }
     }
 
-    return LV_SCR_LOAD_ANIM_FADE_ON;
+    return LV_SCR_LOAD_ANIM_FADE_ON; /* 默认淡入淡出动画 */
 }
 
 /** @brief 是否处于切页过渡保护窗口内 */
@@ -208,12 +208,11 @@ static bool UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
     page_def = &s_pages[page];
 
     /* 目标页未创建时懒创建；DESTROY_PENDING 的页面 screen 仍有效，会被直接复用并取消销毁 */
-    if (*page_def->screen == NULL)
+    if (*(page_def->screen) == NULL)
     {
         page_def->init();
     }
-
-    if (*page_def->screen == NULL)
+    if (*(page_def->screen) == NULL)
     {
         return false; /* 页面初始化失败，不切换，当前页保持 ACTIVE */
     }
@@ -233,21 +232,18 @@ static bool UiNavigation_LoadPage(UiPage_t page, lv_scr_load_anim_t animation)
     }
 
     /* 如果当前页面不是目标页面，才切换页面 */
-    if (lv_scr_act() != *page_def->screen)
+    if (lv_scr_act() != *(page_def->screen))
     {
-        lv_scr_load_anim(*page_def->screen, animation, UI_NAVIGATION_ANIM_MS, 0U, false);
+        lv_scr_load_anim(*(page_def->screen), animation, UI_NAVIGATION_ANIM_MS, 0U, false);
     }
-
     s_current_page = page; // 更新当前页面
     s_page_runtime[page].state = UI_PAGE_STATE_ACTIVE;
     s_page_runtime[page].last_active_ms = now;
     s_page_runtime[page].leave_ms = 0U;
     s_last_transition_ms = now;
-
-    /* on_enter 放在加载之后，保证回调里 lv_scr_act() 已经是目标页 */
     if (page_def->on_enter != NULL)
     {
-        page_def->on_enter();
+        page_def->on_enter(); /* on_enter 放在加载之后，保证回调里 lv_scr_act() 已经是目标页 */
     }
 
     return true;
@@ -265,20 +261,21 @@ bool UiNavigation_GoTo(UiPage_t page)
     {
         return false;
     }
-
     if (UiNavigation_IsTransitionBusy() == true)
     {
         return false;
     }
 
+    /* 记录当前页面，准备压栈
+     * 加载成功后再压栈，失败时历史保持不变
+     */
     previous_page = s_current_page;
-    /* 压栈放到加载成功之后，创建失败不会留下错误的历史记录 */
     if (UiNavigation_LoadPage(page, UiNavigation_GetAnimation(previous_page, page, UI_NAV_FORWARD)) == false)
     {
         return false;
     }
-
     UiNavigation_PushHistory(previous_page);
+
     return true;
 }
 
@@ -299,8 +296,10 @@ void UiNavigation_Back(void)
         return;
     }
 
+    /* 从返回栈弹出上一页
+     * 加载成功后再出栈，失败时历史保持不变
+     */
     previous_page = s_history[s_history_depth - 1U];
-    /* 加载成功后再出栈，失败时历史保持不变 */
     if (UiNavigation_LoadPage(previous_page, UiNavigation_GetAnimation(s_current_page, previous_page, UI_NAV_BACK)) == true)
     {
         s_history_depth--;
@@ -317,7 +316,6 @@ static void UiNavigation_GoToHome(void)
             return;
         }
     }
-
     s_history_depth = 0U;
 }
 
@@ -372,24 +370,27 @@ bool UiNavigation_HandleGesture(GestureID_t gesture)
  */
 static void UiNavigation_EvictCache(uint32_t now)
 {
-    uint8_t resident = 0U;
+    uint8_t resident = 0U; // 当前占用缓存额度的非常驻页面数
     uint8_t i;
-    uint8_t oldest_index;
-    uint32_t oldest_leave_ms;
-    bool found;
+    uint8_t oldest_index;     // 最久未使用的 READY 页面索引
+    uint32_t oldest_leave_ms; // 最久未使用的 READY 页面离开时间戳
+    bool found;               // 是否找到可淘汰的 READY 页面
 
     /* 统计当前页之外仍占用缓存额度的非常驻页面数；
      * pinned 页面（Home）不占额度，已待销毁的页面也不再计入。 */
     for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
     {
-        if ((i == (uint8_t)s_current_page) || (*s_pages[i].screen == NULL))
+        /* 跳过当前页和未加载的页面 */
+        if ((i == (uint8_t)s_current_page) || (*(s_pages[i].screen) == NULL))
         {
             continue;
         }
+        /* 跳过 pinned 页面 */
         if ((s_pages[i].flags & UI_NAV_PAGE_FLAG_PINNED) != 0U)
         {
             continue;
         }
+        /* 跳过已待销毁的页面 */
         if (s_page_runtime[i].state == UI_PAGE_STATE_DESTROY_PENDING)
         {
             continue;
@@ -405,23 +406,27 @@ static void UiNavigation_EvictCache(uint32_t now)
 
         for (i = 0U; i < (uint8_t)UI_PAGE_COUNT; i++)
         {
-            if ((i == (uint8_t)s_current_page) || (*s_pages[i].screen == NULL))
+            /* 跳过当前页和未加载的页面 */
+            if ((i == (uint8_t)s_current_page) || (*(s_pages[i].screen) == NULL))
             {
                 continue;
             }
+            /* 跳过 pinned 页面 */
             if ((s_pages[i].flags & UI_NAV_PAGE_FLAG_PINNED) != 0U)
             {
                 continue;
             }
+            /* 跳过已待销毁的页面 */
             if (s_page_runtime[i].state != UI_PAGE_STATE_READY)
             {
                 continue;
             }
+            /* 跳过未超过宽限期的页面 */
             if ((uint32_t)(now - s_page_runtime[i].leave_ms) < UI_NAV_DESTROY_DELAY_MS)
             {
                 continue;
             }
-
+            /* 更新最久未使用的 READY 页面索引 */
             if ((found == false) ||
                 ((int32_t)(s_page_runtime[i].leave_ms - oldest_leave_ms) < 0))
             {
@@ -436,7 +441,7 @@ static void UiNavigation_EvictCache(uint32_t now)
             break; /* 还有页面处于宽限期或不可淘汰，下次 Tick 再判断 */
         }
 
-        s_page_runtime[oldest_index].state = UI_PAGE_STATE_DESTROY_PENDING;
+        s_page_runtime[oldest_index].state = UI_PAGE_STATE_DESTROY_PENDING; // 标记为待销毁
         resident--;
     }
 }
